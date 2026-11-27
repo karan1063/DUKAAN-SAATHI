@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="tinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D1D5DB"/>
+      <stop offset="40%" stop-color="#F3F4F6"/>
+      <stop offset="70%" stop-color="#E5E7EB"/>
+      <stop offset="100%" stop-color="#9CA3AF"/>
+    </linearGradient>
+    <linearGradient id="oilLabelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </linearGradient>
+  </defs>
+  <!-- Handle -->
+  <path d="M 40 18 Q 50 10 60 18" fill="none" stroke="#6B7280" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cap -->
+  <rect x="62" y="16" width="10" height="6" rx="2" fill="#DC2626"/>
+  <!-- Tin Body -->
+  <rect x="25" y="22" width="50" height="64" rx="4" fill="url(#tinGrad)" stroke="#4B5563" stroke-width="2"/>
+  <!-- Tin Ribs -->
+  <line x1="25" y1="28" x2="75" y2="28" stroke="#9CA3AF" stroke-width="1.5"/>
+  <line x1="25" y1="80" x2="75" y2="80" stroke="#9CA3AF" stroke-width="1.5"/>
+  <!-- Tin Label -->
+  <rect x="29" y="34" width="42" height="40" rx="3" fill="url(#oilLabelGrad)"/>
+  <!-- Drop Icon -->
+  <path d="M 50 40 C 47 45 44 48 44 51 C 44 54 46.5 56 50 56 C 53.5 56 56 54 56 51 C 56 48 53 45 50 40 Z" fill="#FEF08A"/>
+  <text x="50" y="64" font-family="sans-serif" font-size="6" font-weight="bold" fill="#081849" text-anchor="middle">SARSON TEL</text>
+  <text x="50" y="70" font-family="sans-serif" font-size="5" font-weight="bold" fill="#713F12" text-anchor="middle">15 Litre</text>
+</svg>

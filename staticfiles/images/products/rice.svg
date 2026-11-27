@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="riceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F5F5F4"/>
+      <stop offset="100%" stop-color="#D6D3D1"/>
+    </linearGradient>
+    <linearGradient id="riceGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#15803D"/>
+      <stop offset="100%" stop-color="#166534"/>
+    </linearGradient>
+  </defs>
+  <path d="M 26 30 Q 50 26 74 30 L 80 82 Q 50 88 20 82 Z" fill="url(#riceGrad)" stroke="#15803D" stroke-width="2"/>
+  <path d="M 33 30 C 37 18 63 18 67 30 Z" fill="#E7E5E4" stroke="#15803D" stroke-width="1.5"/>
+  <ellipse cx="50" cy="22" rx="9" ry="3.5" fill="#15803D"/>
+  <rect x="23" y="44" width="54" height="22" rx="3" fill="url(#riceGreen)"/>
+  <text x="50" y="55" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#FEF08A" text-anchor="middle">BASMATI RICE</text>
+  <text x="50" y="62" font-family="sans-serif" font-size="5" fill="#FFFFFF" text-anchor="middle">Long Grain 25kg</text>
+  <ellipse cx="46" cy="74" rx="2" ry="5" transform="rotate(30 46 74)" fill="#FFFFFF" stroke="#A8A29E"/>
+  <ellipse cx="54" cy="74" rx="2" ry="5" transform="rotate(-30 54 74)" fill="#FFFFFF" stroke="#A8A29E"/>
+</svg>
