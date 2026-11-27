@@ -1,0 +1,1022 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>दुकानसाथी (DukaanSaathi) - बोलकर चलाएं अपनी किराना दुकान</title>
+  
+  <!-- Fonts & Core Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
+</head>
+<body>
+
+  <!-- ================= LOGIN SCREEN / OVERLAY ================= -->
+  <div id="loginScreen" class="login-screen-wrapper">
+    <div class="login-card-container">
+      <div class="login-brand-header">
+        <div class="login-brand-icon">🎙️</div>
+        <div>
+          <h1 class="login-brand-title">दुकानसाथी <span class="tag">लॉगिन</span></h1>
+          <p class="login-brand-sub">DukaanSaathi • बोलकर चलाएं अपनी दुकान व थोक व्यापार</p>
+        </div>
+      </div>
+
+      <div class="login-welcome-banner">
+        <h2>नमस्ते! दुकानसाथी में आपका स्वागत है 🙏</h2>
+        <p>अपनी भूमिका (दुकानदार या थोक व्यापारी) चुनें और 1-क्लिक में लॉगिन करें।</p>
+      </div>
+
+      <!-- Role Tabs for Login -->
+      <div class="login-role-tabs">
+        <button id="loginTabKirana" class="login-role-tab active" type="button">
+          <span>🏪</span> छोटा दुकानदार (किराना)
+        </button>
+        <button id="loginTabWholesaler" class="login-role-tab" type="button">
+          <span>🚚</span> थोक व्यापारी (सप्लायर)
+        </button>
+      </div>
+
+      <!-- Kirana Store Login View -->
+      <div id="kiranaLoginForm" class="login-role-form active">
+        <div class="login-profile-card">
+          <div class="profile-avatar">🏪</div>
+          <div class="profile-details">
+            <div class="profile-name">जय दुर्गा किराना स्टोर</div>
+            <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
+            <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
+          </div>
+        </div>
+
+        <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label style="font-weight:600; font-size:0.85rem; color:#374151;">मोबाइल नंबर</label>
+            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly style="background:#F9FAFB; font-weight:600;">
+          </div>
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="font-weight:600; font-size:0.85rem; color:#374151;">सुरक्षा पिन (Security PIN)</label>
+            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="background:#F9FAFB; font-weight:600; letter-spacing:4px;">
+          </div>
+          
+          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:12px; margin-bottom:10px;">
+            🏪 दुकानदार के रूप में लॉगिन करें (Login)
+          </button>
+          
+          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('kirana');">
+            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
+          </button>
+        </form>
+      </div>
+
+      <!-- Wholesaler Login View -->
+      <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
+        <div class="login-profile-card">
+          <div class="profile-avatar" style="background:#FEF3C7; color:#D97706;">🚚</div>
+          <div class="profile-details">
+            <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
+            <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली (8 किमी दायरा)</div>
+            <div class="profile-features-chip">✓ किराना दुकानों के नए ऑर्डर • ✓ थोक कैटलॉग व भाव • ✓ बिक्री रिपोर्ट</div>
+          </div>
+        </div>
+
+        <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label style="font-weight:600; font-size:0.85rem; color:#374151;">मोबाइल नंबर</label>
+            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly style="background:#F9FAFB; font-weight:600;">
+          </div>
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label style="font-weight:600; font-size:0.85rem; color:#374151;">सुरक्षा पिन (Security PIN)</label>
+            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="background:#F9FAFB; font-weight:600; letter-spacing:4px;">
+          </div>
+          
+          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:12px; margin-bottom:10px;">
+            🚚 थोक व्यापारी के रूप में लॉगिन करें (Login)
+          </button>
+          
+          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('wholesaler');">
+            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+          </button>
+        </form>
+      </div>
+
+      <div class="login-footer-info">
+        <span>💡 <strong>जज / परीक्षक डेमो मोड:</strong> किसी भी पासवर्ड की ज़रूरत नहीं, 1-क्लिक से सीधे अंदर जाएं और बोलकर आदेश दें!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP CONTAINER (SHOWN AFTER LOGIN) ================= -->
+  <div id="appContainer" class="app-container" style="display:none;">
+
+  <!-- Top App Navigation -->
+  <header class="app-header">
+    <div class="top-nav">
+      <div class="brand-section">
+        <div class="brand-icon">🎙️</div>
+        <div>
+          <div class="brand-title">
+            दुकानसाथी <span class="tag">वॉइस साथी</span>
+          </div>
+          <div class="brand-subtitle">DukaanSaathi • बोलकर चलाएं दुकान व थोक व्यापार</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Live DB / Demo Mode Badge -->
+        <div id="dbStatusBadge" class="db-status-badge demo" title="Click for DB connection details">
+          <span class="status-indicator-dot"></span> Checking DB...
+        </div>
+
+        <!-- Current Active User Badge -->
+        <div id="loggedInUserBadge" class="logged-in-user-badge">
+          <span id="loggedInUserText">🏪 जय दुर्गा किराना स्टोर</span>
+        </div>
+
+        <!-- Role Switcher (Simplified for Shopkeeper) -->
+        <div class="role-switcher-container">
+          <button id="roleBtnKirana" class="role-btn active" title="किराना दुकानदार मोड">
+            🏪 मेरी दुकान
+          </button>
+          <button id="roleBtnWholesaler" class="role-btn" title="थोक व्यापारी (सप्लायर मोड)">
+            🚚 थोक मंडी
+          </button>
+        </div>
+
+        <!-- Language Switcher -->
+        <button id="langToggleBtn" class="lang-toggle-btn" title="हिंदी / Hinglish बदलें">
+          <span>🌐</span> हिंदी <span style="opacity:0.7">| Hinglish</span>
+        </button>
+
+        <!-- Reset Seed Button -->
+        <button id="btnResetDemoData" class="btn btn-secondary btn-sm" title="डेटा दोबारा शुरू से भरें">
+          🔄 रीसेट डेटा
+        </button>
+
+        <!-- Logout / Switch Account Button -->
+        <button id="btnLogout" class="btn btn-logout-header btn-sm" title="लॉगआउट करें या प्रोफाइल बदलें">
+          🚪 लॉगआउट
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Voice Banner (Simplified for small dukandaar) -->
+  <section id="heroVoiceBanner" class="voice-hero-banner">
+    <div class="voice-hero-content">
+      <div class="voice-hero-text">
+        <h1 id="heroTitle">माइक दबाकर बोलें और दुकान का काम करें</h1>
+        <p id="heroDesc">
+          थोक सप्लायर से आटा मंगाना हो, चीनी का स्टॉक देखना हो, या ग्राहक का खाता चेक करना हो—बस बोलिए!
+        </p>
+      </div>
+      <div class="voice-hero-action">
+        <button id="heroMicBtn" class="hero-mic-btn" title="माइक चालू करने के लिए क्लिक करें">
+          <span>🎙️</span> <span id="heroMicText">बोल कर बताएं (Tap to Speak)</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wholesaler Profile Banner (Shown in Wholesaler Mode) -->
+  <section id="wholesalerBanner" class="wholesaler-dashboard-banner" style="display:none; max-width: 1200px; margin: 20px auto 0; width: 95%;">
+    <div class="wholesaler-profile-info">
+      <h2>शर्मा ट्रेडर्स (Sharma Traders - थोक विक्रेता)</h2>
+      <p>📍 चावड़ी बाजार, दिल्ली • 8 किमी डिलीवरी दायरा • रेटिंग: 4.8★ (थोक चक्की आटा मिल सप्लायर)</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button id="btnAddCatalogProduct" class="btn btn-action-orange btn-sm">
+        + नया सामान जोड़ें (Add Product)
+      </button>
+    </div>
+  </section>
+
+  <!-- Sample Voice Commands Bar (Simplified Natural Hindi/Hinglish Chips) -->
+  <section class="sample-commands-bar">
+    <div class="sample-commands-inner">
+      <div class="sample-commands-header">
+        <span>⚡ आसान बोलचाल के आदेश (क्लिक करके भी आज़मा सकते हैं):</span>
+        <span style="font-weight: normal; color: #4B5563;">आवाज़ या 1-क्लिक से तुरंत काम</span>
+      </div>
+      <div id="sampleChipsCarousel" class="sample-chips-carousel">
+        <!-- Injected via JavaScript -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs (Simple everyday Hindi terms) -->
+  <nav class="tabs-navigation">
+    <!-- Kirana Tabs -->
+    <div id="kiranaTabsNav" class="tabs-wrapper">
+      <button class="tab-btn active" data-tab="dashboard">
+        <span>📊</span> डैशबोर्ड (मुख्य पेज)
+      </button>
+      <button class="tab-btn" data-tab="wholesalers">
+        <span>🏪</span> थोक सप्लायर (होलसेलर)
+      </button>
+      <button class="tab-btn" data-tab="orders">
+        <span>📦</span> मेरे ऑर्डर (ट्रैकिंग)
+      </button>
+      <button class="tab-btn" data-tab="inventory">
+        <span>📊</span> दुकान का सामान (स्टॉक)
+      </button>
+      <button class="tab-btn" data-tab="passbook">
+        <span>📖</span> खाता बुक (उधार-जमा)
+      </button>
+    </div>
+
+    <!-- Wholesaler Tabs -->
+    <div id="wholesalerTabsNav" class="tabs-wrapper" style="display:none;">
+      <button class="tab-btn active" data-tab="wholesaler_dashboard">
+        <span>📊</span> थोक डैशबोर्ड (मुख्य पेज)
+      </button>
+      <button class="tab-btn" data-tab="incoming_orders">
+        <span>📥</span> नए ऑर्डर (दुकानदारों से)
+      </button>
+      <button class="tab-btn" data-tab="catalogue">
+        <span>📋</span> सामान का रेट व स्टॉक
+      </button>
+      <button class="tab-btn" data-tab="sales">
+        <span>📈</span> कुल बिक्री रिपोर्ट
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="app-main">
+
+    <!-- ================= TAB 0: KIRANA - DASHBOARD ================= -->
+    <div id="tab_dashboard" class="tab-panel active-panel">
+      <!-- Store Welcome Header -->
+      <div class="dashboard-store-header">
+        <div class="store-info-left">
+          <div class="store-badge-icon">🏪</div>
+          <div>
+            <h2 class="store-title">जय दुर्गा किराना स्टोर <span class="badge-open">दुकान खुली है</span></h2>
+            <p class="store-meta">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली • दुकान आईडी: #KIR-110092</p>
+          </div>
+        </div>
+        <div class="store-actions-right">
+          <button class="btn btn-secondary btn-sm" onclick="app.loadCurrentTab()">🔄 रिफ्रेश डेटा</button>
+        </div>
+      </div>
+
+      <!-- VOICE GUIDANCE HERO CARD (Prompting user where they want to go!) -->
+      <div class="dashboard-voice-guide-card">
+        <div class="voice-guide-header">
+          <div class="voice-guide-indicator">
+            <span class="pulsing-speaker">🎙️</span>
+            <div>
+              <h3 id="voiceGuidePromptTitle" class="voice-guide-title">नमस्ते! आप किस सुविधा पर जाना चाहते हैं?</h3>
+              <p id="voiceGuidePromptSub" class="voice-guide-sub">नीचे दिए गए किसी भी विकल्प का नाम बोलें या 1-टैप करें:</p>
+            </div>
+          </div>
+          <button id="btnReplayVoiceGuide" class="btn btn-secondary btn-sm" title="आवाज़ दोबारा सुनें">
+            🔊 आवाज़ दोबारा सुनें
+          </button>
+        </div>
+
+        <div id="voiceGuideSpokenBubble" class="voice-guide-spoken-bubble">
+          <span style="font-size:1.3rem;">🗣️</span>
+          <span id="voiceGuideSpokenText">
+            "नमस्ते! दुकानसाथी में आपका स्वागत है। आप किस सुविधा पर जाना चाहते हैं? खाता बुक के लिए बोलें 'खाता बुक', नया सामान मंगाने के लिए बोलें 'बुकिंग', या दुकान का स्टॉक देखने के लिए बोलें 'स्टॉक'।"
+          </span>
+        </div>
+
+        <!-- Touch / Clickable Action Pills matching Spoken Voice Prompts -->
+        <div class="voice-guide-pills">
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('passbook')">
+            <span class="pill-icon">📖</span>
+            <span class="pill-text"><strong>खाता बुक</strong> (उधार-जमा हिसाब)</span>
+          </button>
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('wholesalers')">
+            <span class="pill-icon">🏪</span>
+            <span class="pill-text"><strong>सामान बुकिंग</strong> (थोक सप्लायर)</span>
+          </button>
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('inventory')">
+            <span class="pill-icon">📊</span>
+            <span class="pill-text"><strong>दुकान का सामान</strong> (स्टॉक व एक्सपायरी)</span>
+          </button>
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('orders')">
+            <span class="pill-icon">📦</span>
+            <span class="pill-text"><strong>मेरे ऑर्डर</strong> (डिलीवरी स्थिति)</span>
+          </button>
+          <button class="voice-nav-pill mic-pill" onclick="app.openVoiceModal(true)">
+            <span class="pill-icon">🎙️</span>
+            <span class="pill-text"><strong>बोलकर बताएं</strong> (Tap to Speak)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="inventory-summary-cards" style="margin-top:20px;">
+        <div class="summary-card" onclick="app.switchTab('wholesalers')" style="cursor:pointer;" title="थोक सप्लायर देखें">
+          <div class="summary-icon total">🏪</div>
+          <div>
+            <div id="dashWholesalerCount" class="summary-val">4</div>
+            <div class="summary-lbl">पास के थोक सप्लायर (होलसेलर)</div>
+          </div>
+        </div>
+        <div class="summary-card" onclick="app.switchTab('passbook')" style="cursor:pointer;" title="खाता बुक देखें">
+          <div class="summary-icon alert" style="background:#FFFBEB; color:var(--warm-orange)">📖</div>
+          <div>
+            <div id="dashUdhaarBalance" class="summary-val" style="color:var(--orange-accent)">₹3,050</div>
+            <div class="summary-lbl">कुल ग्राहकों का बकाया उधार</div>
+          </div>
+        </div>
+        <div class="summary-card" onclick="app.switchTab('inventory')" style="cursor:pointer;" title="कम स्टॉक देखें">
+          <div class="summary-icon alert">⚠️</div>
+          <div>
+            <div id="dashLowStockCount" class="summary-val" style="color:var(--danger-red)">3</div>
+            <div class="summary-lbl">कम स्टॉक अलर्ट (खत्म होने वाले)</div>
+          </div>
+        </div>
+        <div class="summary-card" onclick="app.switchTab('orders')" style="cursor:pointer;" title="ऑर्डर स्थिति देखें">
+          <div class="summary-icon" style="background:#ECFDF5; color:var(--forest-green)">📦</div>
+          <div>
+            <div id="dashActiveOrdersCount" class="summary-val" style="color:var(--forest-green)">2</div>
+            <div class="summary-lbl">सक्रिय थोक ऑर्डर (ट्रैकिंग)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Main Feature Launchpad Cards -->
+      <div style="margin-top:24px;">
+        <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-main); margin-bottom:12px;">
+          🚀 दुकान की मुख्य सुविधाएं (बोलें या क्लिक करें):
+        </h3>
+        <div class="feature-launchpad-grid">
+          <!-- Card 1: Khata Book -->
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#FEF3C7; color:#D97706;">📖</span>
+              <div>
+                <h4 class="feature-card-title">खाता बुक (उधार-जमा हिसाब)</h4>
+                <div class="feature-card-sub">ग्राहकों का उधार, खाली क्रेट/बोतलें व व्हाट्सएप तकादा</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "रमेश का खाता दिखाओ" या "सुरेश को रिमाइंडर दिखाओ"
+            </div>
+            <button class="btn btn-action-orange btn-block" onclick="app.switchTab('passbook')">
+              खाता बुक खोलें ➔
+            </button>
+          </div>
+
+          <!-- Card 2: Wholesaler Booking -->
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#DCFCE7; color:var(--forest-green);">🏪</span>
+              <div>
+                <h4 class="feature-card-title">थोक सप्लायर से नया सामान (बुकिंग)</h4>
+                <div class="feature-card-sub">शर्मा ट्रेडर्स, गुप्ता होलसेल से आटा, चीनी थोक रेट पर मंगाएं</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"
+            </div>
+            <button class="btn btn-primary btn-block" onclick="app.switchTab('wholesalers')">
+              सप्लायर देखें व सामान मंगाएं ➔
+            </button>
+          </div>
+
+          <!-- Card 3: Stock & Expiry -->
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#FEE2E2; color:#DC2626;">📊</span>
+              <div>
+                <h4 class="feature-card-title">दुकान का सामान (स्टॉक व एक्सपायरी)</h4>
+                <div class="feature-card-sub">दुकान में बचा सामान, कम स्टॉक चेतावनी और एक्सपायरी जांचें</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "चीनी के कितने पैकेट बचे हैं?" या "एक्सपायरी दिखाओ"
+            </div>
+            <button class="btn btn-secondary btn-block" onclick="app.switchTab('inventory')">
+              स्टॉक व एक्सपायरी देखें ➔
+            </button>
+          </div>
+
+          <!-- Card 4: Orders Tracking -->
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#E0E7FF; color:#4338CA;">📦</span>
+              <div>
+                <h4 class="feature-card-title">मेरे ऑर्डर (डिलीवरी ट्रैकिंग)</h4>
+                <div class="feature-card-sub">थोक सप्लायर को भेजे ऑर्डर की लाइव स्थिति (रास्ते में / डिलीवर)</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "मेरे ऑर्डर दिखाओ" या "ऑर्डर स्टेटस बताओ"
+            </div>
+            <button class="btn btn-secondary btn-block" onclick="app.switchTab('orders')">
+              ऑर्डर स्थिति देखें ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 0B: WHOLESALER - DASHBOARD ================= -->
+    <div id="tab_wholesaler_dashboard" class="tab-panel">
+      <!-- Wholesaler Welcome Header -->
+      <div class="dashboard-store-header">
+        <div class="store-info-left">
+          <div class="store-badge-icon" style="background:#FEF3C7; color:#D97706;">🚚</div>
+          <div>
+            <h2 class="store-title">शर्मा ट्रेडर्स (Sharma Traders) <span class="badge-open">थोक विक्रेता</span></h2>
+            <p class="store-meta">मालिक: मोहन शर्मा • चावड़ी बाजार, पुरानी दिल्ली • 8 किमी डिलीवरी दायरा • 4.8★</p>
+          </div>
+        </div>
+        <div class="store-actions-right">
+          <button class="btn btn-action-orange btn-sm" onclick="document.getElementById('addProductModal').classList.add('active')">
+            + नया सामान जोड़ें
+          </button>
+        </div>
+      </div>
+
+      <!-- VOICE GUIDANCE HERO CARD FOR WHOLESALER -->
+      <div class="dashboard-voice-guide-card">
+        <div class="voice-guide-header">
+          <div class="voice-guide-indicator">
+            <span class="pulsing-speaker">🎙️</span>
+            <div>
+              <h3 id="wholesalerVoiceGuideTitle" class="voice-guide-title">नमस्ते शर्मा जी! थोक डैशबोर्ड में आपका स्वागत है</h3>
+              <p id="wholesalerVoiceGuideSub" class="voice-guide-sub">नीचे दिए गए विकल्प बोलें या क्लिक करें:</p>
+            </div>
+          </div>
+          <button id="btnReplayWholesalerVoiceGuide" class="btn btn-secondary btn-sm" title="आवाज़ दोबारा सुनें">
+            🔊 आवाज़ दोबारा सुनें
+          </button>
+        </div>
+
+        <div class="voice-guide-spoken-bubble">
+          <span style="font-size:1.3rem;">🗣️</span>
+          <span id="wholesalerVoiceGuideText">
+            "नमस्ते शर्मा जी! नए ऑर्डर देखने के लिए बोलें 'नए ऑर्डर', या सामान का रेट देखने के लिए बोलें 'कैटलॉग'।"
+          </span>
+        </div>
+
+        <!-- Touch Pills for Wholesaler -->
+        <div class="voice-guide-pills">
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('incoming_orders')">
+            <span class="pill-icon">📥</span>
+            <span class="pill-text"><strong>नए ऑर्डर</strong> (दुकानदारों से)</span>
+          </button>
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('catalogue')">
+            <span class="pill-icon">📋</span>
+            <span class="pill-text"><strong>सामान का रेट व स्टॉक</strong> (कैटलॉग)</span>
+          </button>
+          <button class="voice-nav-pill" onclick="app.navigateByVoicePill('sales')">
+            <span class="pill-icon">📈</span>
+            <span class="pill-text"><strong>कुल बिक्री रिपोर्ट</strong> (आमदनी)</span>
+          </button>
+          <button class="voice-nav-pill mic-pill" onclick="app.openVoiceModal(true)">
+            <span class="pill-icon">🎙️</span>
+            <span class="pill-text"><strong>बोलकर बताएं</strong> (Tap to Speak)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Wholesaler Quick Metrics -->
+      <div class="inventory-summary-cards" style="margin-top:20px;">
+        <div class="summary-card" onclick="app.switchTab('incoming_orders')" style="cursor:pointer;">
+          <div class="summary-icon total">📥</div>
+          <div>
+            <div id="dashWholesalePendingOrders" class="summary-val">3</div>
+            <div class="summary-lbl">दुकानदारों के कुल ऑर्डर (1 पेंडिंग)</div>
+          </div>
+        </div>
+        <div class="summary-card" onclick="app.switchTab('catalogue')" style="cursor:pointer;">
+          <div class="summary-icon alert" style="background:#DCFCE7; color:var(--forest-green)">📋</div>
+          <div>
+            <div id="dashWholesaleCatalogCount" class="summary-val" style="color:var(--forest-green)">4</div>
+            <div class="summary-lbl">सक्रिय कैटलॉग उत्पाद (थोक भाव)</div>
+          </div>
+        </div>
+        <div class="summary-card" onclick="app.switchTab('sales')" style="cursor:pointer;">
+          <div class="summary-icon" style="background:#FFFBEB; color:var(--warm-orange)">💰</div>
+          <div>
+            <div id="dashWholesaleRevenue" class="summary-val" style="color:var(--orange-accent)">₹5,400</div>
+            <div class="summary-lbl">कुल थोक बिक्री राशि</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wholesaler Launchpad Cards -->
+      <div style="margin-top:24px;">
+        <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-main); margin-bottom:12px;">
+          🚀 थोक व्यापार के मुख्य काम:
+        </h3>
+        <div class="feature-launchpad-grid">
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#DCFCE7; color:var(--forest-green);">📥</span>
+              <div>
+                <h4 class="feature-card-title">नए ऑर्डर (किराना दुकानों से)</h4>
+                <div class="feature-card-sub">ऑर्डर स्वीकारें, पैक करें, व डिलीवरी के लिए भेजें</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "नए ऑर्डर दिखाओ"
+            </div>
+            <button class="btn btn-action-orange btn-block" onclick="app.switchTab('incoming_orders')">
+              आए हुए ऑर्डर देखें ➔
+            </button>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#FEF3C7; color:#D97706;">📋</span>
+              <div>
+                <h4 class="feature-card-title">सामान का रेट व स्टॉक (कैटलॉग)</h4>
+                <div class="feature-card-sub">चक्की आटा, मैदा, सूजी के थोक रेट व न्यूनतम ऑर्डर मात्रा बदलें</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "कैटलॉग दिखाओ" या "रेट लिस्ट"
+            </div>
+            <button class="btn btn-primary btn-block" onclick="app.switchTab('catalogue')">
+              कैटलॉग प्रबंधित करें ➔
+            </button>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-card-header">
+              <span class="feature-card-icon" style="background:#E0E7FF; color:#4338CA;">📈</span>
+              <div>
+                <h4 class="feature-card-title">कुल बिक्री रिपोर्ट (Sales Summary)</h4>
+                <div class="feature-card-sub">दैनिक बिक्री, डिलीवर हुए ऑर्डर और आमदनी आंकड़े</div>
+              </div>
+            </div>
+            <div class="feature-card-voice-tip">
+              💡 <strong>बोलने का तरीका:</strong> "बिक्री रिपोर्ट दिखाओ"
+            </div>
+            <button class="btn btn-secondary btn-block" onclick="app.switchTab('sales')">
+              बिक्री रिपोर्ट देखें ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 1: KIRANA - WHOLESALERS ================= -->
+    <div id="tab_wholesalers" class="tab-panel active-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>🏪</span> पास के थोक सप्लायर (Wholesale Suppliers)
+        </h2>
+        <div class="section-actions">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="wholesalerSearchInput" class="search-input" placeholder="सामान का नाम लिखें (जैसे आटा, चीनी, तेल)...">
+          </div>
+        </div>
+      </div>
+
+      <div id="wholesalersGrid" class="cards-grid">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: KIRANA - ORDERS & TRACKING ================= -->
+    <div id="tab_orders" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📦</span> मेरे थोक ऑर्डर और डिलीवरी स्थिति
+        </h2>
+        <button class="btn btn-secondary btn-sm" onclick="app.loadKiranaOrders()">
+          🔄 ऑर्डर रिफ्रेश करें
+        </button>
+      </div>
+
+      <div id="kiranaOrdersList" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: KIRANA - SHOP INVENTORY & EXPIRY ================= -->
+    <div id="tab_inventory" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📊</span> दुकान का सामान और एक्सपायरी (Shop Stock)
+        </h2>
+      </div>
+
+      <!-- Inventory Summary Metrics -->
+      <div class="inventory-summary-cards">
+        <div class="summary-card">
+          <div class="summary-icon total">📦</div>
+          <div>
+            <div id="invTotalCount" class="summary-val">8</div>
+            <div class="summary-lbl">दुकान में कुल सामान</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon alert">⚠️</div>
+          <div>
+            <div id="invLowStockCount" class="summary-val" style="color:var(--danger-red)">3</div>
+            <div class="summary-lbl">कम स्टॉक अलर्ट (खत्म होने वाला)</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon expiry">⏳</div>
+          <div>
+            <div id="invExpiringCount" class="summary-val" style="color:var(--warm-orange)">2</div>
+            <div class="summary-lbl">अगले महीने खराब / एक्सपायर होने वाला</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>सामान का नाम</th>
+              <th>बचा हुआ स्टॉक</th>
+              <th>खरीद / बिक्री रेट</th>
+              <th>एक्सपायरी तारीख</th>
+              <th>चेतावनी स्थिति</th>
+              <th>नया मंगाएं</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody">
+            <!-- Rendered via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= TAB 4: KIRANA - KHATA BOOK ================= -->
+    <div id="tab_passbook" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📖</span> खाता बुक (उधार व जमा हिसाब)
+        </h2>
+        <div style="font-size: 0.9rem; color: #4B5563;">
+          ग्राहकों का उधार, खाली बोतलें व क्रेट का हिसाब रखें, और व्हाट्सएप पर तकादा रिमाइंडर भेजें।
+        </div>
+      </div>
+
+      <div id="passbookGrid" class="cards-grid">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+
+    <!-- ================= TAB 5: WHOLESALER - INCOMING ORDERS ================= -->
+    <div id="tab_incoming_orders" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📥</span> दुकानदारों से आए हुए ऑर्डर (Incoming Orders)
+        </h2>
+        <button class="btn btn-secondary btn-sm" onclick="app.loadWholesalerOrders()">
+          🔄 रिफ्रेश करें
+        </button>
+      </div>
+
+      <div id="wholesalerIncomingOrdersList" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+
+    <!-- ================= TAB 6: WHOLESALER - CATALOGUE ================= -->
+    <div id="tab_catalogue" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📋</span> सामान की लिस्ट व रेट (Catalogue)
+        </h2>
+        <button class="btn btn-action-orange btn-sm" onclick="document.getElementById('addProductModal').classList.add('active')">
+          + नया सामान जोड़ें
+        </button>
+      </div>
+
+      <div id="wholesalerCatalogueGrid" class="cards-grid">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+
+    <!-- ================= TAB 7: WHOLESALER - SALES SUMMARY ================= -->
+    <div id="tab_sales" class="tab-panel">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span>📈</span> कुल बिक्री और आमदनी रिपोर्ट
+        </h2>
+      </div>
+
+      <div class="inventory-summary-cards">
+        <div class="summary-card">
+          <div class="summary-icon total">💰</div>
+          <div>
+            <div id="salesTotalRevenue" class="summary-val">₹0</div>
+            <div class="summary-lbl">कुल बिक्री राशि</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon" style="background:#F0FDF4; color:var(--forest-green)">📦</div>
+          <div>
+            <div id="salesTotalOrders" class="summary-val">0</div>
+            <div class="summary-lbl">कुल आए ऑर्डर</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon alert">⏳</div>
+          <div>
+            <div id="salesPendingCount" class="summary-val" style="color:var(--warm-orange)">0</div>
+            <div class="summary-lbl">बाकी ऑर्डर (Pending)</div>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon" style="background:var(--success-bg); color:var(--success-green)">✓</div>
+          <div>
+            <div id="salesCompletedCount" class="summary-val" style="color:var(--success-green)">0</div>
+            <div class="summary-lbl">डिलीवर हुए ऑर्डर</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Floating Action Voice Mic Button -->
+  <div class="floating-mic-container">
+    <button id="floatingMicBtn" class="floating-mic-btn" title="बोलकर आदेश दें">
+      🎙️
+      <span class="mic-badge-label">बोलकर ऑर्डर</span>
+    </button>
+  </div>
+
+  </div> <!-- ================= END OF APP CONTAINER ================= -->
+
+  <!-- ================= BULLETPROOF VOICE INTERACTION MODAL ================= -->
+  <div id="voiceModalOverlay" class="voice-modal-overlay">
+    <div class="voice-modal-box">
+      <div class="voice-modal-header">
+        <div class="voice-modal-title">
+          <span>🎙️</span> दुकानसाथी वॉइस असिस्टेंट (बोलकर बताएं)
+        </div>
+        <button id="voiceModalCloseBtn" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div class="voice-modal-body">
+        <!-- Pulse Stage -->
+        <div class="mic-pulse-stage">
+          <div id="voicePulseCircle" class="pulse-circle listening">
+            🎙️
+          </div>
+          <div id="voiceModalStatus" class="voice-status-text">
+            आपकी आवाज़ सुन रहे हैं... बोलिए!
+          </div>
+          <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 8px;">
+            🔄 दोबारा बोलें (Tap to Speak Again)
+          </button>
+        </div>
+
+        <!-- Transcript Display -->
+        <div id="voiceTranscriptBox" class="transcript-bubble">
+          बोलिए: "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"...
+        </div>
+
+        <!-- Spoken Response / Audio readout -->
+        <div id="voiceSpokenReplyBox" class="spoken-reply-bubble" style="display:none;">
+          <span style="font-size: 20px;">🔊</span>
+          <div id="voiceSpokenReplyText" style="flex:1;">...</div>
+        </div>
+
+        <!-- Interpreted Action Confirmation Card -->
+        <div id="voiceActionCard" class="interpreted-action-card" style="display:none;">
+          <div class="action-card-heading">
+            <span>आदेश की पुष्टि (Confirm Details):</span>
+            <span id="actionCardTitle" style="color:var(--orange-accent)">ऑर्डर तैयार</span>
+          </div>
+          <div id="actionCardDetails">
+            <!-- Dynamic parameters -->
+          </div>
+        </div>
+
+        <!-- Voice Modal Action Buttons -->
+        <div class="voice-modal-actions" style="margin-bottom: 16px;">
+          <button id="voiceModalConfirmBtn" class="btn btn-action-orange" style="display:none;">
+            ✓ हाँ, पक्का करो (Confirm Order)
+          </button>
+          <button id="voiceModalCancelBtn" class="btn btn-secondary">
+            रद्द करें (Cancel)
+          </button>
+        </div>
+
+        <!-- Fail-safe: In-Modal Typing Bar (If mic blocked or noisy environment) -->
+        <div style="background: #F8FAF9; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 12px; margin-top: 10px; text-align: left;">
+          <div style="font-size: 0.78rem; font-weight: 700; color: #4B5563; margin-bottom: 6px;">
+            ⌨️ माइक काम न करे तो यहाँ लिखकर भी भेज सकते हैं:
+          </div>
+          <form id="formVoiceModalText" style="display: flex; gap: 8px;">
+            <input type="text" id="voiceModalTextInput" class="form-control" style="font-size: 0.88rem; padding: 8px 10px;" placeholder="जैसे: 5 बोरी आटा बुक करो, चीनी कितनी बची है...">
+            <button type="submit" class="btn btn-action-orange btn-sm" style="white-space: nowrap;">
+              भेजें (Go)
+            </button>
+          </form>
+
+          <!-- In-Modal 1-Tap Quick Commands -->
+          <div style="margin-top: 10px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--forest-green); margin-bottom: 4px;">
+              ⚡ या इनमें से तुरंत चुनें:
+            </div>
+            <div id="voiceModalQuickPills" style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो">
+                🌾 5 बोरी आटा बुक करो
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="चीनी के कितने पैकेट बचे हैं?">
+                🍬 चीनी का स्टॉक बताओ
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="चीनी के 10 पैकेट मंगाओ">
+                🛒 10 पैकेट चीनी मंगाओ
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="रमेश ने क्या उधार लिया था?">
+                📖 रमेश का उधार खाता
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="सुरेश को सामान लौटाने का रिमाइंडर दिखाओ">
+                💬 सुरेश को तकादा भेजो
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: WHOLESALER CATALOGUE ================= -->
+  <div id="catalogModal" class="generic-modal">
+    <div class="generic-modal-box" style="max-width: 600px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="catalogModalTitle" style="font-size:1.2rem; font-weight:700;">थोक सामान की लिस्ट (Catalogue)</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+      </div>
+      <div id="catalogModalBody" style="max-height: 420px; overflow-y: auto;">
+        <!-- Injected via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD CATALOG PRODUCT (WHOLESALER) ================= -->
+  <div id="addProductModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:1.2rem; font-weight:700;">नया सामान लिस्ट में जोड़ें</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+      </div>
+      <form id="formAddProduct">
+        <div class="form-group">
+          <label>सामान का नाम (Hinglish)</label>
+          <input type="text" id="newProdNameEn" class="form-control" placeholder="e.g. Fortune Mustard Oil 15L" required>
+        </div>
+        <div class="form-group">
+          <label>सामान का नाम (हिंदी)</label>
+          <input type="text" id="newProdNameHi" class="form-control" placeholder="e.g. फॉर्च्यून सरसों तेल 15L" required>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>थोक रेट (₹ प्रति पैकेट/बोरी)</label>
+            <input type="number" id="newProdPrice" class="form-control" placeholder="1850" required>
+          </div>
+          <div class="form-group">
+            <label>कम से कम ऑर्डर (MOQ)</label>
+            <input type="number" id="newProdMoq" class="form-control" placeholder="2" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>इकाई (Hinglish - e.g. bag, tin, pack)</label>
+            <input type="text" id="newProdUnitEn" class="form-control" placeholder="tin (15L)" required>
+          </div>
+          <div class="form-group">
+            <label>इकाई (हिंदी - जैसे बोरी, टिन, पैकेट)</label>
+            <input type="text" id="newProdUnitHi" class="form-control" placeholder="टिन" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>उपलब्ध स्टॉक</label>
+            <input type="number" id="newProdStock" class="form-control" placeholder="50" required>
+          </div>
+          <div class="form-group">
+            <label>कैटेगरी (वर्ग)</label>
+            <select id="newProdCategory" class="form-control">
+              <option value="flour">आटा व अनाज (Flour & Grains)</option>
+              <option value="sugar">चीनी व नमक (Sugar & Salt)</option>
+              <option value="oil">तेल व घी (Oils & Ghee)</option>
+              <option value="rice">चावल (Basmati Rice)</option>
+              <option value="pulses">दालें (Pulses & Dal)</option>
+              <option value="packaged">पैकेट बंद सामान</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-secondary generic-modal-close">रद्द करें</button>
+          <button type="submit" class="btn btn-action-orange">सामान सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RECORD PAYMENT ================= -->
+  <div id="paymentModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:1.2rem; font-weight:700;">उधार पैसे जमा करें (खाता एंट्री)</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+      </div>
+      <form id="formRecordPayment">
+        <input type="hidden" id="payCustomerId">
+        <div class="form-group">
+          <label>ग्राहक का नाम</label>
+          <div id="payCustomerName" style="font-weight:800; font-size:1.1rem; color:var(--forest-green);">...</div>
+        </div>
+        <div class="form-group">
+          <label>कितने रुपये जमा किए (₹)</label>
+          <input type="number" id="payAmountInput" class="form-control" min="1" step="1" placeholder="500" required>
+        </div>
+        <div class="form-group">
+          <label>भुगतान का माध्यम</label>
+          <select id="payMethodInput" class="form-control">
+            <option value="Cash">नकद (Cash)</option>
+            <option value="UPI">यूपीआई / गूगल पे / फोनपे (UPI)</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-secondary generic-modal-close">रद्द करें</button>
+          <button type="submit" class="btn btn-action-orange">✓ जमा दर्ज करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: WHATSAPP REMINDER PREVIEW ================= -->
+  <div id="whatsappModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:1.2rem; font-weight:700; color:#15803D;">💬 व्हाट्सएप तकादा संदेश (Reminder)</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+      </div>
+      <div style="font-size:0.85rem; color:#4B5563; margin-bottom:12px;">
+        ग्राहक: <strong id="waCustomerName">...</strong> (<span id="waCustomerPhone">...</span>)
+      </div>
+
+      <div id="waMessagePreview" style="background:#DCFCE7; border:1px solid #86EFAC; border-radius:8px; padding:12px; font-size:0.92rem; color:#14532D; margin-bottom:16px; white-space:pre-wrap;">
+        ...
+      </div>
+
+      <div style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:6px; padding:8px 10px; font-size:0.75rem; color:#92400E; margin-bottom:16px;">
+        ℹ️ <strong>डेमो सूचना:</strong> भेजने से पहले संदेश जांच लें। "व्हाट्सएप भेजें" दबाने पर यह तकादा दर्ज हो जाएगा और व्हाट्सएप वेब खुल जाएगा।
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary generic-modal-close">रद्द करें</button>
+        <button id="btnSendWhatsAppSimulated" type="button" class="btn btn-success">
+          ✓ व्हाट्सएप भेजें (Send Reminder)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DATABASE STATUS / SETUP INFO ================= -->
+  <div id="dbInfoModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:1.2rem; font-weight:700;">डेटाबेस की स्थिति (Database Status)</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem; margin-bottom:16px;">
+        <div><strong>Status:</strong> <span id="dbInfoConnected">...</span></div>
+        <div><strong>Active Mode:</strong> <span id="dbInfoMode">...</span></div>
+        <div><strong>Database Name:</strong> <span id="dbInfoName">...</span></div>
+        <div style="background:#F8FAF9; padding:8px; border-radius:6px; font-size:0.82rem; color:#475569;" id="dbInfoMsg">
+          ...
+        </div>
+      </div>
+      <div style="font-size:0.82rem; color:#4B5563; margin-bottom:16px;">
+        <strong>Live MongoDB से जोड़ने के लिए:</strong>
+        <ol style="margin-left: 20px; margin-top: 6px;">
+          <li>लोकल MongoDB चालू करें (localhost:27017) या MongoDB Atlas का लिंक लें।</li>
+          <li><code>.env</code> फ़ाइल में <code>MONGODB_URI=...</code> सेट करें।</li>
+          <li>कमांड चलाएं: <code>python manage.py seed_data</code></li>
+        </ol>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-primary generic-modal-close">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Core Scripts -->
+  <script src="{% static 'js/api.js' %}"></script>
+  <script src="{% static 'js/voice.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

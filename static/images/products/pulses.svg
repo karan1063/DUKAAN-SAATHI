@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="dalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#FACC15"/>
+    </linearGradient>
+    <linearGradient id="dalSack" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4A373"/>
+      <stop offset="100%" stop-color="#A98467"/>
+    </linearGradient>
+  </defs>
+  <path d="M 24 35 Q 50 28 76 35 L 82 84 Q 50 90 18 84 Z" fill="url(#dalSack)" stroke="#6B705C" stroke-width="2"/>
+  <ellipse cx="50" cy="35" rx="26" ry="8" fill="url(#dalGrad)" stroke="#EAB308" stroke-width="1.5"/>
+  <circle cx="44" cy="34" r="2.5" fill="#CA8A04"/>
+  <circle cx="50" cy="35" r="2.5" fill="#EAB308"/>
+  <circle cx="56" cy="33" r="2.5" fill="#CA8A04"/>
+  <rect x="25" y="52" width="50" height="20" rx="3" fill="#893172"/>
+  <text x="50" y="63" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#ECDFD2" text-anchor="middle">TOOR DAL</text>
+  <text x="50" y="69" font-family="sans-serif" font-size="4.5" fill="#FFFFFF" text-anchor="middle">Desi Arhar 30kg</text>
+</svg>
