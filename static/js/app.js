@@ -38,13 +38,27 @@ class DukaanSaathiApp {
 
   // ================= BILINGUAL TRANSLATION HELPER =================
   t(key, fallback) {
-    const langKey = this.currentLang === 'english' ? 'en' : 'hi';
+    const isHi = this.currentLang === 'hindi';
+    const langKey = isHi ? 'hi' : 'en';
+
+    // 1. Direct dictionary lookup by key
     if (typeof translations !== 'undefined' && translations[langKey] && translations[langKey][key]) {
       return translations[langKey][key];
     }
-    if (this.currentLang === 'english' && fallback) {
-      return fallback;
+
+    // 2. If key contains Devanagari script (e.g. this.t("सामान", "Product")):
+    const keyHasDevanagari = /[\u0900-\u097F]/.test(key);
+    if (keyHasDevanagari) {
+      return isHi ? key : (fallback || key);
     }
+
+    // 3. If fallback contains Devanagari script (e.g. this.t("Product", "सामान")):
+    const fallbackHasDevanagari = fallback ? /[\u0900-\u097F]/.test(fallback) : false;
+    if (fallbackHasDevanagari) {
+      return isHi ? fallback : key;
+    }
+
+    // 4. Default fallback resolution
     return fallback || key;
   }
 
@@ -817,7 +831,7 @@ class DukaanSaathiApp {
 
     // Unrecognized intent handling: Show 3 tappable suggestions
     if (parsed.intent === 'not_understood' || parsed.intent === 'unknown') {
-      if (statusText) statusText.textContent = 'फिर से बोलिए';
+      if (statusText) statusText.textContent = isHi ? 'फिर से बोलिए' : 'Please speak again';
       if (suggestionsBox) suggestionsBox.style.display = 'block';
       return;
     }
@@ -827,7 +841,9 @@ class DukaanSaathiApp {
       this.activeVoicePayload = parsed;
       if (actionCard) {
         actionCard.style.display = 'block';
-        const summary = parsed.interpreted_summary_hindi || parsed.interpreted_summary_hinglish;
+        const summary = isHi 
+          ? (parsed.interpreted_summary_hindi || parsed.interpreted_summary_hinglish)
+          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || "Order Details");
         document.getElementById('actionCardTitle').textContent = summary;
         
         let detailsHtml = '';
@@ -836,15 +852,15 @@ class DukaanSaathiApp {
           detailsHtml = `
             <div class="action-details-row">
               <span>${this.t('थोक सप्लायर', 'Wholesaler')}:</span> 
-              <strong>${p.wholesaler_name_hindi || p.wholesaler_name}</strong>
+              <strong>${isHi ? (p.wholesaler_name_hindi || p.wholesaler_name) : p.wholesaler_name}</strong>
             </div>
             <div class="action-details-row">
               <span>${this.t('सामान', 'Product')}:</span> 
-              <strong>${p.product_name_hindi || p.product_name}</strong>
+              <strong>${isHi ? (p.product_name_hindi || p.product_name) : p.product_name}</strong>
             </div>
             <div class="action-details-row">
               <span>${this.t('मात्रा', 'Quantity')}:</span> 
-              <strong>${p.quantity} ${p.unit_hindi || p.unit}</strong>
+              <strong>${p.quantity} ${isHi ? (p.unit_hindi || p.unit) : p.unit}</strong>
             </div>
             <div class="action-details-row">
               <span>${this.t('कुल अनुमानित राशि', 'Estimated Total')}:</span> 
@@ -868,7 +884,10 @@ class DukaanSaathiApp {
       // Direct navigation
       if (parsed.target_tab) {
         this.switchTab(parsed.target_tab);
-        this.showToast(this.t(parsed.interpreted_summary_hindi, parsed.interpreted_summary_hinglish));
+        const toastMsg = isHi 
+          ? (parsed.interpreted_summary_hindi || "नेविगेशन सफल") 
+          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || "Navigation completed");
+        this.showToast(toastMsg);
         setTimeout(() => {
           this.closeVoiceModal();
         }, 1200);
@@ -884,13 +903,16 @@ class DukaanSaathiApp {
       if (intent === 'draft_order') {
         const res = await API.createOrder(action_payload);
         if (res.success) {
-          const prodName = parameters.product_name_hindi || parameters.product_name || 'सामान';
+          const isHi = this.currentLang === 'hindi';
+          const prodName = isHi ? (parameters.product_name_hindi || parameters.product_name || 'सामान') : (parameters.product_name || 'product');
           const qty = parameters.quantity || 1;
-          const unit = parameters.unit_hindi || 'पैकेट';
-          const wName = parameters.wholesaler_name_hindi || 'सप्लायर';
+          const unit = isHi ? (parameters.unit_hindi || parameters.unit || 'पैकेट') : (parameters.unit || 'units');
+          const wName = isHi ? (parameters.wholesaler_name_hindi || parameters.wholesaler_name || 'सप्लायर') : (parameters.wholesaler_name || 'supplier');
           
-          const confirmSpeech = `${prodName} के ${qty} ${unit} ${wName} को बुक हो गए।`;
-          this.voiceEngine.speak(confirmSpeech, 'hindi');
+          const confirmSpeech = isHi 
+            ? `${prodName} के ${qty} ${unit} ${wName} को बुक हो गए।`
+            : `Booked ${qty} ${unit} of ${prodName} from ${wName}.`;
+          this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
 
           this.showToast(this.t(`ऑर्डर #${res.order.id} दर्ज हुआ!`, `Order #${res.order.id} placed!`));
           this.closeVoiceModal();
@@ -901,8 +923,11 @@ class DukaanSaathiApp {
       } else if (intent === 'record_payment') {
         const res = await API.recordPayment(action_payload.customer_id, action_payload.amount, action_payload.note);
         if (res.success) {
-          const confirmSpeech = `रुपये ${action_payload.amount} का भुगतान खाता में जमा हो गया।`;
-          this.voiceEngine.speak(confirmSpeech, 'hindi');
+          const isHi = this.currentLang === 'hindi';
+          const confirmSpeech = isHi 
+            ? `रुपये ${action_payload.amount} का भुगतान खाता में जमा हो गया।`
+            : `Payment of ${this.formatCurrency(action_payload.amount)} recorded into khata.`;
+          this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
 
           this.showToast(this.t(`भुगतान ${this.formatCurrency(action_payload.amount)} जमा हुआ।`, `Payment recorded.`));
           this.closeVoiceModal();
@@ -1059,9 +1084,12 @@ class DukaanSaathiApp {
       const res = await API.recordPayment(customerId, amt, 'Cash Payment at Counter');
       if (res.success) {
         modal.classList.remove('active');
-        const confirmSpeech = `रुपये ${amt} का भुगतान जमा हो गया।`;
-        this.voiceEngine.speak(confirmSpeech, 'hindi');
-        this.showToast(this.t(`भुगतान ${this.formatCurrency(amt)} दर्ज हुआ!`, `Payment recorded.`));
+        const isHi = this.currentLang === 'hindi';
+        const confirmSpeech = isHi 
+          ? `रुपये ${amt} का भुगतान जमा हो गया।`
+          : `Payment of ${this.formatCurrency(amt)} recorded successfully.`;
+        this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
+        this.showToast(this.t('toast_payment_success', isHi ? `भुगतान ${this.formatCurrency(amt)} दर्ज हुआ!` : 'Payment recorded successfully.'));
         await this.loadPassbook();
       }
     };

@@ -141,6 +141,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         "parameters": {},
         "interpreted_summary_hinglish": "",
         "interpreted_summary_hindi": "",
+        "interpreted_summary_english": "",
         "reply_hinglish": "",
         "reply_hindi": "",
         "reply_english": "",
@@ -161,10 +162,15 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # ================= 0. FEATURE NAVIGATION =================
     # 0a. Passbook / Khata Book
-    is_nav_passbook = bool(re.search(
-        r'\b(khata|passbook|udhar|udhaar|hisab|hisaab|ledger|dues|खाता|पासबुक|उधार|हिसाब)\b',
+    is_khata_word = bool(re.search(
+        r'(khata|khatabook|khata-book|passbook|bahi|ledger|udhar|udhaar|hisab|hisaab|dues|खाता|पासबुक|उधार|हिसाब|बही)',
         text_lower
-    )) and not c_id and not bool(re.search(r'\b(lauta|jama|payment|reminder|takada|takaza|whatsapp|लौटा|जमा|तकादा|व्हाट्सएप|भुगतान)\b', text_lower))
+    ))
+    is_payment_or_reminder = bool(re.search(
+        r'\b(lauta|jama|payment|reminder|takada|takaza|whatsapp|लौटा|जमा|तकादा|व्हाट्सएप|भुगतान)\b',
+        text_lower
+    ))
+    is_nav_passbook = is_khata_word and not c_id and not is_payment_or_reminder
     
     if is_nav_passbook:
         result["intent"] = "navigate_passbook"
@@ -172,6 +178,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["target_tab"] = "passbook"
         result["interpreted_summary_hinglish"] = "Khata book par jana"
         result["interpreted_summary_hindi"] = "खाता बुक खोलना"
+        result["interpreted_summary_english"] = "Opening Khata Book"
         result["reply_hinglish"] = "Khata book open ho gayi hai."
         result["reply_hindi"] = "खाता बुक खोल दी गई है।"
         result["reply_english"] = "Khata book opened."
@@ -179,9 +186,17 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # 0b. Wholesalers / Suppliers / Mandi
     is_nav_wholesalers = (
-        bool(re.search(r'\b(wholesaler|wholesalers|supplier|suppliers|mandi|mandis|booking|thok|सप्लायर|मंडी|थोक|बुकिंग)\b', text_lower))
-        and not prod_cat and not num and not w_id
-    ) or (("samaan mangana" in text_lower or "सामान मंगाना" in text) and not prod_cat and not num)
+        bool(re.search(
+            r'(wholesaler|wholesalers|supplier|suppliers|mandi|mandis|thok|सप्लायर|मंडी|थोक)',
+            text_lower
+        ))
+        and not prod_cat and not num and not (w_id and bool(re.search(r'\b(detail|bhav|rate|catalog|कैटलॉग|भाव)\b', text_lower)))
+    ) or (
+        bool(re.search(r'\b(booking|samaan booking|booking dikhao|बुकिंग)\b', text_lower))
+        and not prod_cat and not num
+    ) or (
+        ("samaan mangana" in text_lower or "सामान मंगाना" in text) and not prod_cat and not num
+    )
     
     if is_nav_wholesalers:
         result["intent"] = "navigate_wholesalers"
@@ -189,6 +204,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["target_tab"] = "wholesalers"
         result["interpreted_summary_hinglish"] = "Thok suppliers par jana"
         result["interpreted_summary_hindi"] = "थोक सप्लायर सूची खोलना"
+        result["interpreted_summary_english"] = "Opening Wholesale Suppliers"
         result["reply_hinglish"] = "Wholesale suppliers list open ho gayi hai."
         result["reply_hindi"] = "थोक सप्लायर सूची खोल दी गई है।"
         result["reply_english"] = "Wholesale suppliers list opened."
@@ -196,7 +212,10 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # 0c. Inventory / Stock
     is_nav_inventory = (
-        bool(re.search(r'\b(stock|inventory|maal|samaan|स्टॉक|इन्वेंटरी|माल)\b', text_lower))
+        bool(re.search(
+            r'(stock|inventory|expiry|expiring|low stock|maal|samaan|स्टॉक|इन्वेंटरी|एक्सपायरी|माल)',
+            text_lower
+        ))
         and not prod_cat and not num
         and not bool(re.search(r'\b(kitna|kitne|kitni|bacha|bache|bachi|कितना|कितने|बचा|बची)\b', text_lower))
     ) or ("dukaan ka samaan" in text_lower or "दुकान का सामान" in text)
@@ -207,6 +226,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["target_tab"] = "inventory"
         result["interpreted_summary_hinglish"] = "Dukaan ka stock par jana"
         result["interpreted_summary_hindi"] = "दुकान का स्टॉक खोलना"
+        result["interpreted_summary_english"] = "Opening Shop Stock & Expiry"
         result["reply_hinglish"] = "Dukaan ka stock open ho gaya hai."
         result["reply_hindi"] = "दुकान का स्टॉक खोल दिया गया है।"
         result["reply_english"] = "Shop inventory stock opened."
@@ -214,9 +234,12 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # 0d. Orders & Delivery Tracking
     is_nav_orders = (
-        bool(re.search(r'\b(order|orders|tracking|track|mere order|mere orders|my order|my orders|order status|order tracking|ऑर्डर|ट्रैकिंग)\b', text_lower))
+        bool(re.search(
+            r'(order|orders|delivery|deliveries|dispatch|tracking|track|ऑर्डर|डिलीवरी|ट्रैकिंग)',
+            text_lower
+        ))
         and not prod_cat and not num and not w_id
-        and not bool(re.search(r'\b(mangao|mangva|mangwa|book karo|kharidna|मंगाओ|मंगवा|खरीद)\b', text_lower))
+        and not bool(re.search(r'\b(mangao|mangva|mangwa|book karo|kharidna|चाहिए|मंगाओ|मंगवा|खरीद)\b', text_lower))
     )
     if is_nav_orders:
         result["intent"] = "navigate_orders"
@@ -224,18 +247,20 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["target_tab"] = "orders"
         result["interpreted_summary_hinglish"] = "Orders & tracking par jana"
         result["interpreted_summary_hindi"] = "ऑर्डर ट्रैकिंग खोलना"
+        result["interpreted_summary_english"] = "Opening Orders & Tracking"
         result["reply_hinglish"] = "Aapke orders ki tracking open ho gayi hai."
         result["reply_hindi"] = "आपके ऑर्डर की स्थिति खोल दी गई है।"
         result["reply_english"] = "Your wholesale orders status opened."
         return result
 
     # 0e. Dashboard / Home
-    if bool(re.search(r'\b(dashboard|home|homepage|main page|डैशबोर्ड|होम|होमपेज)\b', text_lower)):
+    if bool(re.search(r'(dashboard|home|homepage|main page|डैशबोर्ड|होम|होमपेज)', text_lower)):
         result["intent"] = "navigate_dashboard"
         result["action"] = "navigate_tab"
         result["target_tab"] = "dashboard"
         result["interpreted_summary_hinglish"] = "Home screen par jana"
         result["interpreted_summary_hindi"] = "होम स्क्रीन खोलना"
+        result["interpreted_summary_english"] = "Opening Home Dashboard"
         result["reply_hinglish"] = "Home screen open ho gayi hai."
         result["reply_hindi"] = "होम स्क्रीन खोल दी गई है।"
         result["reply_english"] = "Home screen opened."
@@ -454,25 +479,29 @@ def parse_voice_command(transcript, db, current_language="auto"):
         dist = best_w.get("distance_km", 2.5)
         result["interpreted_summary_hinglish"] = f"{w_n_en} ({dist} km door)"
         result["interpreted_summary_hindi"] = f"{w_n_hi} ({dist} किमी दूर)"
+        result["interpreted_summary_english"] = f"{w_n_en} ({dist} km away)"
         result["reply_hinglish"] = f"Aapke paas {w_n_en} uplabdh hai, jo {dist} km door hai."
         result["reply_hindi"] = f"आपके पास {w_n_hi} उपलब्ध है, जो {dist} किमी दूर है।"
         result["reply_english"] = f"{w_n_en} is available near you, {dist} km away."
         return result
 
     # ================= 7. DRAFT WHOLESALER ORDER =================
-    # An order MUST have: (a) explicit booking verb, OR (b) quantity + product, OR (c) product + wholesaler
+    # An order MUST have: (a) order verb + product, OR (b) qty unit + order verb, OR (c) qty + product, OR (d) wholesaler + product
     has_order_verb = bool(re.search(
         r'\b(book|order|mangao|mangwa|mangva|kharid|chahiye|chaiye|बुक|मंगाओ|मंगवा|ऑर्डर|खरीद|चाहिए)\b',
         text_lower
     ))
     has_product = bool(prod_cat)
     has_qty = bool(num)
+    has_unit = bool(re.search(r'\b(kilo|kg|packet|bag|bori|dibbe|tin|case|carton|litre|l|लीटर|किलो|पैकेट|बोरी|डिब्बे|टिन|केस|कार्टन)\b', text_lower))
 
     # Valid order intent only if it genuinely requests an order:
     is_valid_order = (
-        (has_order_verb and (has_product or w_id or has_qty)) or
+        (has_order_verb and has_product) or
+        (has_order_verb and has_qty and has_unit) or
         (has_qty and has_product) or
-        (w_id and has_product)
+        (w_id and has_product) or
+        (w_id and has_order_verb and (has_qty or has_product))
     )
 
     if is_valid_order:
@@ -563,6 +592,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
             }
             result["interpreted_summary_hinglish"] = f"{w_name} se {qty} {unit_name_en} {prod_name_en} book karna"
             result["interpreted_summary_hindi"] = f"{w_name_hi} से {qty} {unit_name_hi} {prod_name_hi} बुक करना"
+            result["interpreted_summary_english"] = f"Order {qty} {unit_name_en} of {prod_name_en} from {w_name}"
             result["reply_hinglish"] = f"{w_name} se {qty} {unit_name_en} {prod_name_en} ka order taiyaar hai. Confirm karein."
             result["reply_hindi"] = f"{w_name_hi} से {qty} {unit_name_hi} {prod_name_hi} का ऑर्डर तैयार है। पुष्टि करें।"
             result["reply_english"] = f"Order for {qty} {unit_name_en} of {prod_name_en} from {w_name} is ready. Please confirm."
@@ -570,6 +600,9 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # ================= 8. FALLBACK / UNRECOGNIZED =================
     result["intent"] = "not_understood"
+    result["interpreted_summary_hinglish"] = "Command samajh nahi aayi"
+    result["interpreted_summary_hindi"] = "आदेश समझ नहीं आया"
+    result["interpreted_summary_english"] = "Command not understood"
     result["reply_hinglish"] = "Fir se bolein. Jaise: 'Khata book dikhao', 'Stock dikhao' ya 'Haldiram se 2 dibbe rasgulla book karo'."
     result["reply_hindi"] = "फिर से बोलिए। जैसे: 'खाता बुक दिखाओ', 'स्टॉक दिखाओ' या 'हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो'।"
     result["reply_english"] = "Please speak again. E.g.: 'Show Khata book', 'Show stock' or 'Order 2 tins of rasgulla from Haldiram'."

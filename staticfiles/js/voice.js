@@ -53,28 +53,32 @@ class VoiceEngine {
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
       this.recognition.maxAlternatives = 2;
-      this.recognition.lang = 'hi-IN'; // Pure Indian Hindi & Hinglish
+      this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
 
       this.recognition.onstart = () => {
+        const isHi = this.currentLanguage === 'hindi';
         this.isListening = true;
         this.hasReceivedSpeech = false;
-        this.onStateChange('listening', 'माइक चालू है... बोलिए!');
+        this.onStateChange('listening', isHi ? 'माइक चालू है... बोलिए!' : 'Microphone active... Speak now!');
 
         clearTimeout(this.silenceTimer);
         this.silenceTimer = setTimeout(() => {
           if (this.isListening && !this.hasReceivedSpeech) {
-            this.onStateChange('listening', 'आवाज़ का इंतज़ार है... साफ़ बोलें');
+            const isH = this.currentLanguage === 'hindi';
+            this.onStateChange('listening', isH ? 'आवाज़ का इंतज़ार है... साफ़ बोलें' : 'Waiting for voice... Speak clearly');
           }
         }, 3500);
       };
 
       this.recognition.onaudiostart = () => {
-        this.onStateChange('listening', 'माइक से आवाज़ आ रही है... बोलिए!');
+        const isHi = this.currentLanguage === 'hindi';
+        this.onStateChange('listening', isHi ? 'माइक से आवाज़ आ रही है... बोलिए!' : 'Listening... Speak now!');
       };
 
       this.recognition.onspeechstart = () => {
+        const isHi = this.currentLanguage === 'hindi';
         this.hasReceivedSpeech = true;
-        this.onStateChange('listening', 'आपकी आवाज़ सुनी जा रही है...');
+        this.onStateChange('listening', isHi ? 'आपकी आवाज़ सुनी जा रही है...' : 'Hearing your voice...');
       };
 
       this.recognition.onresult = (event) => {
@@ -93,8 +97,6 @@ class VoiceEngine {
 
         const currentText = (finalTranscript || interimTranscript).trim();
         if (currentText) {
-          // Keep interim text for the live subtitle only. Never promote a
-          // partial hypothesis to a confirmed command when recognition ends.
           if (finalTranscript) {
             this.lastRecognizedText = finalTranscript.trim();
           }
@@ -105,7 +107,8 @@ class VoiceEngine {
           this.hasDispatchedCommand = true;
           this.isListening = false;
           clearTimeout(this.silenceTimer);
-          this.onStateChange('processing', 'आदेश समझ लिया गया है...');
+          const isHi = this.currentLanguage === 'hindi';
+          this.onStateChange('processing', isHi ? 'आदेश समझ लिया गया है...' : 'Processing command...');
           this.onCommandRecognized(finalTranscript.trim());
         }
       };
@@ -114,21 +117,22 @@ class VoiceEngine {
         this.isListening = false;
         clearTimeout(this.silenceTimer);
         console.warn("Speech recognition notice:", event.error);
+        const isHi = this.currentLanguage === 'hindi';
 
         if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में माइक Allow करें।');
+          this.onError(isHi ? 'माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में माइक Allow करें।' : 'Microphone permission denied. Please allow microphone in browser.');
         } else if (event.error === 'no-speech') {
           if (this.lastRecognizedText && !this.hasDispatchedCommand) {
             this.hasDispatchedCommand = true;
-            this.onStateChange('processing', 'आदेश समझ लिया गया है...');
+            this.onStateChange('processing', isHi ? 'आदेश समझ लिया गया है...' : 'Processing command...');
             this.onCommandRecognized(this.lastRecognizedText.trim());
           } else {
-            this.onStateChange('idle', 'कोई आवाज़ नहीं आई। फिर से बोलें।');
+            this.onStateChange('idle', isHi ? 'कोई आवाज़ नहीं आई। फिर से बोलें।' : 'No speech detected. Tap to speak.');
           }
         } else if (event.error === 'network') {
-          this.onError('इंटरनेट वॉइस सेवा कनेक्ट नहीं हुई।');
+          this.onError(isHi ? 'इंटरनेट वॉइस सेवा कनेक्ट नहीं हुई।' : 'Speech network service unavailable.');
         } else {
-          this.onError(`माइक सूचना: ${event.error}`);
+          this.onError(isHi ? `माइक सूचना: ${event.error}` : `Mic status: ${event.error}`);
         }
       };
 
@@ -137,7 +141,8 @@ class VoiceEngine {
         this.isListening = false;
         if (this.lastRecognizedText && !this.hasDispatchedCommand) {
           this.hasDispatchedCommand = true;
-          this.onStateChange('processing', 'आदेश समझ लिया गया है...');
+          const isHi = this.currentLanguage === 'hindi';
+          this.onStateChange('processing', isHi ? 'आदेश समझ लिया गया है...' : 'Processing command...');
           this.onCommandRecognized(this.lastRecognizedText.trim());
         }
       };
@@ -147,13 +152,13 @@ class VoiceEngine {
   }
 
   setLanguage(lang) {
-    this.currentLanguage = lang;
+    this.currentLanguage = (lang === 'english' || lang === 'en') ? 'english' : 'hindi';
     if (this.recognition) {
-      this.recognition.lang = lang === 'english' ? 'en-IN' : 'hi-IN';
+      this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
     }
   }
 
-  async startListening() {
+  async startListening(preferredLang) {
     if (this.synthesis && this.synthesis.speaking) {
       this.synthesis.cancel();
     }
@@ -169,25 +174,31 @@ class VoiceEngine {
       } catch (err) {
         console.warn("Microphone access warning:", err);
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में Allow करें।');
+          const isHi = this.currentLanguage === 'hindi';
+          this.onError(isHi ? 'माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में Allow करें।' : 'Microphone permission denied. Please allow microphone in browser.');
           return;
         }
       }
     }
 
     if (!this.recognition) {
-      this.onError("इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है।");
+      const isHi = this.currentLanguage === 'hindi';
+      this.onError(isHi ? "इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है।" : "Live microphone not supported in this browser.");
       return;
     }
 
+    const langCode = preferredLang || (this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN');
     try {
-      this.recognition.lang = 'hi-IN';
+      this.recognition.lang = langCode;
       this.recognition.start();
     } catch (err) {
       try {
         this.recognition.stop();
         setTimeout(() => {
-          try { this.recognition.start(); } catch (e) { }
+          try { 
+            this.recognition.lang = langCode;
+            this.recognition.start(); 
+          } catch (e) { }
         }, 150);
       } catch (e) {
         console.warn("Recognition restart:", e);
