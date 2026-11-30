@@ -145,7 +145,7 @@ class VoiceEngine {
   setLanguage(lang) {
     this.currentLanguage = lang;
     if (this.recognition) {
-      this.recognition.lang = 'hi-IN';
+      this.recognition.lang = lang === 'english' ? 'en-IN' : 'hi-IN';
     }
   }
 
@@ -219,17 +219,34 @@ class VoiceEngine {
     }, 200);
   }
 
-  getBestHindiVoice() {
+  getBestVoice(lang = null) {
     if (!this.synthesis) return null;
     const voices = (this.voices && this.voices.length) ? this.voices : (this.synthesis.getVoices() || []);
     if (!voices.length) return null;
 
-    // 1. Prefer Google हिन्दी or Microsoft Swara / Madhur / Neerja
-    const topHindiNames = ['google हिन्दी', 'swara', 'madhur', 'neerja', 'kalpana', 'hemant'];
+    const isEng = (lang || this.currentLanguage) === 'english';
+
+    if (isEng) {
+      // 1. Prefer Indian English voice
+      let v = voices.find(voice => {
+        const name = voice.name.toLowerCase();
+        return (voice.lang.includes('en-IN') || (voice.lang.includes('en') && (name.includes('india') || name.includes('heera') || name.includes('ravi') || name.includes('neerja'))));
+      });
+      if (v) return v;
+
+      // 2. Any English voice
+      v = voices.find(voice => voice.lang.toLowerCase().startsWith('en'));
+      if (v) return v;
+
+      return voices[0] || null;
+    }
+
+    // 1. Prefer Soft Female Hindi Voices: Google हिन्दी, Swara, Kalpana, Neerja, Heera
+    const femaleHindiNames = ['swara', 'kalpana', 'neerja', 'heera', 'google हिन्दी', 'female', 'natural', 'madhur'];
     let v = voices.find(voice => {
       const name = voice.name.toLowerCase();
       const isHindi = voice.lang.includes('hi') || name.includes('hindi') || name.includes('हिन्दी');
-      return isHindi && topHindiNames.some(t => name.includes(t));
+      return isHindi && femaleHindiNames.some(t => name.includes(t));
     });
     if (v) return v;
 
@@ -253,7 +270,7 @@ class VoiceEngine {
 
   cleanSpokenText(raw) {
     if (!raw) return '';
-    // Strip emojis, symbols, markdown, and keep clean Devanagari Hindi, numbers, punctuation
+    // Strip emojis, symbols, markdown, and keep clean spoken text
     let text = raw.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '');
     text = text.replace(/[*_#~`]/g, '');
     text = text.replace(/\s+/g, ' ').trim();
@@ -266,7 +283,7 @@ class VoiceEngine {
     return text.trim();
   }
 
-  speak(text) {
+  speak(text, lang = null) {
     if (!this.ttsEnabled || !this.synthesis) return;
 
     try {
@@ -275,18 +292,18 @@ class VoiceEngine {
       const cleaned = this.cleanSpokenText(text);
       if (!cleaned) return;
 
+      const activeLang = lang || this.currentLanguage || 'hindi';
       this.lastSpokenText = cleaned;
       this.onSubtitle(cleaned);
 
       const doSpeak = () => {
         const utterance = new SpeechSynthesisUtterance(cleaned);
-        // Requirement: lang "hi-IN", rate 0.9, pitch 1.0
-        utterance.lang = 'hi-IN';
-        utterance.rate = 0.9;
-        utterance.pitch = 1.0;
+        utterance.lang = activeLang === 'english' ? 'en-IN' : 'hi-IN';
+        utterance.rate = activeLang === 'english' ? 0.95 : 0.92;
+        utterance.pitch = 1.08; // Gentle, light, soft feminine cadence
         utterance.volume = 1.0;
 
-        const bestVoice = this.getBestHindiVoice();
+        const bestVoice = this.getBestVoice(activeLang);
         if (bestVoice) {
           utterance.voice = bestVoice;
         }

@@ -142,6 +142,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         "interpreted_summary_hindi": "",
         "reply_hinglish": "",
         "reply_hindi": "",
+        "reply_english": "",
         "requires_confirmation": False,
         "action_payload": {},
         "target_tab": None
@@ -150,6 +151,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
     if not text:
         result["reply_hinglish"] = "Maine koi aawaz nahi suni. Kripya dobara bolein."
         result["reply_hindi"] = "मैंने कोई आवाज़ नहीं सुनी। कृपया दोबारा बोलें।"
+        result["reply_english"] = "Did not hear any voice. Please speak again."
         return result
 
     # 0. INTENT: Feature Navigation (e.g. "Khata book", "Booking pe jana hai", "Stock dekhna hai", "Passbook", "Mere order")
@@ -170,6 +172,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["interpreted_summary_hindi"] = "खाता बुक खोलना"
         result["reply_hinglish"] = "Khata book open ho gayi hai."
         result["reply_hindi"] = "खाता बुक खोल दी गई है।"
+        result["reply_english"] = "Khata book opened."
         return result
 
     # 0b. Navigate to Booking / Wholesale Suppliers
@@ -185,6 +188,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["interpreted_summary_hindi"] = "थोक सप्लायर सूची खोलना"
         result["reply_hinglish"] = "Wholesale suppliers list open ho gayi hai."
         result["reply_hindi"] = "थोक सप्लायर सूची खोल दी गई है।"
+        result["reply_english"] = "Wholesale suppliers list opened."
         return result
 
     # 0c. Navigate to Shop Stock / Inventory
@@ -201,12 +205,13 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["interpreted_summary_hindi"] = "दुकान का स्टॉक खोलना"
         result["reply_hinglish"] = "Dukaan ka stock open ho gaya hai."
         result["reply_hindi"] = "दुकान का स्टॉक खोल दिया गया है।"
+        result["reply_english"] = "Shop inventory stock opened."
         return result
 
     # 0d. Navigate to Orders / Tracking
     is_nav_orders = (
         ("mere order" in text_lower or "मेरे ऑर्डर" in text or "tracking" in text_lower or "ट्रैकिंग" in text or
-         "order status" in text_lower or "order tracking" in text_lower) and
+         "order status" in text_lower or "order tracking" in text_lower or "my order" in text_lower or "my orders" in text_lower or "show orders" in text_lower) and
         not ("book" in text_lower or "mangao" in text_lower or "मंगाओ" in text or "खरीद" in text)
     )
     if is_nav_orders:
@@ -217,6 +222,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["interpreted_summary_hindi"] = "ऑर्डर ट्रैकिंग खोलना"
         result["reply_hinglish"] = "Aapke orders ki tracking open ho gayi hai."
         result["reply_hindi"] = "आपके ऑर्डर की स्थिति खोल दी गई है।"
+        result["reply_english"] = "Your wholesale orders status opened."
         return result
 
     # 0e. Navigate to Dashboard
@@ -228,6 +234,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["interpreted_summary_hindi"] = "होम स्क्रीन खोलना"
         result["reply_hinglish"] = "Home screen open ho gayi hai."
         result["reply_hindi"] = "होम स्क्रीन खोल दी गई है।"
+        result["reply_english"] = "Home screen opened."
         return result
 
     # 0f. Wholesaler navigation commands
@@ -641,6 +648,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
     result["intent"] = "not_understood"
     result["reply_hinglish"] = "Fir se bolein."
     result["reply_hindi"] = "फिर से बोलिए।"
+    result["reply_english"] = "Please speak again."
     result["suggestions"] = [
         {"text": "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो", "cmd": "Haldiram se 2 dibbe rasgulla book karo"},
         {"text": "खाता बुक दिखाओ", "cmd": "Khata book dikhao"},

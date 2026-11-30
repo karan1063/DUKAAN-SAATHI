@@ -189,7 +189,7 @@
             </svg>
           </div>
           <div class="brand-text-wrap">
-            <span class="brand-name">DukaanSaathi</span>
+            <span class="brand-name" data-i18n="brand_name">DukaanSaathi</span>
             <span class="brand-tagline">दुकानसाथी</span>
           </div>
         </a>
@@ -197,19 +197,19 @@
         <!-- Center: Desktop Navigation Links -->
         <nav class="desktop-nav-links">
           <a href="#dashboard" class="nav-link active" data-tab="dashboard">
-            <span id="navLinkHome">होम</span>
+            <span id="navLinkHome" data-i18n="nav_home">होम</span>
           </a>
           <a href="#passbook" class="nav-link" data-tab="passbook">
-            <span id="navLinkKhata">खाता बुक</span>
+            <span id="navLinkKhata" data-i18n="nav_khata">खाता बुक</span>
           </a>
           <a href="#inventory" class="nav-link" data-tab="inventory">
-            <span id="navLinkStock">स्टॉक और एक्सपायरी</span>
+            <span id="navLinkStock" data-i18n="nav_stock">स्टॉक और एक्सपायरी</span>
           </a>
           <a href="#wholesalers" class="nav-link" data-tab="wholesalers">
-            <span id="navLinkWholesale">थोक विक्रेता</span>
+            <span id="navLinkWholesale" data-i18n="nav_wholesale">थोक विक्रेता</span>
           </a>
           <a href="#orders" class="nav-link" data-tab="orders">
-            <span id="navLinkOrders">मेरे ऑर्डर</span>
+            <span id="navLinkOrders" data-i18n="nav_orders">मेरे ऑर्डर</span>
           </a>
         </nav>
 
@@ -306,14 +306,14 @@
     <div id="voiceSubtitleBar" class="voice-subtitle-strip">
       <div class="site-container subtitle-inner">
         <div class="subtitle-text-container">
-          <span class="subtitle-badge">आवाज़</span>
-          <span id="voiceSubtitleText" class="subtitle-content-text">"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"</span>
+          <span class="subtitle-badge" data-i18n="voice_badge">आवाज़</span>
+          <span id="voiceSubtitleText" class="subtitle-content-text" data-i18n="voice_greeting">"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"</span>
         </div>
         <div class="subtitle-actions">
-          <button id="btnSubtitleStop" class="btn-sub-action stop" title="आवाज़ रोकें">
+          <button id="btnSubtitleStop" class="btn-sub-action stop" title="आवाज़ रोकें" data-i18n="btn_stop">
             रोकें
           </button>
-          <button id="btnSubtitleReplay" class="btn-sub-action replay" title="दोबारा सुनें">
+          <button id="btnSubtitleReplay" class="btn-sub-action replay" title="दोबारा सुनें" data-i18n="btn_replay">
             दोबारा सुनें
           </button>
         </div>
@@ -330,7 +330,7 @@
         <div class="hero-section">
           <div class="site-container hero-container">
             <div class="hero-content">
-              <h1 id="heroHeading" class="hero-title">बोलकर चलाएं अपनी दुकान</h1>
+              <h1 id="heroHeading" class="hero-title" data-i18n="hero_heading">बोलकर चलाएं अपनी दुकान</h1>
               <p id="heroSubtitle" class="hero-description">
                 थोक सामान मंगाना हो, स्टॉक जांचना हो या ग्राहकों का उधार हिसाब—बस बोलकर पूरा करें।
               </p>
@@ -346,14 +346,14 @@
                   </svg>
                   <span class="pulse-ring"></span>
                 </button>
-                <div class="hero-mic-caption" id="heroMicCaption">
+                <div class="hero-mic-caption" id="heroMicCaption" data-i18n="hero_mic_caption">
                   बोलने के लिए माइक दबाएं
                 </div>
               </div>
 
               <!-- 3-4 Example Command Chips (Wrap onto next line) -->
               <div class="example-chips-container">
-                <span class="chips-label" id="chipsPromptLabel">यह बोलकर देखें:</span>
+                <span class="chips-label" id="chipsPromptLabel" data-i18n="chips_prompt">यह बोलकर देखें:</span>
                 <div class="chips-wrapper">
                   <button type="button" class="command-chip" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
                     हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
@@ -612,7 +612,7 @@
             <button class="cat-pill active" data-category="all" id="catAll">सभी सामान</button>
             <button class="cat-pill" data-category="flour" id="catFlour">आटा व मैदा</button>
             <button class="cat-pill" data-category="rice" id="catRice">बासमती चावल</button>
-            <button class="cat-pill" data-category="pulses" id="catPulses">दालें</button>
+            <button class="cat-pill" data-category="pulses" id="catPulses" data-i18n="cat_pulses">दालें</button>
             <button class="cat-pill" data-category="oil" id="catOil">तेल व देसी घी</button>
             <button class="cat-pill" data-category="spices" id="catSpices">मसाले</button>
             <button class="cat-pill" data-category="namkeen" id="catNamkeen">नमकीन व सेव</button>
@@ -705,7 +705,7 @@
     <div class="voice-modal-box">
       <div class="voice-modal-header">
         <div class="voice-modal-title">
-          <span>🎙️</span> <span id="voiceModalHeaderTitle">दुकानसाथी वॉयस असिस्टेंट</span>
+          <span>🎙️</span> <span id="voiceModalHeaderTitle" data-i18n="voice_modal_title">दुकानसाथी वॉयस असिस्टेंट</span>
         </div>
         <button id="voiceModalCloseBtn" class="modal-close-btn">&times;</button>
       </div>
@@ -721,7 +721,7 @@
               <line x1="12" x2="12" y1="19" y2="22"></line>
             </svg>
           </div>
-          <div id="voiceModalStatus" class="voice-status-text">
+          <div id="voiceModalStatus" class="voice-status-text" data-i18n="voice_listening">
             आपकी आवाज़ सुन रहे हैं... बोलिए!
           </div>
           <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 10px;">
@@ -742,7 +742,7 @@
 
         <!-- Unrecognized Suggestions Box (3 Tappable Suggestions) -->
         <div id="voiceSuggestionsBox" class="voice-suggestions-box" style="display:none;">
-          <div class="voice-suggestions-title">यह बोलकर देखें:</div>
+          <div class="voice-suggestions-title" data-i18n="chips_prompt">यह बोलकर देखें:</div>
           <div class="voice-suggestions-list">
             <button type="button" class="suggestion-chip-btn" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
               हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
@@ -779,12 +779,12 @@
 
         <!-- Fail-safe: In-Modal Typing Bar -->
         <div class="voice-modal-type-box">
-          <div class="voice-modal-type-label">
+          <div class="voice-modal-type-label" data-i18n="voice_text_fallback_title">
             माइक काम न करे तो लिखकर भेजें:
           </div>
           <form id="formVoiceModalText" style="display: flex; gap: 8px;">
             <input type="text" id="voiceModalTextInput" class="form-control"
-              placeholder="जैसे: 10 किलो आटा बुक कर दो...">
+              placeholder="जैसे: 10 किलो आटा बुक कर दो..." data-i18n-placeholder="voice_text_placeholder">
             <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap; padding:0 18px;">
               भेजें
             </button>
@@ -894,6 +894,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
+  <script src="{% static 'js/translations.js' %}"></script>
   <script src="{% static 'js/api.js' %}"></script>
   <script src="{% static 'js/voice.js' %}"></script>
   <script src="{% static 'js/app.js' %}"></script>

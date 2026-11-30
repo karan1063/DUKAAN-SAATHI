@@ -8,7 +8,7 @@ class DukaanSaathiApp {
   constructor() {
     this.isLoggedIn = sessionStorage.getItem('dukaan_logged_in') === 'true';
     this.currentRole = sessionStorage.getItem('dukaan_role') || 'kirana'; // 'kirana' | 'wholesaler'
-    this.currentLang = sessionStorage.getItem('dukaan_lang') || 'hindi'; // Default to pure Hindi (Devanagari)
+    this.currentLang = localStorage.getItem('dukaan_lang') || 'hindi'; // Default to pure Hindi (Devanagari)
     this.isHighContrast = localStorage.getItem('dukaan_high_contrast') === 'true';
     this.currentTab = 'dashboard';
     this.activeWholesalerId = 'wholesaler_sharma';
@@ -37,8 +37,15 @@ class DukaanSaathiApp {
   }
 
   // ================= BILINGUAL TRANSLATION HELPER =================
-  t(hiText, enText) {
-    return this.currentLang === 'english' ? (enText || hiText) : hiText;
+  t(key, fallback) {
+    const langKey = this.currentLang === 'english' ? 'en' : 'hi';
+    if (typeof translations !== 'undefined' && translations[langKey] && translations[langKey][key]) {
+      return translations[langKey][key];
+    }
+    if (this.currentLang === 'english' && fallback) {
+      return fallback;
+    }
+    return fallback || key;
   }
 
   formatCurrency(num) {
@@ -533,7 +540,7 @@ class DukaanSaathiApp {
                     data-phone="${c.phone}" 
                     data-amt="${c.udhaar_balance}" 
                     data-due="${due}">
-                    व्हाट्सएप
+                    ${this.t('btn_send_whatsapp', 'WhatsApp')}
                   </button>
                 </div>
               </div>
@@ -578,7 +585,7 @@ class DukaanSaathiApp {
                   <button class="btn btn-primary btn-sm btn-feed-reorder" 
                     data-supplier="${i.supplier_wholesaler}" 
                     data-name="${name}">
-                    मंगाएं
+                    ${this.t('btn_reorder_stock', 'Order')}
                   </button>
                 </div>
               </div>
@@ -709,15 +716,16 @@ class DukaanSaathiApp {
     if (pulseCircle) pulseCircle.className = 'pulse-circle';
     if (statusText) statusText.textContent = this.t('निर्देश समझ लिया गया!', 'Understood!');
 
-    // Always pure Hindi (Devanagari)
-    const reply = parsed.reply_hindi || parsed.reply_hinglish || "काम हो गया।";
+    const isHi = this.currentLang === 'hindi';
+    const reply = isHi 
+      ? (parsed.reply_hindi || parsed.reply_hinglish || "काम हो गया।") 
+      : (parsed.reply_english || parsed.reply_hinglish || "Action completed.");
     if (spokenReplyBox && spokenReplyText) {
       spokenReplyText.textContent = reply;
       spokenReplyBox.style.display = 'flex';
     }
 
-    // Play pure Hindi TTS
-    this.voiceEngine.speak(reply, 'hindi');
+    this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
 
     // Unrecognized intent handling: Show 3 tappable suggestions
     if (parsed.intent === 'not_understood' || parsed.intent === 'unknown') {
@@ -860,7 +868,7 @@ class DukaanSaathiApp {
         const isCleared = (c.udhaar_balance || 0) === 0;
         const dueDate = c.due_date ? this.formatDate(c.due_date, false) : '15/12/2026';
         const borrowedList = c.borrowed_items && c.borrowed_items.length 
-          ? c.borrowed_items.map(bi => `<span class="badge-tag badge-info" style="margin:2px;">${isHi ? bi.item_hindi : bi.item_hinglish}</span>`).join('')
+          ? c.borrowed_items.map(bi => `<span class="badge-tag badge-info" style="margin:2px;">${isHi ? (bi.item_hi || bi.item_hindi || bi.item) : (bi.item_en || bi.item_hinglish || bi.item)}</span>`).join('')
           : `<span style="color:var(--text-secondary);">${this.t('कोई खाली सामान बकाया नहीं', 'None')}</span>`;
 
         return `
@@ -885,12 +893,12 @@ class DukaanSaathiApp {
                   data-phone="${c.phone}" 
                   data-amount="${c.udhaar_balance}" 
                   data-due="${dueDate}">
-                  व्हाट्सएप तकादा
+                  ${this.t('btn_wa_reminder', 'WhatsApp Reminder')}
                 </button>
                 <button class="btn btn-secondary btn-sm btn-table-pay" 
                   data-id="${c.id}" 
                   data-name="${name}">
-                  पैसे जमा करें
+                  ${this.t('btn_record_payment', 'Record Payment')}
                 </button>
               </div>
             </td>
@@ -1044,7 +1052,7 @@ class DukaanSaathiApp {
               <div class="card-header-row">
                 <div>
                   <h3 class="card-title-lg">${name}</h3>
-                  <div class="card-sub-info">🏢 ${i.supplier_wholesaler} • बैच: ${i.batch_no || 'NA'}</div>
+                  <div class="card-sub-info">🏢 ${i.supplier_wholesaler} • ${this.t('lbl_batch', 'Batch')}: ${i.batch_no || 'NA'}</div>
                 </div>
                 ${badgeHtml}
               </div>
@@ -1068,7 +1076,7 @@ class DukaanSaathiApp {
             <button class="btn btn-primary btn-block btn-stock-reorder" 
               data-name="${name}" 
               data-supplier="${i.supplier_wholesaler}">
-              थोक से मंगाएं
+              ${this.t('btn_reorder_stock', 'Order Wholesale')}
             </button>
           </div>
         `;
@@ -1135,7 +1143,7 @@ class DukaanSaathiApp {
               <div class="card-header-row">
                 <div>
                   <h3 class="card-title-lg">${name}</h3>
-                  <div class="card-sub-info">📍 ${loc} • <strong>${w.distance_km} ${isHi ? 'km दूर' : 'km away'}</strong></div>
+                  <div class="card-sub-info">📍 ${loc} • <strong>${w.distance_km} ${this.t('km_distance', 'km away')}</strong></div>
                 </div>
                 <span class="badge-tag ${isExpress ? 'badge-warning' : 'badge-info'}">${badge}</span>
               </div>

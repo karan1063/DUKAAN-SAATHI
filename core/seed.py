@@ -1248,8 +1248,10 @@ PASSBOOK = [
         "last_transaction_date": "2026-11-24",
         "borrowed_items": [
             {
-                "item_hinglish": "2 Cold drink ke plastic crates (Campa/Coke)",
-                "item_hindi": "2 कोल्ड ड्रिंक की प्लास्टिक क्रेट",
+                "item_hinglish": "2 plastic crates of cold drinks (Campa/Coke)",
+                "item_en": "2 plastic crates of cold drinks (Campa/Coke)",
+                "item_hi": "कोल्ड ड्रिंक के 2 प्लास्टिक क्रेट",
+                "item_hindi": "कोल्ड ड्रिंक के 2 प्लास्टिक क्रेट",
                 "quantity": 2,
                 "unit": "crates",
                 "borrowed_on": "2026-11-20",
@@ -1257,7 +1259,9 @@ PASSBOOK = [
                 "status": "pending_return"
             },
             {
-                "item_hinglish": "1 Bori Aashirvaad Atta (10kg)",
+                "item_hinglish": "1 sack Aashirvaad Atta (10kg)",
+                "item_en": "1 sack Aashirvaad Atta (10kg)",
+                "item_hi": "1 बोरी आशीर्वाद आटा (10 किग्रा)",
                 "item_hindi": "1 बोरी आशीर्वाद आटा (10 किग्रा)",
                 "amount": 420,
                 "borrowed_on": "2026-11-24",
@@ -1265,6 +1269,8 @@ PASSBOOK = [
             },
             {
                 "item_hinglish": "2kg Basmati Rice + 1kg Sugar",
+                "item_en": "2kg Basmati Rice + 1kg Sugar",
+                "item_hi": "2 किग्रा बासमती चावल + 1 किग्रा चीनी",
                 "item_hindi": "2 किग्रा बासमती चावल + 1 किग्रा चीनी",
                 "amount": 230,
                 "borrowed_on": "2026-11-24",
@@ -1291,7 +1297,9 @@ PASSBOOK = [
         "last_transaction_date": "2026-11-18",
         "borrowed_items": [
             {
-                "item_hinglish": "3 Dudh ke Plastic Crate (Amul)",
+                "item_hinglish": "3 milk plastic crates (Amul)",
+                "item_en": "3 milk plastic crates (Amul)",
+                "item_hi": "3 दूध की प्लास्टिक क्रेट (अमूल)",
                 "item_hindi": "3 दूध की प्लास्टिक क्रेट (अमूल)",
                 "quantity": 3,
                 "unit": "crates",
@@ -1300,7 +1308,9 @@ PASSBOOK = [
                 "status": "overdue"
             },
             {
-                "item_hinglish": "Fortune Oil 5L Canister + Masale",
+                "item_hinglish": "Fortune Oil 5L Canister + Spices",
+                "item_en": "Fortune Oil 5L Canister + Spices",
+                "item_hi": "फॉर्च्यून तेल 5 ली + मसाले",
                 "item_hindi": "फॉर्च्यून तेल 5 ली + मसाले",
                 "amount": 780,
                 "borrowed_on": "2026-11-18",
@@ -1326,7 +1336,9 @@ PASSBOOK = [
         "last_transaction_date": "2026-11-26",
         "borrowed_items": [
             {
-                "item_hinglish": "Refill Cheeni (2kg) + Maggi 6 packs",
+                "item_hinglish": "Refill Sugar (2kg) + Maggi 6 packs",
+                "item_en": "Refill Sugar (2kg) + Maggi 6 packs",
+                "item_hi": "चीनी (2 किग्रा) + मैगी 6 पैकेट",
                 "item_hindi": "चीनी (2 किग्रा) + मैगी 6 पैकेट",
                 "amount": 210,
                 "borrowed_on": "2026-11-26",
@@ -1350,7 +1362,9 @@ PASSBOOK = [
         "last_transaction_date": "2026-11-25",
         "borrowed_items": [
             {
-                "item_hinglish": "4 Khali Thums Up Glass Bottles",
+                "item_hinglish": "4 empty Thums Up glass bottles",
+                "item_en": "4 empty Thums Up glass bottles",
+                "item_hi": "4 खाली थम्स अप कांच की बोतलें",
                 "item_hindi": "4 खाली थम्स अप कांच की बोतलें",
                 "quantity": 4,
                 "unit": "bottles",
