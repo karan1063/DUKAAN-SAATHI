@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>दुकानसाथी (DukaanSaathi) - बोलकर चलाएं अपनी किराना दुकान</title>
+  <title>दुकानसाथी (DukaanSaathi) - बोलकर चलाएं अपनी दुकान</title>
   
-  <!-- Fonts & Core Styles -->
+  <!-- Fonts: Inter + Noto Sans Devanagari -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
@@ -19,32 +19,33 @@
   <div id="loginScreen" class="login-screen-wrapper">
     <div class="login-card-container">
       <div class="login-brand-header">
-        <div class="login-brand-icon">🎙️</div>
+        <div class="login-brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+        </div>
         <div>
-          <h1 class="login-brand-title">DukaanSaathi <span class="tag">लॉगिन</span></h1>
-          <p class="login-brand-sub">दुकानसाथी • बोलकर चलाएं अपनी दुकान व थोक व्यापार</p>
+          <h1 class="login-brand-title">DukaanSaathi</h1>
+          <p class="login-brand-sub">बोलकर चलाएं अपनी किराना दुकान व थोक व्यापार</p>
         </div>
       </div>
 
       <div class="login-welcome-banner">
-        <h2>नमस्ते! दुकानसाथी में आपका स्वागत है 🙏</h2>
-        <p>अपनी भूमिका (दुकानदार या थोक व्यापारी) चुनें और 1-क्लिक में लॉगिन करें।</p>
+        <h2>नमस्ते! दुकानसाथी में आपका स्वागत है</h2>
+        <p>अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।</p>
       </div>
 
       <!-- Role Tabs for Login -->
       <div class="login-role-tabs">
         <button id="loginTabKirana" class="login-role-tab active" type="button">
-          <span>🏪</span> छोटा दुकानदार (किराना)
+          छोटा दुकानदार (किराना)
         </button>
         <button id="loginTabWholesaler" class="login-role-tab" type="button">
-          <span>🚚</span> थोक व्यापारी (सप्लायर)
+          थोक व्यापारी (सप्लायर)
         </button>
       </div>
 
       <!-- Kirana Store Login View -->
       <div id="kiranaLoginForm" class="login-role-form active">
         <div class="login-profile-card">
-          <div class="profile-avatar">🏪</div>
           <div class="profile-details">
             <div class="profile-name">जय दुर्गा किराना स्टोर</div>
             <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
@@ -54,20 +55,20 @@
 
         <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
           <div class="form-group" style="margin-bottom: 14px;">
-            <label style="font-weight:700; font-size:0.95rem; color:#BEE9E8; margin-bottom:6px; display:block;">📱 मोबाइल नंबर (Mobile Number)</label>
-            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly style="background:#09121E !important; color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important; border:1px solid #254467 !important; font-weight:700; font-size:1.05rem; padding:12px; letter-spacing:0.5px;">
+            <label class="form-label">मोबाइल नंबर</label>
+            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly>
           </div>
           <div class="form-group" style="margin-bottom: 18px;">
-            <label style="font-weight:700; font-size:0.95rem; color:#BEE9E8; margin-bottom:6px; display:block;">🔒 सुरक्षा पिन (Security PIN)</label>
-            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="background:#09121E !important; color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important; border:1px solid #254467 !important; font-weight:700; font-size:1.15rem; letter-spacing:6px; padding:12px;">
+            <label class="form-label">सुरक्षा पिन</label>
+            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="letter-spacing: 6px;">
           </div>
           
-          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:14px; margin-bottom:10px; min-height:48px;">
-            🏪 दुकानदार के रूप में लॉगिन करें (Login)
+          <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
+            दुकानदार के रूप में लॉगिन करें
           </button>
           
-          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('kirana');" style="padding:12px; font-weight:700; min-height:48px;">
-            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
+          <button type="button" class="btn btn-secondary btn-block" onclick="app.login('kirana');">
+            1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
           </button>
         </form>
       </div>
@@ -75,334 +76,512 @@
       <!-- Wholesaler Login View -->
       <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
         <div class="login-profile-card">
-          <div class="profile-avatar" style="background:rgba(98, 182, 203, 0.16); color:var(--pacific-blue);">🚚</div>
           <div class="profile-details">
             <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
-            <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली (8 किमी दायरा)</div>
+            <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
             <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
           </div>
         </div>
 
         <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
           <div class="form-group" style="margin-bottom: 14px;">
-            <label style="font-weight:700; font-size:0.95rem; color:#BEE9E8; margin-bottom:6px; display:block;">📱 मोबाइल नंबर (Mobile Number)</label>
-            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly style="background:#09121E !important; color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important; border:1px solid #254467 !important; font-weight:700; font-size:1.05rem; padding:12px; letter-spacing:0.5px;">
+            <label class="form-label">मोबाइल नंबर</label>
+            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly>
           </div>
           <div class="form-group" style="margin-bottom: 18px;">
-            <label style="font-weight:700; font-size:0.95rem; color:#BEE9E8; margin-bottom:6px; display:block;">🔒 सुरक्षा पिन (Security PIN)</label>
-            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="background:#09121E !important; color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important; border:1px solid #254467 !important; font-weight:700; font-size:1.15rem; letter-spacing:6px; padding:12px;">
+            <label class="form-label">सुरक्षा पिन</label>
+            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="letter-spacing: 6px;">
           </div>
           
-          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:14px; margin-bottom:10px; min-height:48px;">
-            🚚 थोक व्यापारी के रूप में लॉगिन करें (Wholesaler Login)
+          <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
+            थोक व्यापारी के रूप में लॉगिन करें
           </button>
           
-          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('wholesaler');" style="padding:12px; font-weight:700; min-height:48px;">
-            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+          <button type="button" class="btn btn-secondary btn-block" onclick="app.login('wholesaler');">
+            1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
           </button>
         </form>
       </div>
 
       <div class="login-footer-info">
-        <span>💡 <strong>जज / परीक्षक डेमो मोड:</strong> किसी भी पासवर्ड की ज़रूरत नहीं, 1-क्लिक से सीधे अंदर जाएं और बोलकर आदेश दें!</span>
+        <span>परीक्षक डेमो मोड: किसी पासवर्ड की आवश्यकता नहीं, 1-क्लिक से सीधे अंदर जाएं।</span>
       </div>
     </div>
   </div>
 
-  <!-- ================= MAIN APP CONTAINER (SHOWN AFTER LOGIN) ================= -->
-  <div id="appContainer" class="app-container" style="display:none;">
+  <!-- ================= MAIN WEBSITE APP WRAPPER (FULL WIDTH) ================= -->
+  <div id="appContainer" class="website-app-wrapper" style="display:none;">
 
-    <!-- TOP BAR (Mobile-First: Logo, Store Name, Language Toggle, Menu Icon) -->
-    <header class="mobile-top-bar">
-      <div class="top-bar-left">
-        <div class="top-bar-logo">🏪</div>
-        <div class="top-bar-store">
-          <div id="topBarStoreName" class="store-name-text">जय दुर्गा किराना</div>
-          <div id="topBarStoreSub" class="store-status-text">कड़कड़डूमा, दिल्ली • खुली है</div>
+    <!-- STICKY TOP NAVBAR (FULL WIDTH) -->
+    <header class="site-header">
+      <div class="navbar-inner">
+        
+        <!-- Left: Logo & Brand -->
+        <a href="#dashboard" class="brand-link" onclick="app.switchTab('dashboard'); return false;">
+          <div class="brand-logo-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path></svg>
+          </div>
+          <div class="brand-text-wrap">
+            <span class="brand-name">DukaanSaathi</span>
+            <span class="brand-tagline">दुकानसाथी</span>
+          </div>
+        </a>
+
+        <!-- Center: Desktop Navigation Links -->
+        <nav class="desktop-nav-links">
+          <a href="#dashboard" class="nav-link active" data-tab="dashboard">
+            <span id="navLinkHome">होम</span>
+          </a>
+          <a href="#passbook" class="nav-link" data-tab="passbook">
+            <span id="navLinkKhata">खाता बुक</span>
+          </a>
+          <a href="#inventory" class="nav-link" data-tab="inventory">
+            <span id="navLinkStock">स्टॉक और एक्सपायरी</span>
+          </a>
+          <a href="#wholesalers" class="nav-link" data-tab="wholesalers">
+            <span id="navLinkWholesale">थोक विक्रेता</span>
+          </a>
+          <a href="#orders" class="nav-link" data-tab="orders">
+            <span id="navLinkOrders">मेरे ऑर्डर</span>
+          </a>
+        </nav>
+
+        <!-- Right: Language Toggle & Profile Dropdown -->
+        <div class="navbar-actions-right">
+          <!-- Single Hindi / English Language Switch -->
+          <button id="langToggleBtn" class="btn-lang-toggle" title="भाषा बदलें / Toggle Language">
+            English
+          </button>
+
+          <!-- Store Profile Pill & Dropdown Toggle -->
+          <div class="profile-dropdown-wrap">
+            <button id="profileDropdownBtn" class="profile-pill-btn" aria-expanded="false">
+              <span class="profile-store-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </span>
+              <span id="navStoreName" class="profile-store-name">जय दुर्गा किराना</span>
+              <span class="chevron-arrow">▾</span>
+            </button>
+
+            <!-- Dropdown Menu -->
+            <div id="profileDropdownMenu" class="profile-dropdown-menu">
+              <div class="dropdown-header">
+                <strong id="dropdownStoreTitle">जय दुर्गा किराना स्टोर</strong>
+                <span id="dropdownStoreSub">राजेश गुप्ता • कड़कड़डूमा, दिल्ली</span>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" id="menuBtnResetData" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                <span id="menuTextReset">डेमो डेटा रीसेट करें</span>
+              </button>
+              <button class="dropdown-item" id="menuBtnHighContrast" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 1 0 20Z"></path></svg>
+                <span id="menuTextContrast">हाई कंट्रास्ट मोड</span>
+              </button>
+              <button class="dropdown-item" id="menuBtnDbStatus" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+                <span id="menuTextDb">डेटाबेस स्थिति</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item logout-item" id="menuBtnLogout" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+                <span id="menuTextLogout">लॉगआउट</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mobile Hamburger Toggle (Visible on <= 768px) -->
+          <button id="mobileMenuToggleBtn" class="mobile-hamburger-btn" aria-label="Menu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+          </button>
         </div>
+
       </div>
 
-      <div class="top-bar-right">
-        <!-- Single Hindi / English Toggle Button -->
-        <button id="langToggleBtn" class="top-bar-btn lang-btn" title="भाषा बदलें / Toggle Language">
-          🌐 English
-        </button>
-
-        <!-- Menu Drawer Toggle Icon -->
-        <button id="menuToggleBtn" class="top-bar-btn menu-icon-btn" title="मेनू खोलें / Menu" aria-label="Menu">
-          ☰
-        </button>
+      <!-- Mobile Collapsed Navigation Drawer -->
+      <div id="mobileNavDrawer" class="mobile-nav-drawer">
+        <a href="#dashboard" class="mobile-nav-link active" data-tab="dashboard">होम</a>
+        <a href="#passbook" class="mobile-nav-link" data-tab="passbook">खाता बुक</a>
+        <a href="#inventory" class="mobile-nav-link" data-tab="inventory">स्टॉक और एक्सपायरी</a>
+        <a href="#wholesalers" class="mobile-nav-link" data-tab="wholesalers">थोक विक्रेता</a>
+        <a href="#orders" class="mobile-nav-link" data-tab="orders">मेरे ऑर्डर</a>
       </div>
     </header>
 
-    <!-- SLIDE-DOWN / DROPDOWN MENU DRAWER -->
-    <div id="appMenuDrawer" class="menu-drawer">
-      <div class="menu-drawer-header">
-        <span class="menu-drawer-title">दुकान मेनू (Options)</span>
-        <button id="menuCloseBtn" class="menu-close-btn">&times;</button>
-      </div>
-      <div class="menu-items-list">
-        <button id="menuBtnHighContrast" class="menu-item-row" type="button">
-          <span class="menu-item-icon">🌓</span>
-          <span id="menuTextHighContrast">हाई कंट्रास्ट मोड (High Contrast)</span>
-        </button>
-        <button id="menuBtnResetData" class="menu-item-row" type="button">
-          <span class="menu-item-icon">🔄</span>
-          <span id="menuTextResetData">डेमो डेटा रीसेट करें (Reset Data)</span>
-        </button>
-        <button id="menuBtnDbStatus" class="menu-item-row" type="button">
-          <span class="menu-item-icon">🗄️</span>
-          <span id="menuTextDbStatus">डेटाबेस स्थिति (DB Status)</span>
-        </button>
-        <button id="menuBtnLogout" class="menu-item-row logout-row" type="button">
-          <span class="menu-item-icon">🚪</span>
-          <span id="menuTextLogout">लॉगआउट (Logout)</span>
-        </button>
+    <!-- PERSISTENT VOICE SUBTITLE BAR (SLIM, UNDER NAVBAR, SOUND-OFF FRIENDLY) -->
+    <div id="voiceSubtitleBar" class="voice-subtitle-strip">
+      <div class="site-container subtitle-inner">
+        <div class="subtitle-text-container">
+          <span class="subtitle-badge">आवाज़</span>
+          <span id="voiceSubtitleText" class="subtitle-content-text">"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"</span>
+        </div>
+        <div class="subtitle-actions">
+          <button id="btnSubtitleStop" class="btn-sub-action stop" title="आवाज़ रोकें">
+            रोकें
+          </button>
+          <button id="btnSubtitleReplay" class="btn-sub-action replay" title="दोबारा सुनें">
+            दोबारा सुनें
+          </button>
+        </div>
       </div>
     </div>
-    <div id="menuBackdrop" class="menu-backdrop"></div>
 
-    <!-- PERSISTENT VOICE SUBTITLE BAR (With Stop/Mute and Working Replay Buttons) -->
-    <section id="voiceSubtitleBar" class="voice-subtitle-bar">
-      <div class="subtitle-content">
-        <span class="subtitle-icon">🔊</span>
-        <div class="subtitle-text-wrap">
-          <span class="subtitle-label">आवाज़ सबटाइटल:</span>
-          <span id="voiceSubtitleText" class="subtitle-text">"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"</span>
-        </div>
-      </div>
-      <div class="subtitle-controls">
-        <button id="btnSubtitleStop" class="btn-sub-control stop" title="आवाज़ रोकें (Stop / Mute Speech)">
-          🔇 रोकें
-        </button>
-        <button id="btnSubtitleReplay" class="btn-sub-control replay" title="दोबारा सुनें (Replay Audio)">
-          🔁 दोबारा सुनें
-        </button>
-      </div>
-    </section>
+    <!-- MAIN PAGE CONTENT (WIDTH: 100%, INNER CONTAINER MAX-WIDTH: 1280px) -->
+    <main class="site-main">
 
-    <!-- MAIN SCROLLABLE APP BODY -->
-    <main class="app-main-content">
-
-      <!-- ================= TAB 0: HOME / DASHBOARD ================= -->
+      <!-- ================= PAGE 0: HOME PAGE ================= -->
       <section id="tab_dashboard" class="tab-panel active-panel">
         
-        <!-- Big Round Central Mic Button Section -->
-        <div class="home-mic-hero-section">
-          <div class="home-mic-bubble-hint">
-            <span id="homeMicPromptText">माइक दबाकर बोलें या नीचे कार्ड चुनें:</span>
-          </div>
-          
-          <button id="homeBigMicBtn" class="home-round-mic-btn" title="बोलने के लिए दबाएं (Tap to Speak)" aria-label="Mic Button">
-            <span class="mic-icon-large">🎙️</span>
-            <span class="mic-wave-ring"></span>
-          </button>
+        <!-- 1. HERO SECTION -->
+        <div class="hero-section">
+          <div class="site-container hero-container">
+            <div class="hero-content">
+              <h1 id="heroHeading" class="hero-title">बोलकर चलाएं अपनी दुकान</h1>
+              <p id="heroSubtitle" class="hero-description">
+                थोक सामान मंगाना हो, स्टॉक जांचना हो या ग्राहकों का उधार हिसाब—बस बोलकर पूरा करें।
+              </p>
 
-          <div class="home-mic-sub-caption">
-            <strong id="homeMicTitle">बोलकर आदेश दें (Tap to Speak)</strong>
-            <p id="homeMicSub">"हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" या "खाता बुक दिखाओ"</p>
+              <!-- 96px Round Voice Mic Button with Pulse -->
+              <div class="hero-mic-wrapper">
+                <button id="homeBigMicBtn" class="hero-round-mic-btn" title="बोलने के लिए दबाएं" aria-label="Mic">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+                  <span class="pulse-ring"></span>
+                </button>
+                <div class="hero-mic-caption" id="heroMicCaption">
+                  बोलने के लिए माइक दबाएं
+                </div>
+              </div>
+
+              <!-- 3-4 Example Command Chips (Wrap onto next line) -->
+              <div class="example-chips-container">
+                <span class="chips-label" id="chipsPromptLabel">यह बोलकर देखें:</span>
+                <div class="chips-wrapper">
+                  <button type="button" class="command-chip" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
+                    हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
+                  </button>
+                  <button type="button" class="command-chip" data-cmd="Khata book dikhao">
+                    खाता बुक दिखाओ
+                  </button>
+                  <button type="button" class="command-chip" data-cmd="Stock dikhao">
+                    स्टॉक दिखाओ
+                  </button>
+                  <button type="button" class="command-chip" data-cmd="Bikanervala se 5 packet ratlami sev mangao">
+                    बीकानेरवाला से 5 पैकेट रतलामी सेव मंगाओ
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 4 Tappable Fast Commands Chips -->
-        <div class="quick-command-chips-row">
-          <button type="button" class="home-cmd-chip" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
-            🍬 हल्दीराम से 2 डिब्बे रसगुल्ला
-          </button>
-          <button type="button" class="home-cmd-chip" data-cmd="Khata book dikhao">
-            📖 खाता बुक दिखाओ
-          </button>
-          <button type="button" class="home-cmd-chip" data-cmd="Stock dikhao">
-            📦 स्टॉक दिखाओ
-          </button>
-          <button type="button" class="home-cmd-chip" data-cmd="Bikanervala se 5 packet ratlami sev mangao">
-            🥨 बीकानेरवाला से 5 पैकेट रतलामी सेव
-          </button>
-        </div>
+        <div class="site-container page-content-block">
 
-        <!-- 4 BIG UNCLUTTERED CARDS WITH LIVE COUNTS -->
-        <div class="home-four-cards-grid">
-          
-          <!-- Card 1: Khata Book -->
-          <div class="home-big-card card-khata" onclick="app.switchTab('passbook')">
-            <div class="big-card-top">
-              <span class="big-card-icon">📖</span>
-              <span id="homeKhataCountBadge" class="big-card-count">₹3,050</span>
+          <!-- 2. STATS ROW (4 CARDS) -->
+          <div class="stats-row-grid">
+            <div class="stat-card" onclick="app.switchTab('wholesalers')">
+              <div class="stat-icon-wrap info">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-number" id="statWholesalersCount">12</span>
+                <span class="stat-label" id="statWholesalersLabel">आस-पास थोक विक्रेता</span>
+              </div>
             </div>
-            <div class="big-card-body">
-              <h3 class="big-card-title" id="titleCardKhata">खाता बुक</h3>
-              <p class="big-card-desc" id="descCardKhata">ग्राहकों का उधार, खाली क्रेट/बोतलें व व्हाट्सएप तकादा</p>
+
+            <div class="stat-card" onclick="app.switchTab('orders')">
+              <div class="stat-icon-wrap warning">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-number" id="statPendingOrdersCount">2</span>
+                <span class="stat-label" id="statPendingOrdersLabel">सक्रिय ऑर्डर (प्रगति पर)</span>
+              </div>
             </div>
-            <div class="big-card-arrow">खाता देखें ➔</div>
+
+            <div class="stat-card" onclick="app.switchTab('inventory')">
+              <div class="stat-icon-wrap danger">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" x2="12" y1="9" y2="13"></line><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-number" id="statLowStockCount">3</span>
+                <span class="stat-label" id="statLowStockLabel">कम स्टॉक सामान अलर्ट</span>
+              </div>
+            </div>
+
+            <div class="stat-card" onclick="app.switchTab('inventory')">
+              <div class="stat-icon-wrap warning">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </div>
+              <div class="stat-details">
+                <span class="stat-number" id="statExpiringCount">2</span>
+                <span class="stat-label" id="statExpiringLabel">जल्द एक्सपायरी सामान</span>
+              </div>
+            </div>
           </div>
 
-          <!-- Card 2: Stock & Expiry -->
-          <div class="home-big-card card-stock" onclick="app.switchTab('inventory')">
-            <div class="big-card-top">
-              <span class="big-card-icon">📦</span>
-              <span id="homeStockCountBadge" class="big-card-count alert">3 कम स्टॉक</span>
+          <!-- 3. TWO-COLUMN SECTION (KHATA DUES ON LEFT, STOCK ALERTS ON RIGHT) -->
+          <div class="two-column-home-grid">
+            
+            <!-- Left Column: आज का उधार / Khata Dues -->
+            <div class="website-card home-feed-card">
+              <div class="feed-header">
+                <div>
+                  <h2 class="feed-title" id="homeKhataTitle">आज का उधार व बकाया ग्राहक</h2>
+                  <p class="feed-subtitle" id="homeKhataSub">कुल बकाया उधार: <strong id="homeKhataTotalDue">₹3,050</strong></p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="app.switchTab('passbook')">
+                  पूरा खाता खोलें ➔
+                </button>
+              </div>
+              <div id="homeKhataFeedList" class="feed-items-list">
+                <!-- Rendered dynamically -->
+              </div>
             </div>
-            <div class="big-card-body">
-              <h3 class="big-card-title" id="titleCardStock">दुकान का सामान (स्टॉक)</h3>
-              <p class="big-card-desc" id="descCardStock">कम सामान अलर्ट और अगले 7 दिन में एक्सपायरी सूची</p>
+
+            <!-- Right Column: स्टॉक अलर्ट / Stock Alerts -->
+            <div class="website-card home-feed-card">
+              <div class="feed-header">
+                <div>
+                  <h2 class="feed-title" id="homeStockTitle">दुकान स्टॉक व एक्सपायरी अलर्ट</h2>
+                  <p class="feed-subtitle" id="homeStockSub">कम सामान और अगले महीने समाप्त होने वाली वस्तुएं</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="app.switchTab('inventory')">
+                  पूरा स्टॉक देखें ➔
+                </button>
+              </div>
+              <div id="homeStockFeedList" class="feed-items-list">
+                <!-- Rendered dynamically -->
+              </div>
             </div>
-            <div class="big-card-arrow">स्टॉक जांचें ➔</div>
+
           </div>
 
-          <!-- Card 3: Wholesaler Ordering -->
-          <div class="home-big-card card-wholesale" onclick="app.switchTab('wholesalers')">
-            <div class="big-card-top">
-              <span class="big-card-icon">🏪</span>
-              <span id="homeWholesaleCountBadge" class="big-card-count info">12 सप्लायर</span>
+          <!-- 4. RECENT ORDERS WITH STATUS TIMELINE -->
+          <div class="website-card recent-orders-card">
+            <div class="feed-header">
+              <div>
+                <h2 class="feed-title" id="homeOrdersTitle">हाल के थोक ऑर्डर</h2>
+                <p class="feed-subtitle" id="homeOrdersSub">सप्लायर को भेजे गए आर्डर्स की ताज़ा स्थिति</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="app.switchTab('orders')">
+                सभी ऑर्डर देखें ➔
+              </button>
             </div>
-            <div class="big-card-body">
-              <h3 class="big-card-title" id="titleCardWholesale">थोक सप्लायर व हब</h3>
-              <p class="big-card-desc" id="descCardWholesale">हल्दीराम, बीकानेरवाला, शर्मा ट्रेडर्स से 40+ सामान व एक्सप्रेस डिलीवरी</p>
+            <div id="homeRecentOrdersList" class="recent-orders-list">
+              <!-- Rendered dynamically -->
             </div>
-            <div class="big-card-arrow">सामान मंगाएं ➔</div>
-          </div>
-
-          <!-- Card 4: Orders & Tracking -->
-          <div class="home-big-card card-orders" onclick="app.switchTab('orders')">
-            <div class="big-card-top">
-              <span class="big-card-icon">🚚</span>
-              <span id="homeOrdersCountBadge" class="big-card-count success">2 सक्रिय</span>
-            </div>
-            <div class="big-card-body">
-              <h3 class="big-card-title" id="titleCardOrders">मेरे ऑर्डर (ट्रैकिंग)</h3>
-              <p class="big-card-desc" id="descCardOrders">थोक सप्लायर को भेजे गए ऑर्डर्स की लाइव डिलीवरी स्थिति</p>
-            </div>
-            <div class="big-card-arrow">ट्रैकिंग देखें ➔</div>
           </div>
 
         </div>
 
       </section>
 
-      <!-- ================= TAB 1: KHATA BOOK (UDHAAR-JAMA) ================= -->
+      <!-- ================= PAGE 1: KHATA BOOK (UDHAAR-JAMA) ================= -->
       <section id="tab_passbook" class="tab-panel">
-        <div class="page-header-bar">
-          <div>
-            <h2 class="page-title" id="pageTitleKhata">📖 खाता बुक (उधार-जमा हिसाब)</h2>
-            <p class="page-subtitle" id="pageSubKhata">ग्राहकों का बकाया उधार देखें, पैसे जमा करें और व्हाट्सएप तकादा भेजें।</p>
+        <div class="site-container page-content-block">
+          
+          <div class="page-top-header">
+            <div>
+              <h1 class="page-main-heading" id="pageHeadingKhata">खाता बुक (उधार-जमा हिसाब)</h1>
+              <p class="page-main-subtitle" id="pageSubKhata">
+                ग्राहकों का बकाया उधार देखें, भुगतान दर्ज करें और एक क्लिक में विनम्र व्हाट्सएप तकादा भेजें।
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="app.loadPassbook()">
+              रिफ्रेश करें
+            </button>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="app.loadPassbook()">🔄 रिफ्रेश</button>
-        </div>
 
-        <!-- Khata Book Cards Grid (One Card Per Customer) -->
-        <div id="passbookGrid" class="cards-list-vertical">
-          <!-- Rendered via JavaScript -->
+          <!-- Khata Summary Cards -->
+          <div class="page-summary-banner">
+            <div class="summary-stat-box">
+              <span class="stat-lbl" id="khataStatTotalLabel">कुल बकाया उधार</span>
+              <span class="stat-val text-danger" id="khataStatTotalAmt">₹3,050</span>
+            </div>
+            <div class="summary-stat-box">
+              <span class="stat-lbl" id="khataStatCustLabel">कुल ग्राहक खाते</span>
+              <span class="stat-val" id="khataStatCustCount">4</span>
+            </div>
+            <div class="summary-stat-box">
+              <span class="stat-lbl" id="khataStatClearedLabel">चुकता खाते</span>
+              <span class="stat-val text-success" id="khataStatClearedCount">0</span>
+            </div>
+          </div>
+
+          <!-- Desktop Table Container -->
+          <div class="website-card table-card-wrap">
+            <div class="table-responsive">
+              <table class="website-data-table" id="khataDesktopTable">
+                <thead>
+                  <tr>
+                    <th id="thCustomerName">ग्राहक का नाम</th>
+                    <th id="thPhone">संपर्क नंबर</th>
+                    <th id="thAmount">बकाया उधार</th>
+                    <th id="thDueDate">नियत तारीख</th>
+                    <th id="thItems">उधार सामान / क्रेट</th>
+                    <th id="thActions" style="text-align: right;">कार्रवाई</th>
+                  </tr>
+                </thead>
+                <tbody id="khataTableBody">
+                  <!-- Rendered via JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
         </div>
       </section>
 
-      <!-- ================= TAB 2: STOCK & EXPIRY (ONE CARD PER ITEM) ================= -->
+      <!-- ================= PAGE 2: STOCK & EXPIRY ================= -->
       <section id="tab_inventory" class="tab-panel">
-        <div class="page-header-bar">
-          <div>
-            <h2 class="page-title" id="pageTitleStock">📦 दुकान का स्टॉक व एक्सपायरी</h2>
-            <p class="page-subtitle" id="pageSubStock">ज़रूरत के अनुसार क्रमबद्ध (लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = ठीक)</p>
+        <div class="site-container page-content-block">
+          
+          <div class="page-top-header">
+            <div>
+              <h1 class="page-main-heading" id="pageHeadingStock">दुकान का सामान (स्टॉक और एक्सपायरी)</h1>
+              <p class="page-main-subtitle" id="pageSubStock">
+                ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="app.loadInventory()">
+              रिफ्रेश करें
+            </button>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="app.loadInventory()">🔄 रिफ्रेश</button>
-        </div>
 
-        <!-- Stock Summary Metrics -->
-        <div class="stock-summary-row">
-          <div class="stock-badge-chip total">
-            <span class="badge-num" id="invTotalCount">8</span>
-            <span class="badge-label">कुल सामान</span>
+          <!-- Filter & Search Bar -->
+          <div class="filters-search-toolbar">
+            <div class="search-input-wrap">
+              <input type="text" id="inventorySearchInput" class="search-field" placeholder="सामान का नाम खोजें (आटा, चीनी, तेल, दाल)...">
+            </div>
+            <div class="filter-buttons-group">
+              <button class="filter-tab-btn active" data-filter="all" id="btnFilterStockAll">सभी सामान</button>
+              <button class="filter-tab-btn" data-filter="low" id="btnFilterStockLow">कम स्टॉक अलर्ट</button>
+              <button class="filter-tab-btn" data-filter="expiring" id="btnFilterStockExp">जल्द एक्सपायरी</button>
+            </div>
           </div>
-          <div class="stock-badge-chip warning">
-            <span class="badge-num" id="invLowStockCount">3</span>
-            <span class="badge-label">कम स्टॉक</span>
-          </div>
-          <div class="stock-badge-chip danger">
-            <span class="badge-num" id="invExpiringCount">2</span>
-            <span class="badge-label">जल्द एक्सपायरी</span>
-          </div>
-        </div>
 
-        <!-- Stock Cards Container (Replacing the dense table) -->
-        <div id="stockCardsContainer" class="cards-list-vertical">
-          <!-- Rendered via JavaScript (Urgency Sorted Cards) -->
+          <!-- Cards Grid for Stock (3 columns on desktop, 2 on tablet, 1 on mobile) -->
+          <div id="stockCardsGrid" class="cards-grid-responsive">
+            <!-- Rendered via JavaScript -->
+          </div>
+
         </div>
       </section>
 
-      <!-- ================= TAB 3: WHOLESALERS & ONLINE HUBS ================= -->
+      <!-- ================= PAGE 3: WHOLESALERS & ONLINE DELIVERY HUBS ================= -->
       <section id="tab_wholesalers" class="tab-panel">
-        <div class="page-header-bar">
-          <div>
-            <h2 class="page-title" id="pageTitleWholesale">🏪 12 थोक सप्लायर व ऑनलाइन हब</h2>
-            <p class="page-subtitle" id="pageSubWholesale">आस-पास के होलसेल व्यापारी, मिलें व 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स</p>
+        <div class="site-container page-content-block">
+          
+          <div class="page-top-header">
+            <div>
+              <h1 class="page-main-heading" id="pageHeadingWholesale">थोक सप्लायर व ऑनलाइन डिलीवरी हब</h1>
+              <p class="page-main-subtitle" id="pageSubWholesale">
+                आस-पास के 12 थोक विक्रेता, मिलें और 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स से थोक भाव में सामान मंगाएं।
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="app.loadWholesalers()">
+              रिफ्रेश करें
+            </button>
           </div>
-          <div class="search-box">
-            <input type="text" id="wholesalerSearchInput" class="search-input" placeholder="सामान खोजें (रसगुल्ला, सेव, आटा, हल्दी, तेल)...">
+
+          <!-- Search & Category Filters -->
+          <div class="filters-search-toolbar">
+            <div class="search-input-wrap">
+              <input type="text" id="wholesalerSearchInput" class="search-field" placeholder="सप्लायर या सामान खोजें (रसगुल्ला, सेव, आटा, हल्दी)...">
+            </div>
           </div>
-        </div>
 
-        <!-- Filter Chips -->
-        <div class="category-filter-chips">
-          <button class="category-chip active" data-category="all">⚡ सभी सामान (All Items)</button>
-          <button class="category-chip" data-category="flour">🌾 आटा व मैदा</button>
-          <button class="category-chip" data-category="rice">🍚 बासमती चावल</button>
-          <button class="category-chip" data-category="pulses">🥣 दालें</button>
-          <button class="category-chip" data-category="oil">🛢️ तेल व देसी घी</button>
-          <button class="category-chip" data-category="spices">🌶️ मसाले (हल्दी, मिर्च)</button>
-          <button class="category-chip" data-category="namkeen">🥨 नमकीन व रतलामी सेव</button>
-          <button class="category-chip" data-category="sweets">🍬 रसगुल्ला व गुलाब जामुन</button>
-          <button class="category-chip" data-category="biscuits">🍪 बिस्कुट व मैगी</button>
-          <button class="category-chip" data-category="dairy">🥛 दूध, पनीर व मक्खन</button>
-          <button class="category-chip" data-category="vegetables">🥔 किसान मंडी (आलू, प्याज)</button>
-        </div>
+          <div class="category-chips-scrollable">
+            <button class="cat-pill active" data-category="all" id="catAll">सभी सामान</button>
+            <button class="cat-pill" data-category="flour" id="catFlour">आटा व मैदा</button>
+            <button class="cat-pill" data-category="rice" id="catRice">बासमती चावल</button>
+            <button class="cat-pill" data-category="pulses" id="catPulses">दालें</button>
+            <button class="cat-pill" data-category="oil" id="catOil">तेल व देसी घी</button>
+            <button class="cat-pill" data-category="spices" id="catSpices">मसाले</button>
+            <button class="cat-pill" data-category="namkeen" id="catNamkeen">नमकीन व सेव</button>
+            <button class="cat-pill" data-category="sweets" id="catSweets">रसगुल्ला व मिठाई</button>
+            <button class="cat-pill" data-category="dairy" id="catDairy">दूध व पनीर</button>
+            <button class="cat-pill" data-category="vegetables" id="catVeg">किसान मंडी (सब्जी)</button>
+          </div>
 
-        <!-- Wholesalers Cards Grid -->
-        <div id="wholesalersGrid" class="cards-list-vertical">
-          <!-- Rendered via JavaScript (With Order and Call buttons) -->
+          <!-- Wholesalers Cards Grid -->
+          <div id="wholesalersCardsGrid" class="cards-grid-responsive">
+            <!-- Rendered via JavaScript -->
+          </div>
+
         </div>
       </section>
 
-      <!-- ================= TAB 4: ORDERS & TRACKING ================= -->
+      <!-- ================= PAGE 4: ORDERS & TRACKING ================= -->
       <section id="tab_orders" class="tab-panel">
-        <div class="page-header-bar">
-          <div>
-            <h2 class="page-title" id="pageTitleOrders">🚚 मेरे ऑर्डर व डिलीवरी स्थिति</h2>
-            <p class="page-subtitle" id="pageSubOrders">थोक सप्लायर को दिए ऑर्डर की लाइव स्थिति व टाइमलाइन</p>
+        <div class="site-container page-content-block">
+          
+          <div class="page-top-header">
+            <div>
+              <h1 class="page-main-heading" id="pageHeadingOrders">मेरे थोक ऑर्डर व लाइव ट्रैकिंग</h1>
+              <p class="page-main-subtitle" id="pageSubOrders">
+                थोक विक्रेताओं को दिए गए सभी ऑर्डर्स की डिलीवरी स्थिति और टाइमलाइन।
+              </p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="app.loadKiranaOrders()">
+              रिफ्रेश करें
+            </button>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="app.loadKiranaOrders()">🔄 रिफ्रेश</button>
-        </div>
 
-        <!-- Orders Cards List -->
-        <div id="kiranaOrdersList" class="cards-list-vertical">
-          <!-- Rendered via JavaScript (With Status Timeline & Latest Update) -->
+          <!-- Orders List Container -->
+          <div id="ordersCardsList" class="orders-list-wrap">
+            <!-- Rendered via JavaScript -->
+          </div>
+
         </div>
       </section>
 
     </main>
 
-    <!-- FIXED BOTTOM NAVIGATION BAR (Replaces 5 Top Tabs: होम, खाता, स्टॉक, थोक, ऑर्डर) -->
-    <nav id="bottomNav" class="mobile-bottom-nav">
-      <button class="bottom-nav-item active" data-tab="dashboard" type="button">
-        <span class="nav-icon">🏠</span>
-        <span class="nav-label" id="navLabelHome">होम</span>
-      </button>
-      <button class="bottom-nav-item" data-tab="passbook" type="button">
-        <span class="nav-icon">📖</span>
-        <span class="nav-label" id="navLabelKhata">खाता</span>
-      </button>
-      <button class="bottom-nav-item" data-tab="inventory" type="button">
-        <span class="nav-icon">📦</span>
-        <span class="nav-label" id="navLabelStock">स्टॉक</span>
-      </button>
-      <button class="bottom-nav-item" data-tab="wholesalers" type="button">
-        <span class="nav-icon">🏪</span>
-        <span class="nav-label" id="navLabelWholesale">थोक</span>
-      </button>
-      <button class="bottom-nav-item" data-tab="orders" type="button">
-        <span class="nav-icon">🚚</span>
-        <span class="nav-label" id="navLabelOrders">ऑर्डर</span>
-      </button>
-    </nav>
+    <!-- 5. WEBSITE FOOTER (FULL WIDTH, CENTERED CONTAINER) -->
+    <footer class="site-footer">
+      <div class="site-container footer-container">
+        <div class="footer-col brand-col">
+          <div class="footer-logo-title">
+            <span class="footer-logo-icon">🏪</span>
+            <span class="footer-brand-name">DukaanSaathi</span>
+          </div>
+          <p class="footer-desc" id="footerDesc">
+            भारत के छोटे किराना दुकानदारों को आवाज़ की शक्ति देकर डिजिटल बनाने का मंच।
+          </p>
+          <span class="footer-badge" id="footerMadeFor">किराना दुकानदारों के लिए समर्पित</span>
+        </div>
 
-  </div> <!-- ================= END OF APP CONTAINER ================= -->
+        <div class="footer-col links-col">
+          <h4 class="footer-col-title" id="footerQuickLinks">त्वरित लिंक</h4>
+          <ul class="footer-nav-list">
+            <li><a href="#dashboard" onclick="app.switchTab('dashboard'); return false;">होम डैशबोर्ड</a></li>
+            <li><a href="#passbook" onclick="app.switchTab('passbook'); return false;">खाता बुक</a></li>
+            <li><a href="#inventory" onclick="app.switchTab('inventory'); return false;">दुकान का स्टॉक</a></li>
+            <li><a href="#wholesalers" onclick="app.switchTab('wholesalers'); return false;">थोक सप्लायर</a></li>
+            <li><a href="#orders" onclick="app.switchTab('orders'); return false;">ऑर्डर ट्रैकिंग</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col features-col">
+          <h4 class="footer-col-title" id="footerFeatures">मुख्य सुविधाएं</h4>
+          <ul class="footer-features-list">
+            <li>✓ आवाज़ से 1-टैप ऑर्डर बुकिंग</li>
+            <li>✓ ग्राहक उधार व व्हाट्सएप तकादा</li>
+            <li>✓ 7 दिन में एक्सपायरी चेतावनी</li>
+            <li>✓ 12 थोक मंडी व ऑनलाइन फ़ूड हब</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom-bar">
+        <div class="site-container footer-bottom-inner">
+          <span>© 2026 DukaanSaathi • सभी अधिकार सुरक्षित।</span>
+          <span>DukaanSaathi: Bolkar chalayein apni dukaan</span>
+        </div>
+      </div>
+    </footer>
+
+  </div> <!-- ================= END OF APP WRAPPER ================= -->
 
   <!-- ================= BULLETPROOF VOICE MODAL ================= -->
   <div id="voiceModalOverlay" class="voice-modal-overlay">
@@ -418,13 +597,13 @@
         <!-- Pulse Stage -->
         <div class="mic-pulse-stage">
           <div id="voicePulseCircle" class="pulse-circle listening">
-            🎙️
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
           </div>
           <div id="voiceModalStatus" class="voice-status-text">
             आपकी आवाज़ सुन रहे हैं... बोलिए!
           </div>
-          <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 10px; min-height:44px;">
-            🔄 दोबारा बोलें (Tap to Speak Again)
+          <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 10px;">
+            दोबारा बोलें
           </button>
         </div>
 
@@ -441,16 +620,16 @@
 
         <!-- Unrecognized Suggestions Box (3 Tappable Suggestions) -->
         <div id="voiceSuggestionsBox" class="voice-suggestions-box" style="display:none;">
-          <div class="voice-suggestions-title">💡 यह बोलकर देखें (Tap to try):</div>
+          <div class="voice-suggestions-title">यह बोलकर देखें:</div>
           <div class="voice-suggestions-list">
             <button type="button" class="suggestion-chip-btn" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
-              🍬 हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
+              हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
             </button>
             <button type="button" class="suggestion-chip-btn" data-cmd="Khata book dikhao">
-              📖 खाता बुक दिखाओ
+              खाता बुक दिखाओ
             </button>
             <button type="button" class="suggestion-chip-btn" data-cmd="Stock dikhao">
-              📦 स्टॉक दिखाओ
+              स्टॉक दिखाओ
             </button>
           </div>
         </div>
@@ -458,8 +637,8 @@
         <!-- Interpreted Action Confirmation Card -->
         <div id="voiceActionCard" class="interpreted-action-card" style="display:none;">
           <div class="action-card-heading">
-            <span>ऑर्डर विवरण (Order Details):</span>
-            <span id="actionCardTitle" style="color:var(--text-on-dark); font-weight:700;">ऑर्डर तैयार है</span>
+            <span>ऑर्डर विवरण</span>
+            <span id="actionCardTitle" style="font-weight:700;">ऑर्डर तैयार है</span>
           </div>
           <div id="actionCardDetails">
             <!-- Dynamic parameters -->
@@ -468,23 +647,23 @@
 
         <!-- Voice Modal Action Buttons -->
         <div class="voice-modal-actions" style="margin-top: 14px; display:flex; gap:10px;">
-          <button id="voiceModalConfirmBtn" class="btn btn-action-orange" style="display:none; flex:1; min-height:48px;">
-            ✓ हाँ, पक्का करें (Confirm)
+          <button id="voiceModalConfirmBtn" class="btn btn-primary" style="display:none; flex:1;">
+            हाँ, पक्का करें
           </button>
-          <button id="voiceModalCancelBtn" class="btn btn-secondary" style="flex:1; min-height:48px;">
-            रद्द करें (Cancel)
+          <button id="voiceModalCancelBtn" class="btn btn-secondary" style="flex:1;">
+            रद्द करें
           </button>
         </div>
 
         <!-- Fail-safe: In-Modal Typing Bar -->
         <div class="voice-modal-type-box">
           <div class="voice-modal-type-label">
-            ⌨️ माइक काम न करे तो लिखकर भेजें:
+            माइक काम न करे तो लिखकर भेजें:
           </div>
           <form id="formVoiceModalText" style="display: flex; gap: 8px;">
             <input type="text" id="voiceModalTextInput" class="form-control" placeholder="जैसे: 10 किलो आटा बुक कर दो...">
-            <button type="submit" class="btn btn-action-orange btn-sm" style="white-space: nowrap; padding:0 18px; min-height:44px;">
-              भेजें (Go)
+            <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap; padding:0 18px;">
+              भेजें
             </button>
           </form>
         </div>
@@ -495,12 +674,12 @@
 
   <!-- ================= MODAL: WHOLESALER CATALOGUE ================= -->
   <div id="catalogModal" class="generic-modal">
-    <div class="generic-modal-box" style="max-width: 580px;">
+    <div class="generic-modal-box" style="max-width: 640px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 id="catalogModalTitle" style="font-size:1.2rem; font-weight:700; color:var(--text-primary);">थोक सामान की लिस्ट (Catalogue)</h3>
+        <h3 id="catalogModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">थोक सामान की लिस्ट</h3>
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
-      <div id="catalogModalBody" style="max-height: 420px; overflow-y: auto;">
+      <div id="catalogModalBody" style="max-height: 480px; overflow-y: auto;">
         <!-- Injected via JavaScript -->
       </div>
     </div>
@@ -510,29 +689,29 @@
   <div id="paymentModal" class="generic-modal">
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:1.2rem; font-weight:700; color:var(--text-primary);">उधार पैसे जमा करें (Mark as Paid)</h3>
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">उधार पैसे जमा करें</h3>
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
       <form id="formRecordPayment">
         <input type="hidden" id="payCustomerId">
         <div class="form-group" style="margin-bottom:14px;">
-          <label style="font-weight:700; font-size:0.95rem; color:var(--text-primary); margin-bottom:6px; display:block;">ग्राहक का नाम</label>
+          <label class="form-label">ग्राहक का नाम</label>
           <div id="payCustomerName" style="font-weight:800; font-size:1.15rem; color:var(--text-primary);">...</div>
         </div>
         <div class="form-group" style="margin-bottom:14px;">
-          <label style="font-weight:700; font-size:0.95rem; color:var(--text-primary); margin-bottom:6px; display:block;">कितने रुपये जमा किए (₹)</label>
-          <input type="number" id="payAmountInput" class="form-control" min="1" step="1" placeholder="500" required style="font-size:1.1rem; font-weight:700; padding:12px;">
+          <label class="form-label">जमा राशि (₹)</label>
+          <input type="number" id="payAmountInput" class="form-control" min="1" step="1" placeholder="500" required>
         </div>
         <div class="form-group" style="margin-bottom:18px;">
-          <label style="font-weight:700; font-size:0.95rem; color:var(--text-primary); margin-bottom:6px; display:block;">भुगतान का माध्यम</label>
-          <select id="payMethodInput" class="form-control" style="font-size:1rem; padding:12px;">
+          <label class="form-label">भुगतान का माध्यम</label>
+          <select id="payMethodInput" class="form-control">
             <option value="Cash">नकद (Cash)</option>
             <option value="UPI">यूपीआई / गूगल पे / फोनपे (UPI)</option>
           </select>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:10px;">
-          <button type="button" class="btn btn-secondary generic-modal-close" style="min-height:48px;">रद्द करें</button>
-          <button type="submit" class="btn btn-action-orange" style="min-height:48px;">✓ जमा दर्ज करें</button>
+          <button type="button" class="btn btn-secondary generic-modal-close">रद्द करें</button>
+          <button type="submit" class="btn btn-primary">जमा दर्ज करें</button>
         </div>
       </form>
     </div>
@@ -542,21 +721,21 @@
   <div id="whatsappModal" class="generic-modal">
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:1.2rem; font-weight:700; color:var(--text-primary);">💬 व्हाट्सएप तकादा संदेश (WhatsApp Reminder)</h3>
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">व्हाट्सएप तकादा संदेश</h3>
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
       <div style="font-size:0.95rem; color:var(--text-secondary); margin-bottom:12px;">
         ग्राहक: <strong id="waCustomerName" style="color:var(--text-primary);">...</strong> (<span id="waCustomerPhone">...</span>)
       </div>
 
-      <div id="waMessagePreview" style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:8px; padding:14px; font-size:1rem; color:var(--text-primary); margin-bottom:16px; white-space:pre-wrap; line-height:1.5;">
+      <div id="waMessagePreview" style="background:#FFFBF2; border:1px solid #D9CBAE; border-radius:8px; padding:16px; font-size:1rem; color:var(--text-primary); margin-bottom:16px; white-space:pre-wrap; line-height:1.5;">
         ...
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px;">
-        <button type="button" class="btn btn-secondary generic-modal-close" style="min-height:48px;">रद्द करें</button>
-        <button id="btnSendWhatsAppSimulated" type="button" class="btn btn-whatsapp" style="min-height:48px;">
-          ✓ व्हाट्सएप पर भेजें (Open WhatsApp)
+        <button type="button" class="btn btn-secondary generic-modal-close">रद्द करें</button>
+        <button id="btnSendWhatsAppSimulated" type="button" class="btn btn-whatsapp">
+          व्हाट्सएप पर भेजें
         </button>
       </div>
     </div>
@@ -566,19 +745,19 @@
   <div id="dbInfoModal" class="generic-modal">
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:1.2rem; font-weight:700; color:var(--text-primary);">डेटाबेस स्थिति (Database Status)</h3>
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">डेटाबेस स्थिति</h3>
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:8px; font-size:0.95rem; margin-bottom:16px;">
-        <div><strong>Status:</strong> <span id="dbInfoConnected">...</span></div>
-        <div><strong>Active Mode:</strong> <span id="dbInfoMode">...</span></div>
-        <div><strong>Database Name:</strong> <span id="dbInfoName">...</span></div>
-        <div style="background:#F1F5F9; padding:10px; border-radius:6px; font-size:0.9rem; color:var(--text-secondary);" id="dbInfoMsg">
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.95rem; margin-bottom:16px;">
+        <div><strong>स्थिति:</strong> <span id="dbInfoConnected">...</span></div>
+        <div><strong>मोड:</strong> <span id="dbInfoMode">...</span></div>
+        <div><strong>डेटाबेस नाम:</strong> <span id="dbInfoName">...</span></div>
+        <div style="background:#FFFBF2; border:1px solid #D9CBAE; padding:12px; border-radius:8px; font-size:0.9rem; color:var(--text-secondary);" id="dbInfoMsg">
           ...
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end;">
-        <button type="button" class="btn btn-secondary generic-modal-close" style="min-height:48px;">बंद करें</button>
+        <button type="button" class="btn btn-secondary generic-modal-close">बंद करें</button>
       </div>
     </div>
   </div>

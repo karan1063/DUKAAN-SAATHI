@@ -1,6 +1,6 @@
 /**
- * DukaanSaathi - Main Application Controller
- * High-Contrast, Voice-First, Mobile-First Application
+ * DukaanSaathi - Professional Website Application Controller
+ * High-Contrast, Voice-First, Responsive Desktop & Mobile Website
  * Supports Kirana Dukandaar & Wholesalers with full bilingual (Hindi/English) switching.
  */
 
@@ -18,6 +18,8 @@ class DukaanSaathiApp {
     this.dbStatus = null;
     this.selectedCategory = 'all';
     this.wholesalersSearchQuery = '';
+    this.inventoryFilter = 'all';
+    this.inventorySearchQuery = '';
     
     this.init();
   }
@@ -62,7 +64,7 @@ class DukaanSaathiApp {
       const minutes = String(d.getMinutes()).padStart(2, '0');
       const ampm = hours >= 12 ? 'PM' : 'AM';
       hours = hours % 12;
-      hours = hours ? hours : 12; // '0' should be '12'
+      hours = hours ? hours : 12;
       const formattedHours = String(hours).padStart(2, '0');
 
       return `${day}/${month}/${year} ${formattedHours}:${minutes} ${ampm}`;
@@ -83,7 +85,7 @@ class DukaanSaathiApp {
     this.isHighContrast = !this.isHighContrast;
     localStorage.setItem('dukaan_high_contrast', this.isHighContrast ? 'true' : 'false');
     this.applyHighContrastState();
-    this.closeMenuDrawer();
+    this.closeProfileDropdown();
     this.showToast(this.isHighContrast 
       ? this.t('हाई कंट्रास्ट मोड चालू हुआ', 'High Contrast Mode Enabled')
       : this.t('सामान्य मोड चालू हुआ', 'Normal Mode Enabled')
@@ -97,8 +99,8 @@ class DukaanSaathiApp {
     if (this.isLoggedIn) {
       document.body.classList.add('logged-in');
       if (loginScreen) loginScreen.style.display = 'none';
-      if (appContainer) appContainer.style.display = 'block';
-      this.updateTopBar();
+      if (appContainer) appContainer.style.display = 'flex';
+      this.updateNavbarStore();
     } else {
       document.body.classList.remove('logged-in');
       if (loginScreen) loginScreen.style.display = 'flex';
@@ -106,17 +108,19 @@ class DukaanSaathiApp {
     }
   }
 
-  updateTopBar() {
+  updateNavbarStore() {
     const isHi = this.currentLang === 'hindi';
-    const storeNameEl = document.getElementById('topBarStoreName');
-    const storeSubEl = document.getElementById('topBarStoreSub');
+    const storeName = isHi ? 'जय दुर्गा किराना' : 'Jai Durga Kirana';
+    const storeSub = isHi ? 'राजेश गुप्ता • कड़कड़डूमा, दिल्ली' : 'Rajesh Gupta • Karkardooma, Delhi';
 
-    if (storeNameEl) {
-      storeNameEl.textContent = isHi ? 'जय दुर्गा किराना' : 'Jai Durga Kirana';
-    }
-    if (storeSubEl) {
-      storeSubEl.textContent = isHi ? 'कड़कड़डूमा, दिल्ली • खुली है' : 'Karkardooma, Delhi • Open';
-    }
+    const navStoreEl = document.getElementById('navStoreName');
+    if (navStoreEl) navStoreEl.textContent = storeName;
+
+    const titleEl = document.getElementById('dropdownStoreTitle');
+    if (titleEl) titleEl.textContent = isHi ? 'जय दुर्गा किराना स्टोर' : 'Jai Durga Kirana Store';
+
+    const subEl = document.getElementById('dropdownStoreSub');
+    if (subEl) subEl.textContent = storeSub;
   }
 
   login(role) {
@@ -141,7 +145,8 @@ class DukaanSaathiApp {
       this.voiceEngine.stopSpeaking();
     }
     
-    this.closeMenuDrawer();
+    this.closeProfileDropdown();
+    this.closeMobileNav();
     this.applyLoginState();
     this.showToast(this.t('आप सफलतापूर्वक लॉगआउट हो गए।', 'You have logged out successfully.'));
   }
@@ -162,7 +167,7 @@ class DukaanSaathiApp {
     const txt = document.getElementById('voiceSubtitleText');
     if (bar && txt) {
       txt.textContent = `"${text}"`;
-      bar.style.display = 'flex';
+      bar.style.display = 'block';
     }
   }
 
@@ -184,12 +189,12 @@ class DukaanSaathiApp {
 
     if (conn) conn.textContent = this.dbStatus.connected ? 'Connected' : 'Offline / Standalone';
     if (mode) mode.textContent = this.dbStatus.is_demo_mode ? 'Demo Mode (Simulated Data)' : 'Live MongoDB';
-    if (name) name.textContent = this.dbStatus.db_name || 'dukaan_saathi';
+    if (name) name.textContent = this.dbStatus.db_name || 'dukaansaathi_db';
     if (msg) msg.textContent = this.dbStatus.message || 'Ready for all kirana store interactions.';
   }
 
   showDbInfo() {
-    this.closeMenuDrawer();
+    this.closeProfileDropdown();
     document.getElementById('dbInfoModal')?.classList.add('active');
   }
 
@@ -197,88 +202,128 @@ class DukaanSaathiApp {
     this.currentLang = this.currentLang === 'hindi' ? 'english' : 'hindi';
     sessionStorage.setItem('dukaan_lang', this.currentLang);
     this.updateLanguageUI();
-    this.updateTopBar();
+    this.updateNavbarStore();
     this.loadCurrentTab();
   }
 
   updateLanguageUI() {
     const isHi = this.currentLang === 'hindi';
-    const langBtn = document.getElementById('langToggleBtn');
-    if (langBtn) {
-      langBtn.textContent = isHi ? '🌐 English' : '🌐 हिन्दी';
-    }
-
-    // Bottom Navigation Labels
-    document.getElementById('navLabelHome').textContent = isHi ? 'होम' : 'Home';
-    document.getElementById('navLabelKhata').textContent = isHi ? 'खाता' : 'Khata';
-    document.getElementById('navLabelStock').textContent = isHi ? 'स्टॉक' : 'Stock';
-    document.getElementById('navLabelWholesale').textContent = isHi ? 'थोक' : 'Wholesale';
-    document.getElementById('navLabelOrders').textContent = isHi ? 'ऑर्डर' : 'Orders';
-
-    // Home Screen Titles
-    document.getElementById('homeMicPromptText').textContent = isHi 
-      ? 'माइक दबाकर बोलें या नीचे कार्ड चुनें:' 
-      : 'Tap mic to speak or select a card below:';
-    document.getElementById('homeMicTitle').textContent = isHi 
-      ? 'बोलकर आदेश दें (Tap to Speak)' 
-      : 'Order by Voice (Tap to Speak)';
-    document.getElementById('homeMicSub').textContent = isHi 
-      ? '"हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" या "खाता बुक दिखाओ"' 
-      : '"Haldiram se 2 dibbe rasgulla book karo" or "Khata book dikhao"';
-
-    document.getElementById('titleCardKhata').textContent = isHi ? 'खाता बुक' : 'Khata Book';
-    document.getElementById('descCardKhata').textContent = isHi ? 'ग्राहकों का उधार, खाली क्रेट/बोतलें व व्हाट्सएप तकादा' : 'Customer udhaar, empty crates & WhatsApp reminders';
     
-    document.getElementById('titleCardStock').textContent = isHi ? 'दुकान का सामान (स्टॉक)' : 'Shop Stock & Expiry';
-    document.getElementById('descCardStock').textContent = isHi ? 'कम सामान अलर्ट और अगले 7 दिन में एक्सपायरी सूची' : 'Low stock alerts and 7-day expiry tracker';
+    // Navbar Language Button
+    const langBtn = document.getElementById('langToggleBtn');
+    if (langBtn) langBtn.textContent = isHi ? 'English' : 'हिन्दी';
 
-    document.getElementById('titleCardWholesale').textContent = isHi ? 'थोक सप्लायर व हब' : 'Wholesalers & Hubs';
-    document.getElementById('descCardWholesale').textContent = isHi ? 'हल्दीराम, बीकानेरवाला, शर्मा ट्रेडर्स से 40+ सामान व एक्सप्रेस डिलीवरी' : 'Haldiram, Bikanervala, Sharma Traders wholesale orders';
+    // Navbar Links
+    document.getElementById('navLinkHome').textContent = isHi ? 'होम' : 'Home';
+    document.getElementById('navLinkKhata').textContent = isHi ? 'खाता बुक' : 'Khata Book';
+    document.getElementById('navLinkStock').textContent = isHi ? 'स्टॉक और एक्सपायरी' : 'Stock & Expiry';
+    document.getElementById('navLinkWholesale').textContent = isHi ? 'थोक विक्रेता' : 'Wholesalers';
+    document.getElementById('navLinkOrders').textContent = isHi ? 'मेरे ऑर्डर' : 'My Orders';
 
-    document.getElementById('titleCardOrders').textContent = isHi ? 'मेरे ऑर्डर (ट्रैकिंग)' : 'My Orders & Tracking';
-    document.getElementById('descCardOrders').textContent = isHi ? 'थोक सप्लायर को भेजे गए ऑर्डर्स की लाइव डिलीवरी स्थिति' : 'Live tracking for orders placed to wholesalers';
+    // Dropdown items
+    document.getElementById('menuTextReset').textContent = isHi ? 'डेमो डेटा रीसेट करें' : 'Reset Demo Data';
+    document.getElementById('menuTextContrast').textContent = isHi ? 'हाई कंट्रास्ट मोड' : 'High Contrast Mode';
+    document.getElementById('menuTextDb').textContent = isHi ? 'डेटाबेस स्थिति' : 'Database Status';
+    document.getElementById('menuTextLogout').textContent = isHi ? 'लॉगआउट' : 'Logout';
 
-    // Page titles
-    document.getElementById('pageTitleKhata').textContent = isHi ? '📖 खाता बुक (उधार-जमा हिसाब)' : '📖 Khata Book (Customer Balance)';
-    document.getElementById('pageSubKhata').textContent = isHi ? 'ग्राहकों का बकाया उधार देखें, पैसे जमा करें और व्हाट्सएप तकादा भेजें।' : 'Track customer credit, mark as paid, and send WhatsApp payment reminders.';
+    // Home Section 1: Hero
+    document.getElementById('heroHeading').textContent = isHi ? 'बोलकर चलाएं अपनी दुकान' : 'Run Your Kirana Store by Voice';
+    document.getElementById('heroSubtitle').textContent = isHi 
+      ? 'थोक सामान मंगाना हो, स्टॉक जांचना हो या ग्राहकों का उधार हिसाब—बस बोलकर पूरा करें।' 
+      : 'Wholesale ordering, inventory stock tracking, and customer udhaar khata—all powered by voice.';
+    document.getElementById('heroMicCaption').textContent = isHi ? 'बोलने के लिए माइक दबाएं' : 'Click mic to speak';
+    document.getElementById('chipsPromptLabel').textContent = isHi ? 'यह बोलकर देखें:' : 'Try saying:';
 
-    document.getElementById('pageTitleStock').textContent = isHi ? '📦 दुकान का स्टॉक व एक्सपायरी' : '📦 Shop Inventory & Expiry';
-    document.getElementById('pageSubStock').textContent = isHi ? 'ज़रूरत के अनुसार क्रमबद्ध (लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = ठीक)' : 'Sorted by urgency (Red = expires in 7 days, Orange = low stock, Green = OK)';
+    // Home Section 2: Stats
+    document.getElementById('statWholesalersLabel').textContent = isHi ? 'आस-पास थोक विक्रेता' : 'Nearby Wholesalers';
+    document.getElementById('statPendingOrdersLabel').textContent = isHi ? 'सक्रिय ऑर्डर (प्रगति पर)' : 'Active Orders';
+    document.getElementById('statLowStockLabel').textContent = isHi ? 'कम स्टॉक सामान अलर्ट' : 'Low Stock Items';
+    document.getElementById('statExpiringLabel').textContent = isHi ? 'जल्द एक्सपायरी सामान' : 'Expiring Soon';
 
-    document.getElementById('pageTitleWholesale').textContent = isHi ? '🏪 12 थोक सप्लायर व ऑनलाइन हब' : '🏪 12 Wholesalers & Online Delivery Hubs';
-    document.getElementById('pageSubWholesale').textContent = isHi ? 'आस-पास के होलसेल व्यापारी, मिलें व 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स' : 'Nearby wholesale mandis, flour mills and express delivery hubs';
+    // Home Section 3: Two Column
+    document.getElementById('homeKhataTitle').textContent = isHi ? 'आज का उधार व बकाया ग्राहक' : 'Customer Khata & Pending Dues';
+    document.getElementById('homeStockTitle').textContent = isHi ? 'दुकान स्टॉक व एक्सपायरी अलर्ट' : 'Shop Stock & Expiry Alerts';
+    document.getElementById('homeStockSub').textContent = isHi ? 'कम सामान और अगले महीने समाप्त होने वाली वस्तुएं' : 'Low stock and items expiring soon';
 
-    document.getElementById('pageTitleOrders').textContent = isHi ? '🚚 मेरे ऑर्डर व डिलीवरी स्थिति' : '🚚 My Wholesale Orders & Live Tracking';
-    document.getElementById('pageSubOrders').textContent = isHi ? 'थोक सप्लायर को दिए ऑर्डर की लाइव स्थिति व टाइमलाइन' : 'Live status timeline of orders placed to wholesalers';
+    // Home Section 4: Recent Orders
+    document.getElementById('homeOrdersTitle').textContent = isHi ? 'हाल के थोक ऑर्डर' : 'Recent Wholesale Orders';
+    document.getElementById('homeOrdersSub').textContent = isHi ? 'सप्लायर को भेजे गए ऑर्डर्स की ताज़ा स्थिति' : 'Live status of orders placed to suppliers';
 
-    // Menu texts
-    document.getElementById('menuTextHighContrast').textContent = isHi ? 'हाई कंट्रास्ट मोड (High Contrast)' : 'High Contrast Mode';
-    document.getElementById('menuTextResetData').textContent = isHi ? 'डेमो डेटा रीसेट करें (Reset Data)' : 'Reset Demo Data';
-    document.getElementById('menuTextDbStatus').textContent = isHi ? 'डेटाबेस स्थिति (DB Status)' : 'Database Status';
-    document.getElementById('menuTextLogout').textContent = isHi ? 'लॉगआउट (Logout)' : 'Logout';
+    // Footer
+    document.getElementById('footerDesc').textContent = isHi 
+      ? 'भारत के छोटे किराना दुकानदारों को आवाज़ की शक्ति देकर डिजिटल बनाने का मंच।' 
+      : 'Empowering Indian kirana shopkeepers with seamless voice-first digital commerce.';
+    document.getElementById('footerMadeFor').textContent = isHi ? 'किराना दुकानदारों के लिए समर्पित' : 'Made for kirana shopkeepers';
+    document.getElementById('footerQuickLinks').textContent = isHi ? 'त्वरित लिंक' : 'Quick Links';
+    document.getElementById('footerFeatures').textContent = isHi ? 'मुख्य सुविधाएं' : 'Key Features';
+
+    // Page Headings
+    document.getElementById('pageHeadingKhata').textContent = isHi ? 'खाता बुक (उधार-जमा हिसाब)' : 'Khata Book (Customer Balance)';
+    document.getElementById('pageSubKhata').textContent = isHi 
+      ? 'ग्राहकों का बकाया उधार देखें, भुगतान दर्ज करें और एक क्लिक में विनम्र व्हाट्सएप तकादा भेजें।' 
+      : 'Track customer credit, mark payments, and send polite WhatsApp payment reminders.';
+
+    document.getElementById('pageHeadingStock').textContent = isHi ? 'दुकान का सामान (स्टॉक और एक्सपायरी)' : 'Shop Inventory (Stock & Expiry)';
+    document.getElementById('pageSubStock').textContent = isHi 
+      ? 'ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।' 
+      : 'Sorted by urgency: Red = expires in 7 days, Orange = low stock, Green = OK.';
+
+    document.getElementById('pageHeadingWholesale').textContent = isHi ? 'थोक सप्लायर व ऑनलाइन डिलीवरी हब' : 'Wholesale Suppliers & Delivery Hubs';
+    document.getElementById('pageSubWholesale').textContent = isHi 
+      ? 'आस-पास के 12 थोक विक्रेता, मिलें और 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स से थोक भाव में सामान मंगाएं।' 
+      : 'Nearby 12 wholesale mandis, flour mills and express food delivery hubs.';
+
+    document.getElementById('pageHeadingOrders').textContent = isHi ? 'मेरे थोक ऑर्डर व लाइव ट्रैकिंग' : 'My Wholesale Orders & Tracking';
+    document.getElementById('pageSubOrders').textContent = isHi 
+      ? 'थोक विक्रेताओं को दिए गए सभी ऑर्डर्स की डिलीवरी स्थिति और टाइमलाइन।' 
+      : 'Live delivery status timeline of orders placed to wholesalers.';
   }
 
   bindEvents() {
-    // Menu Drawer
-    document.getElementById('menuToggleBtn')?.addEventListener('click', () => this.openMenuDrawer());
-    document.getElementById('menuCloseBtn')?.addEventListener('click', () => this.closeMenuDrawer());
-    document.getElementById('menuBackdrop')?.addEventListener('click', () => this.closeMenuDrawer());
+    // Navigation Links (Desktop & Mobile)
+    document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = e.currentTarget.getAttribute('data-tab');
+        this.switchTab(tab);
+        this.closeMobileNav();
+      });
+    });
 
-    document.getElementById('menuBtnHighContrast')?.addEventListener('click', () => this.toggleHighContrast());
-    document.getElementById('menuBtnResetData')?.addEventListener('click', () => this.resetData());
-    document.getElementById('menuBtnDbStatus')?.addEventListener('click', () => this.showDbInfo());
-    document.getElementById('menuBtnLogout')?.addEventListener('click', () => this.logout());
+    // Profile Dropdown Toggle
+    const profileBtn = document.getElementById('profileDropdownBtn');
+    const profileMenu = document.getElementById('profileDropdownMenu');
+    profileBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      profileMenu?.classList.toggle('active');
+    });
+
+    // Mobile Hamburger Nav
+    const mobileBtn = document.getElementById('mobileMenuToggleBtn');
+    const mobileDrawer = document.getElementById('mobileNavDrawer');
+    mobileBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mobileDrawer?.classList.toggle('active');
+    });
+
+    // Document click closes dropdowns
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.profile-dropdown-wrap')) {
+        this.closeProfileDropdown();
+      }
+      if (!e.target.closest('.mobile-nav-drawer') && !e.target.closest('.mobile-hamburger-btn')) {
+        this.closeMobileNav();
+      }
+    });
 
     // Language Toggle
     document.getElementById('langToggleBtn')?.addEventListener('click', () => this.toggleLanguage());
 
-    // Bottom Navigation Bar
-    document.querySelectorAll('.bottom-nav-item').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const tab = e.currentTarget.getAttribute('data-tab');
-        this.switchTab(tab);
-      });
-    });
+    // Profile Dropdown Menu actions
+    document.getElementById('menuBtnResetData')?.addEventListener('click', () => this.resetData());
+    document.getElementById('menuBtnHighContrast')?.addEventListener('click', () => this.toggleHighContrast());
+    document.getElementById('menuBtnDbStatus')?.addEventListener('click', () => this.showDbInfo());
+    document.getElementById('menuBtnLogout')?.addEventListener('click', () => this.logout());
 
     // Subtitle Controls
     document.getElementById('btnSubtitleStop')?.addEventListener('click', () => {
@@ -288,13 +333,13 @@ class DukaanSaathiApp {
       if (this.voiceEngine) this.voiceEngine.replay();
     });
 
-    // Big Mic Button on Home
+    // 96px Round Mic on Home Hero
     document.getElementById('homeBigMicBtn')?.addEventListener('click', () => {
       this.openVoiceModal(true);
     });
 
-    // Fast Command Chips on Home
-    document.querySelectorAll('.home-cmd-chip').forEach(btn => {
+    // Example Command Chips on Home Hero
+    document.querySelectorAll('.command-chip').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const cmd = e.currentTarget.getAttribute('data-cmd');
         this.openVoiceModal(false);
@@ -310,7 +355,7 @@ class DukaanSaathiApp {
     document.getElementById('voicePulseCircle')?.addEventListener('click', () => {
       if (this.voiceEngine.isListening) {
         this.voiceEngine.stopListening();
-        this.handleVoiceState('idle', this.t('माइक बंद है। दोबारा बोलने के लिए क्लिक करें।', 'Mic is off. Tap to speak again.'));
+        this.handleVoiceState('idle', this.t('माइक बंद है। दोबारा बोलने के लिए क्लिक करें।', 'Mic is off. Tap to speak.'));
       } else {
         this.handleVoiceState('listening', this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!'));
         this.voiceEngine.startListening('hi-IN');
@@ -351,26 +396,39 @@ class DukaanSaathiApp {
       });
     });
 
-    // Wholesalers Category Chips
-    document.querySelectorAll('.category-chip').forEach(btn => {
+    // Stock Filter Buttons
+    document.querySelectorAll('.filter-tab-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.filter-tab-btn').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        this.inventoryFilter = e.currentTarget.getAttribute('data-filter') || 'all';
+        this.loadInventory();
+      });
+    });
+
+    // Stock Search Input
+    document.getElementById('inventorySearchInput')?.addEventListener('input', (e) => {
+      this.inventorySearchQuery = e.target.value.trim();
+      this.loadInventory();
+    });
+
+    // Wholesalers Category Chips
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
         e.currentTarget.classList.add('active');
         this.selectedCategory = e.currentTarget.getAttribute('data-category') || 'all';
         this.loadWholesalers();
       });
     });
 
-    // Wholesalers Search
-    const searchInput = document.getElementById('wholesalerSearchInput');
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        this.wholesalersSearchQuery = e.target.value.trim();
-        this.loadWholesalers();
-      });
-    }
+    // Wholesalers Search Input
+    document.getElementById('wholesalerSearchInput')?.addEventListener('input', (e) => {
+      this.wholesalersSearchQuery = e.target.value.trim();
+      this.loadWholesalers();
+    });
 
-    // Role tabs on Login Screen
+    // Login Tabs
     document.getElementById('loginTabKirana')?.addEventListener('click', () => {
       document.getElementById('loginTabKirana').classList.add('active');
       document.getElementById('loginTabWholesaler').classList.remove('active');
@@ -385,23 +443,23 @@ class DukaanSaathiApp {
     });
   }
 
-  openMenuDrawer() {
-    document.getElementById('appMenuDrawer')?.classList.add('active');
-    document.getElementById('menuBackdrop')?.classList.add('active');
+  closeProfileDropdown() {
+    document.getElementById('profileDropdownMenu')?.classList.remove('active');
   }
 
-  closeMenuDrawer() {
-    document.getElementById('appMenuDrawer')?.classList.remove('active');
-    document.getElementById('menuBackdrop')?.classList.remove('active');
+  closeMobileNav() {
+    document.getElementById('mobileNavDrawer')?.classList.remove('active');
   }
 
   switchTab(tabId) {
     this.currentTab = tabId;
 
-    document.querySelectorAll('.bottom-nav-item').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    // Update active navbar links
+    document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {
+      link.classList.toggle('active', link.getAttribute('data-tab') === tabId);
     });
 
+    // Update panels
     document.querySelectorAll('.tab-panel').forEach(panel => {
       panel.classList.toggle('active-panel', panel.id === `tab_${tabId}`);
     });
@@ -418,7 +476,7 @@ class DukaanSaathiApp {
     else if (this.currentTab === 'orders') await this.loadKiranaOrders();
   }
 
-  // ================= HOME / DASHBOARD METRICS =================
+  // ================= HOME / DASHBOARD METRICS & FEEDS =================
   async loadDashboardData() {
     try {
       const [inventory, passbook, orders, wholesalers] = await Promise.all([
@@ -428,31 +486,124 @@ class DukaanSaathiApp {
         API.getWholesalers()
       ]);
 
-      const totalUdhaar = (passbook.customers || []).reduce((sum, c) => sum + (c.udhaar_balance || 0), 0);
-      const khataBadge = document.getElementById('homeKhataCountBadge');
-      if (khataBadge) khataBadge.textContent = this.formatCurrency(totalUdhaar);
+      const isHi = this.currentLang === 'hindi';
+
+      // 1. Stats Row Counts
+      const wCount = (wholesalers.wholesalers || []).length || 12;
+      const statWEl = document.getElementById('statWholesalersCount');
+      if (statWEl) statWEl.textContent = wCount;
+
+      const activeOrders = (orders.orders || []).filter(o => o.status !== 'delivered' && o.status !== 'rejected');
+      const statOEl = document.getElementById('statPendingOrdersCount');
+      if (statOEl) statOEl.textContent = activeOrders.length || 0;
 
       const lowStockCount = inventory.low_stock_count || 0;
-      const stockBadge = document.getElementById('homeStockCountBadge');
-      if (stockBadge) {
-        stockBadge.textContent = this.currentLang === 'hindi' 
-          ? `${lowStockCount} कम स्टॉक` 
-          : `${lowStockCount} Low Stock`;
+      const statLsEl = document.getElementById('statLowStockCount');
+      if (statLsEl) statLsEl.textContent = lowStockCount;
+
+      const expiringCount = inventory.expiring_soon_count || 0;
+      const statExpEl = document.getElementById('statExpiringCount');
+      if (statExpEl) statExpEl.textContent = expiringCount;
+
+      // 2. Left Column: Home Khata Dues Feed
+      const customers = passbook.customers || [];
+      const totalUdhaar = customers.reduce((sum, c) => sum + (c.udhaar_balance || 0), 0);
+      const totalDueEl = document.getElementById('homeKhataTotalDue');
+      if (totalDueEl) totalDueEl.textContent = this.formatCurrency(totalUdhaar);
+
+      const khataFeed = document.getElementById('homeKhataFeedList');
+      if (khataFeed) {
+        const topDues = customers.filter(c => c.udhaar_balance > 0).slice(0, 3);
+        if (!topDues.length) {
+          khataFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('सभी ग्राहकों का हिसाब चुकता है!', 'All customer accounts are clear!')}</div>`;
+        } else {
+          khataFeed.innerHTML = topDues.map(c => {
+            const name = isHi ? (c.customer_name_hindi || c.customer_name) : c.customer_name;
+            const due = c.due_date ? this.formatDate(c.due_date, false) : '15/12/2026';
+            return `
+              <div class="home-feed-item">
+                <div class="home-feed-info">
+                  <strong>${name}</strong>
+                  <span>📞 ${c.phone} • ${this.t('नियत', 'Due')}: ${due}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="home-feed-value text-danger">${this.formatCurrency(c.udhaar_balance)}</span>
+                  <button class="btn btn-whatsapp btn-sm btn-feed-wa" 
+                    data-name="${name}" 
+                    data-phone="${c.phone}" 
+                    data-amt="${c.udhaar_balance}" 
+                    data-due="${due}">
+                    व्हाट्सएप
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          khataFeed.querySelectorAll('.btn-feed-wa').forEach(b => {
+            b.addEventListener('click', (e) => {
+              const name = e.currentTarget.getAttribute('data-name');
+              const phone = e.currentTarget.getAttribute('data-phone');
+              const amt = e.currentTarget.getAttribute('data-amt');
+              const due = e.currentTarget.getAttribute('data-due');
+              this.sendWhatsAppReminderDirect(name, phone, amt, due);
+            });
+          });
+        }
       }
 
-      const wCount = (wholesalers.wholesalers || []).length || 12;
-      const wBadge = document.getElementById('homeWholesaleCountBadge');
-      if (wBadge) {
-        wBadge.textContent = this.currentLang === 'hindi' ? `${wCount} सप्लायर` : `${wCount} Wholesalers`;
+      // 3. Right Column: Home Stock Alerts Feed
+      const stockFeed = document.getElementById('homeStockFeedList');
+      if (stockFeed) {
+        const urgentItems = (inventory.items || []).filter(i => i.is_low_stock || i.is_expiring_soon).slice(0, 3);
+        if (!urgentItems.length) {
+          stockFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('दुकान का सारा स्टॉक पर्याप्त है।', 'All inventory stock is sufficient.')}</div>`;
+        } else {
+          stockFeed.innerHTML = urgentItems.map(i => {
+            const name = isHi ? i.name_hindi : i.name_hinglish;
+            const unit = isHi ? i.unit_hindi : i.unit_hinglish;
+            const badgeClass = i.is_expiring_soon ? 'badge-danger' : 'badge-warning';
+            const badgeText = i.is_expiring_soon 
+              ? this.t('जल्द एक्सपायरी', 'Expiring Soon')
+              : this.t('कम स्टॉक', 'Low Stock');
+
+            return `
+              <div class="home-feed-item">
+                <div class="home-feed-info">
+                  <strong>${name}</strong>
+                  <span>${i.supplier_wholesaler} • ${this.t('बचा', 'Remaining')}: ${i.current_stock} ${unit}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="badge-tag ${badgeClass}">${badgeText}</span>
+                  <button class="btn btn-primary btn-sm btn-feed-reorder" 
+                    data-supplier="${i.supplier_wholesaler}" 
+                    data-name="${name}">
+                    मंगाएं
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          stockFeed.querySelectorAll('.btn-feed-reorder').forEach(b => {
+            b.addEventListener('click', (e) => {
+              const supplier = e.currentTarget.getAttribute('data-supplier');
+              const name = e.currentTarget.getAttribute('data-name');
+              const cmd = `${supplier} से 5 पैकेट ${name} बुक करो`;
+              this.openVoiceModal(false);
+              this.voiceEngine.simulateCommand(cmd);
+            });
+          });
+        }
       }
 
-      const activeOrdersCount = (orders.orders || []).filter(o => o.status !== 'delivered' && o.status !== 'rejected').length;
-      const oBadge = document.getElementById('homeOrdersCountBadge');
-      if (oBadge) {
-        oBadge.textContent = this.currentLang === 'hindi' 
-          ? `${activeOrdersCount} सक्रिय` 
-          : `${activeOrdersCount} Active`;
+      // 4. Recent Orders Feed with Horizontal Timeline
+      const ordersFeed = document.getElementById('homeRecentOrdersList');
+      if (ordersFeed) {
+        const orderList = (orders.orders || []).slice(0, 2);
+        ordersFeed.innerHTML = orderList.map(o => this.renderOrderCardHtml(o)).join('');
       }
+
     } catch (e) {
       console.warn("Could not load dashboard data:", e);
     }
@@ -466,6 +617,9 @@ class DukaanSaathiApp {
 
     this.resetVoiceModalUI();
 
+    const homeMicBtn = document.getElementById('homeBigMicBtn');
+    if (homeMicBtn) homeMicBtn.classList.add('listening');
+
     if (startMic) {
       this.voiceEngine.startListening('hi-IN');
     }
@@ -474,6 +628,10 @@ class DukaanSaathiApp {
   closeVoiceModal() {
     const modal = document.getElementById('voiceModalOverlay');
     if (modal) modal.classList.remove('active');
+    
+    const homeMicBtn = document.getElementById('homeBigMicBtn');
+    if (homeMicBtn) homeMicBtn.classList.remove('listening');
+
     if (this.voiceEngine) {
       this.voiceEngine.stopListening();
       this.voiceEngine.stopSpeaking();
@@ -497,7 +655,6 @@ class DukaanSaathiApp {
         'बोलिए: "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" या "खाता बुक दिखाओ"...',
         'Speak: "Haldiram se 2 dibbe rasgulla book karo" or "Khata book dikhao"...'
       );
-      transcriptBox.style.color = 'var(--text-secondary)';
     }
     if (actionCard) actionCard.style.display = 'none';
     if (spokenReplyBox) spokenReplyBox.style.display = 'none';
@@ -514,13 +671,18 @@ class DukaanSaathiApp {
     if (pulseCircle) {
       pulseCircle.className = state === 'listening' ? 'pulse-circle listening' : 'pulse-circle';
     }
+
+    const homeMic = document.getElementById('homeBigMicBtn');
+    if (homeMic) {
+      homeMic.classList.toggle('listening', state === 'listening');
+    }
   }
 
   handleVoiceTranscript(text, isFinal) {
     const transcriptBox = document.getElementById('voiceTranscriptBox');
     if (transcriptBox) {
       transcriptBox.textContent = text || '...';
-      transcriptBox.style.color = isFinal ? 'var(--text-primary)' : 'var(--text-secondary)';
+      transcriptBox.style.color = isFinal ? '#F9FAFB' : '#D1D5DB';
     }
   }
 
@@ -547,7 +709,7 @@ class DukaanSaathiApp {
     if (pulseCircle) pulseCircle.className = 'pulse-circle';
     if (statusText) statusText.textContent = this.t('निर्देश समझ लिया गया!', 'Understood!');
 
-    // Always speak pure Hindi (Devanagari)
+    // Always pure Hindi (Devanagari)
     const reply = parsed.reply_hindi || parsed.reply_hinglish || "काम हो गया।";
     if (spokenReplyBox && spokenReplyText) {
       spokenReplyText.textContent = reply;
@@ -590,10 +752,10 @@ class DukaanSaathiApp {
             </div>
             <div class="action-details-row">
               <span>${this.t('कुल अनुमानित राशि', 'Estimated Total')}:</span> 
-              <strong style="color:var(--success); font-size:1.15rem;">${this.formatCurrency(p.total_amount)}</strong>
+              <strong style="color:#10B981; font-size:1.15rem;">${this.formatCurrency(p.total_amount)}</strong>
             </div>
           `;
-          confirmBtn.textContent = this.t('✓ हाँ, पक्का करें (Confirm Order)', '✓ Confirm Order');
+          confirmBtn.textContent = this.t('हाँ, पक्का करें (Confirm Order)', 'Confirm Order');
         } else if (parsed.intent === 'record_payment') {
           const p = parsed.parameters;
           detailsHtml = `
@@ -601,13 +763,13 @@ class DukaanSaathiApp {
             <div class="action-details-row"><span>${this.t('जमा राशि', 'Amount Paid')}:</span> <strong>${this.formatCurrency(p.amount_paid)}</strong></div>
             <div class="action-details-row"><span>${this.t('शेष बकाया उधार', 'Remaining Balance')}:</span> <strong>${this.formatCurrency(p.remaining_balance)}</strong></div>
           `;
-          confirmBtn.textContent = this.t('✓ हाँ, जमा दर्ज करें (Record Payment)', '✓ Record Payment');
+          confirmBtn.textContent = this.t('हाँ, जमा दर्ज करें (Record Payment)', 'Record Payment');
         }
         document.getElementById('actionCardDetails').innerHTML = detailsHtml;
       }
-      if (confirmBtn) confirmBtn.style.display = 'block';
+      if (confirmBtn) confirmBtn.style.display = 'inline-flex';
     } else {
-      // Direct navigation actions
+      // Direct navigation
       if (parsed.target_tab) {
         this.switchTab(parsed.target_tab);
         this.showToast(this.t(parsed.interpreted_summary_hindi, parsed.interpreted_summary_hinglish));
@@ -664,101 +826,98 @@ class DukaanSaathiApp {
     this.showToast(errMsg);
   }
 
-  // ================= 1. KHATA BOOK (UDHAAR-JAMA & WHATSAPP) =================
+  // ================= 1. KHATA BOOK (DESKTOP TABLE & ACTIONS) =================
   async loadPassbook() {
-    const grid = document.getElementById('passbookGrid');
-    if (!grid) return;
+    const tbody = document.getElementById('khataTableBody');
+    if (!tbody) return;
 
-    grid.innerHTML = `<div class="loading-state">${this.t('खाता लोड हो रहा है...', 'Loading Khata Book...')}</div>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px;">${this.t('खाता लोड हो रहा है...', 'Loading Khata Book...')}</td></tr>`;
 
     try {
       const data = await API.getPassbook();
       const customers = data.customers || [];
       const isHi = this.currentLang === 'hindi';
 
+      // Summary Stats
+      const totalUdhaar = customers.reduce((sum, c) => sum + (c.udhaar_balance || 0), 0);
+      const totalEl = document.getElementById('khataStatTotalAmt');
+      if (totalEl) totalEl.textContent = this.formatCurrency(totalUdhaar);
+
+      const custEl = document.getElementById('khataStatCustCount');
+      if (custEl) custEl.textContent = customers.length;
+
+      const clearedCount = customers.filter(c => c.udhaar_balance === 0).length;
+      const clearedEl = document.getElementById('khataStatClearedCount');
+      if (clearedEl) clearedEl.textContent = clearedCount;
+
       if (!customers.length) {
-        grid.innerHTML = `<div class="empty-state">${this.t('कोई ग्राहक खाता नहीं मिला।', 'No customer records.')}</div>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px;">${this.t('कोई ग्राहक खाता नहीं मिला।', 'No customer records.')}</td></tr>`;
         return;
       }
 
-      grid.innerHTML = customers.map(c => {
+      tbody.innerHTML = customers.map(c => {
         const name = isHi ? (c.customer_name_hindi || c.customer_name) : c.customer_name;
         const isCleared = (c.udhaar_balance || 0) === 0;
         const dueDate = c.due_date ? this.formatDate(c.due_date, false) : '15/12/2026';
         const borrowedList = c.borrowed_items && c.borrowed_items.length 
-          ? c.borrowed_items.map(bi => `
-              <span class="borrowed-chip">${bi.is_material_item ? '📦' : '🛍️'} ${isHi ? bi.item_hindi : bi.item_hinglish}</span>
-            `).join('')
-          : `<span class="empty-hint">${this.t('कोई खाली सामान बकाया नहीं', 'No borrowed items')}</span>`;
+          ? c.borrowed_items.map(bi => `<span class="badge-tag badge-info" style="margin:2px;">${isHi ? bi.item_hindi : bi.item_hinglish}</span>`).join('')
+          : `<span style="color:var(--text-secondary);">${this.t('कोई खाली सामान बकाया नहीं', 'None')}</span>`;
 
         return `
-          <div class="solid-card customer-card" id="customer_${c.id}">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-main-title">${name}</h3>
-                <div class="card-meta-text">📞 ${c.phone} • ${this.t('अंतिम हिसाब', 'Last Entry')}: ${this.formatDate(c.last_transaction_date, false)}</div>
-              </div>
-              <span class="status-badge ${isCleared ? 'badge-ok' : 'badge-danger'}">
-                ${isCleared ? this.t('✓ चुकता (Cleared)', '✓ Cleared') : this.t('उधार बाकी (Pending)', 'Pending')}
+          <tr id="customer_${c.id}">
+            <td>
+              <strong>${name}</strong>
+              <div style="font-size:0.82rem; color:var(--text-secondary);">${c.address || ''}</div>
+            </td>
+            <td>📞 ${c.phone}</td>
+            <td>
+              <span class="${isCleared ? 'text-success' : 'text-danger'}" style="font-weight:800; font-size:1.1rem;">
+                ${this.formatCurrency(c.udhaar_balance)}
               </span>
-            </div>
-
-            <div class="khata-amount-box ${isCleared ? 'cleared' : 'owing'}">
-              <span class="amount-label">${this.t('बकाया उधार राशि', 'Balance Udhaar')}:</span>
-              <span class="amount-number">${this.formatCurrency(c.udhaar_balance)}</span>
-            </div>
-
-            <div class="khata-due-date-row">
-              <span>📅 ${this.t('भुगतान तारीख', 'Due Date')}:</span>
-              <strong>${dueDate}</strong>
-            </div>
-
-            <div class="borrowed-section">
-              <span class="borrowed-title">${this.t('उधार सामान व खाली बोतलें/क्रेट', 'Borrowed Crates & Bottles')}:</span>
-              <div class="borrowed-chips-wrap">
-                ${borrowedList}
+              <div style="font-size:0.78rem;">${isCleared ? this.t('✓ चुकता', 'Cleared') : this.t('उधार बाकी', 'Pending')}</div>
+            </td>
+            <td>📅 ${dueDate}</td>
+            <td>${borrowedList}</td>
+            <td style="text-align: right;">
+              <div style="display:inline-flex; gap:8px;">
+                <button class="btn btn-whatsapp btn-sm btn-table-wa" 
+                  data-name="${name}" 
+                  data-phone="${c.phone}" 
+                  data-amount="${c.udhaar_balance}" 
+                  data-due="${dueDate}">
+                  व्हाट्सएप तकादा
+                </button>
+                <button class="btn btn-secondary btn-sm btn-table-pay" 
+                  data-id="${c.id}" 
+                  data-name="${name}">
+                  पैसे जमा करें
+                </button>
               </div>
-            </div>
-
-            <div class="card-buttons-row">
-              <button class="btn btn-action-orange btn-mark-paid" data-id="${c.id}" data-name="${name}" style="flex:1;">
-                💰 ${this.t('पैसे जमा करें (Mark as Paid)', 'Mark as Paid')}
-              </button>
-              <button class="btn btn-whatsapp btn-send-wa" 
-                data-id="${c.id}" 
-                data-name="${name}" 
-                data-phone="${c.phone}" 
-                data-amount="${c.udhaar_balance}" 
-                data-due="${dueDate}">
-                💬 ${this.t('व्हाट्सएप तकादा (WhatsApp)', 'WhatsApp Reminder')}
-              </button>
-            </div>
-          </div>
+            </td>
+          </tr>
         `;
       }).join('');
 
-      // Bind Mark as Paid
-      grid.querySelectorAll('.btn-mark-paid').forEach(b => {
+      tbody.querySelectorAll('.btn-table-wa').forEach(b => {
         b.addEventListener('click', (e) => {
-          const cId = e.currentTarget.getAttribute('data-id');
-          const cName = e.currentTarget.getAttribute('data-name');
-          this.showPaymentModal(cId, cName);
-        });
-      });
-
-      // Bind WhatsApp Reminder direct wa.me opener
-      grid.querySelectorAll('.btn-send-wa').forEach(b => {
-        b.addEventListener('click', (e) => {
-          const cName = e.currentTarget.getAttribute('data-name');
+          const name = e.currentTarget.getAttribute('data-name');
           const phone = e.currentTarget.getAttribute('data-phone');
           const amount = e.currentTarget.getAttribute('data-amount');
           const due = e.currentTarget.getAttribute('data-due');
-          this.sendWhatsAppReminderDirect(cName, phone, amount, due);
+          this.sendWhatsAppReminderDirect(name, phone, amount, due);
+        });
+      });
+
+      tbody.querySelectorAll('.btn-table-pay').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const name = e.currentTarget.getAttribute('data-name');
+          this.showPaymentModal(id, name);
         });
       });
 
     } catch (e) {
-      grid.innerHTML = `<div class="error-state">Error: ${e.message}</div>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:28px;">Error: ${e.message}</td></tr>`;
     }
   }
 
@@ -773,7 +932,6 @@ class DukaanSaathiApp {
 
     const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     
-    // Preview in modal first or open directly
     const modal = document.getElementById('whatsappModal');
     if (modal) {
       document.getElementById('waCustomerName').textContent = cName;
@@ -813,27 +971,18 @@ class DukaanSaathiApp {
     };
   }
 
-  // ================= 2. STOCK & EXPIRY (ONE CARD PER ITEM, SORTED BY URGENCY) =================
+  // ================= 2. STOCK & EXPIRY (CARD GRID) =================
   async loadInventory() {
-    const container = document.getElementById('stockCardsContainer');
+    const container = document.getElementById('stockCardsGrid');
     if (!container) return;
 
-    container.innerHTML = `<div class="loading-state">${this.t('स्टॉक लोड हो रहा है...', 'Loading Stock...')}</div>`;
+    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px;">${this.t('स्टॉक लोड हो रहा है...', 'Loading Stock...')}</div>`;
 
     try {
       const data = await API.getInventory();
       let items = data.items || [];
       const isHi = this.currentLang === 'hindi';
 
-      // Summary counts
-      document.getElementById('invTotalCount').textContent = items.length;
-      document.getElementById('invLowStockCount').textContent = data.low_stock_count;
-      document.getElementById('invExpiringCount').textContent = data.expiring_soon_count;
-
-      // Calculate urgency sort priority:
-      // Priority 1 (Highest): Red (expires within 7 days or expired)
-      // Priority 2: Orange (low stock)
-      // Priority 3: Green (OK)
       const now = new Date();
       items.forEach(item => {
         let isExpiring7Days = false;
@@ -846,17 +995,34 @@ class DukaanSaathiApp {
         }
         item.is_expiring_7_days = isExpiring7Days || item.is_expiring_soon;
         
-        if (item.is_expiring_7_days) {
-          item.urgency_rank = 1;
-        } else if (item.is_low_stock) {
-          item.urgency_rank = 2;
-        } else {
-          item.urgency_rank = 3;
-        }
+        if (item.is_expiring_7_days) item.urgency_rank = 1;
+        else if (item.is_low_stock) item.urgency_rank = 2;
+        else item.urgency_rank = 3;
       });
 
-      // Sort by urgency
+      // Filter
+      if (this.inventoryFilter === 'low') {
+        items = items.filter(i => i.is_low_stock);
+      } else if (this.inventoryFilter === 'expiring') {
+        items = items.filter(i => i.is_expiring_7_days);
+      }
+
+      // Search Query
+      if (this.inventorySearchQuery) {
+        const q = this.inventorySearchQuery.toLowerCase();
+        items = items.filter(i => {
+          const name = (i.name_hindi + ' ' + i.name_hinglish).toLowerCase();
+          return name.includes(q);
+        });
+      }
+
+      // Sort by Urgency
       items.sort((a, b) => a.urgency_rank - b.urgency_rank);
+
+      if (!items.length) {
+        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--text-secondary);">${this.t('कोई सामान नहीं मिला।', 'No items found.')}</div>`;
+        return;
+      }
 
       container.innerHTML = items.map(i => {
         const name = isHi ? i.name_hindi : i.name_hinglish;
@@ -865,46 +1031,45 @@ class DukaanSaathiApp {
 
         let badgeHtml = '';
         if (i.is_expiring_7_days) {
-          badgeHtml = `<span class="status-badge badge-danger">⚠️ ${this.t('7 दिन में एक्सपायर', 'Expires in 7 Days')} (${expiryFormatted})</span>`;
+          badgeHtml = `<span class="badge-tag badge-danger">${this.t('7 दिन में एक्सपायर', 'Expires in 7 Days')} (${expiryFormatted})</span>`;
         } else if (i.is_low_stock) {
-          badgeHtml = `<span class="status-badge badge-warning">⚡ ${this.t('कम स्टॉक', 'Low Stock')} (${i.current_stock}/${i.low_stock_threshold})</span>`;
+          badgeHtml = `<span class="badge-tag badge-warning">${this.t('कम स्टॉक', 'Low Stock')} (${i.current_stock}/${i.low_stock_threshold})</span>`;
         } else {
-          badgeHtml = `<span class="status-badge badge-ok">✓ ${this.t('स्टॉक पर्याप्त', 'Stock OK')}</span>`;
+          badgeHtml = `<span class="badge-tag badge-ok">${this.t('स्टॉक पर्याप्त', 'Stock OK')}</span>`;
         }
 
         return `
-          <div class="solid-card stock-item-card urgency-${i.urgency_rank}">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-main-title">${name}</h3>
-                <div class="card-meta-text">🏢 ${this.t('सप्लायर', 'Supplier')}: <strong>${i.supplier_wholesaler}</strong> • बैच: ${i.batch_no || 'BATCH-2026'}</div>
+          <div class="stock-grid-card urgency-${i.urgency_rank}">
+            <div>
+              <div class="card-header-row">
+                <div>
+                  <h3 class="card-title-lg">${name}</h3>
+                  <div class="card-sub-info">🏢 ${i.supplier_wholesaler} • बैच: ${i.batch_no || 'NA'}</div>
+                </div>
+                ${badgeHtml}
               </div>
-              ${badgeHtml}
+
+              <div class="card-data-box">
+                <div class="data-col">
+                  <span class="data-label">${this.t('उपलब्ध स्टॉक', 'Available')}</span>
+                  <span class="data-val">${i.current_stock} ${unit}</span>
+                </div>
+                <div class="data-col">
+                  <span class="data-label">${this.t('खरीद / बिक्री', 'Cost / Sell')}</span>
+                  <span class="data-val">${this.formatCurrency(i.cost_price)} / ${this.formatCurrency(i.selling_price)}</span>
+                </div>
+                <div class="data-col" style="grid-column: 1/-1;">
+                  <span class="data-label">${this.t('एक्सपायरी तारीख', 'Expiry Date')}</span>
+                  <span class="data-val ${i.is_expiring_7_days ? 'text-danger' : ''}">${expiryFormatted}</span>
+                </div>
+              </div>
             </div>
 
-            <div class="stock-details-grid">
-              <div class="stock-col">
-                <span class="detail-label">${this.t('उपलब्ध स्टॉक', 'Available Stock')}:</span>
-                <span class="detail-value-bold">${i.current_stock} ${unit}</span>
-              </div>
-              <div class="stock-col">
-                <span class="detail-label">${this.t('खरीद / बिक्री भाव', 'Cost / Sell')}:</span>
-                <span class="detail-value">${this.formatCurrency(i.cost_price)} / ${this.formatCurrency(i.selling_price)}</span>
-              </div>
-              <div class="stock-col">
-                <span class="detail-label">${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span>
-                <span class="detail-value-bold ${i.is_expiring_7_days ? 'text-danger' : ''}">${expiryFormatted}</span>
-              </div>
-            </div>
-
-            <div style="margin-top: 14px;">
-              <button class="btn btn-action-orange btn-block btn-stock-reorder" 
-                data-name="${name}" 
-                data-supplier="${i.supplier_wholesaler}" 
-                data-unit="${unit}">
-                🛒 ${this.t('थोक से मंगाएं (Order from Wholesale)', 'Order from Wholesale')}
-              </button>
-            </div>
+            <button class="btn btn-primary btn-block btn-stock-reorder" 
+              data-name="${name}" 
+              data-supplier="${i.supplier_wholesaler}">
+              थोक से मंगाएं
+            </button>
           </div>
         `;
       }).join('');
@@ -920,16 +1085,16 @@ class DukaanSaathiApp {
       });
 
     } catch (e) {
-      container.innerHTML = `<div class="error-state">Error: ${e.message}</div>`;
+      container.innerHTML = `<div style="grid-column:1/-1; color:var(--danger); text-align:center; padding:32px;">Error: ${e.message}</div>`;
     }
   }
 
-  // ================= 3. WHOLESALERS & ONLINE DELIVERY HUBS =================
+  // ================= 3. WHOLESALERS (CARD GRID) =================
   async loadWholesalers() {
-    const listContainer = document.getElementById('wholesalersGrid');
-    if (!listContainer) return;
+    const container = document.getElementById('wholesalersCardsGrid');
+    if (!container) return;
 
-    listContainer.innerHTML = `<div class="loading-state">${this.t('सप्लायर लोड हो रहे हैं...', 'Loading Suppliers...')}</div>`;
+    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px;">${this.t('सप्लायर लोड हो रहे हैं...', 'Loading Suppliers...')}</div>`;
 
     try {
       const data = await API.getWholesalers(this.wholesalersSearchQuery, 'all');
@@ -946,11 +1111,11 @@ class DukaanSaathiApp {
       }
 
       if (!wholesalers.length) {
-        listContainer.innerHTML = `<div class="empty-state">${this.t('कोई सप्लायर नहीं मिला। अन्य श्रेणी चुनें।', 'No suppliers found.')}</div>`;
+        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--text-secondary);">${this.t('कोई सप्लायर नहीं मिला।', 'No suppliers found.')}</div>`;
         return;
       }
 
-      listContainer.innerHTML = wholesalers.map(w => {
+      container.innerHTML = wholesalers.map(w => {
         const name = isHi ? w.name_hindi : w.name_hinglish;
         const loc = isHi ? w.location_hindi : w.location_hinglish;
         const delivery = isHi ? w.delivery_estimate_hindi : w.delivery_estimate_hinglish;
@@ -965,40 +1130,40 @@ class DukaanSaathiApp {
         else if (w.id === 'wholesaler_sharma') sampleCmd = "Sharma Traders se 5 bag atta book karo";
 
         return `
-          <div class="solid-card wholesaler-card" data-id="${w.id}">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-main-title">${name}</h3>
-                <div class="card-meta-text">📍 ${loc} • <strong>${w.distance_km} km दूर</strong></div>
+          <div class="wholesaler-website-card" data-id="${w.id}">
+            <div>
+              <div class="card-header-row">
+                <div>
+                  <h3 class="card-title-lg">${name}</h3>
+                  <div class="card-sub-info">📍 ${loc} • <strong>${w.distance_km} km दूर</strong></div>
+                </div>
+                <span class="badge-tag ${isExpress ? 'badge-warning' : 'badge-info'}">${badge}</span>
               </div>
-              <span class="status-badge ${isExpress ? 'badge-express' : 'badge-neutral'}">
-                ${badge}
-              </span>
+
+              <div class="wholesaler-metrics-row">
+                <div class="data-col">
+                  <span class="data-label">${this.t('दूरी', 'Distance')}</span>
+                  <span class="data-val">${w.distance_km} km</span>
+                </div>
+                <div class="data-col">
+                  <span class="data-label">${this.t('न्यूनतम ऑर्डर', 'Min Order')}</span>
+                  <span class="data-val">${this.formatCurrency(w.min_order_value)}</span>
+                </div>
+                <div class="data-col">
+                  <span class="data-label">${this.t('डिलीवरी समय', 'Delivery')}</span>
+                  <span class="data-val">${delivery}</span>
+                </div>
+              </div>
+
+              <p class="wholesaler-desc">${desc}</p>
             </div>
 
-            <div class="wholesaler-metrics-bar">
-              <div class="w-metric">
-                <span class="w-metric-label">${this.t('दूरी', 'Distance')}</span>
-                <span class="w-metric-val">${w.distance_km} km</span>
-              </div>
-              <div class="w-metric">
-                <span class="w-metric-label">${this.t('न्यूनतम ऑर्डर', 'Min Order')}</span>
-                <span class="w-metric-val">${this.formatCurrency(w.min_order_value)}</span>
-              </div>
-              <div class="w-metric">
-                <span class="w-metric-label">${this.t('डिलीवरी समय', 'Delivery')}</span>
-                <span class="w-metric-val">${delivery}</span>
-              </div>
-            </div>
-
-            <p class="wholesaler-desc-text">${desc}</p>
-
-            <div class="card-buttons-row" style="margin-top: 14px;">
-              <button class="btn btn-action-orange btn-w-order" data-cmd="${sampleCmd}" style="flex:1;">
-                🛒 ${this.t('ऑर्डर बुक करें (Order)', 'Order')}
+            <div class="card-action-buttons">
+              <button class="btn btn-primary btn-w-order" data-cmd="${sampleCmd}" style="flex:1;">
+                🛒 ${this.t('ऑर्डर बुक करें', 'Order')}
               </button>
-              <a href="tel:${phone.replace(/\s+/g, '')}" class="btn btn-phone-call" style="text-decoration:none;">
-                📞 ${this.t('कॉल करें (Call)', 'Call')}
+              <a href="tel:${phone.replace(/\s+/g, '')}" class="btn btn-call" style="text-decoration:none;">
+                📞 ${this.t('कॉल करें', 'Call')}
               </a>
               <button class="btn btn-secondary btn-w-catalog" data-id="${w.id}">
                 📋 ${this.t('कैटलॉग', 'Catalog')}
@@ -1008,7 +1173,7 @@ class DukaanSaathiApp {
         `;
       }).join('');
 
-      listContainer.querySelectorAll('.btn-w-order').forEach(b => {
+      container.querySelectorAll('.btn-w-order').forEach(b => {
         b.addEventListener('click', (e) => {
           const cmd = e.currentTarget.getAttribute('data-cmd');
           this.openVoiceModal(false);
@@ -1016,7 +1181,7 @@ class DukaanSaathiApp {
         });
       });
 
-      listContainer.querySelectorAll('.btn-w-catalog').forEach(b => {
+      container.querySelectorAll('.btn-w-catalog').forEach(b => {
         b.addEventListener('click', (e) => {
           const wId = e.currentTarget.getAttribute('data-id');
           this.showWholesalerCatalogModal(wId);
@@ -1024,7 +1189,7 @@ class DukaanSaathiApp {
       });
 
     } catch (e) {
-      listContainer.innerHTML = `<div class="error-state">Error: ${e.message}</div>`;
+      container.innerHTML = `<div style="grid-column:1/-1; color:var(--danger); text-align:center; padding:32px;">Error: ${e.message}</div>`;
     }
   }
 
@@ -1043,12 +1208,17 @@ class DukaanSaathiApp {
         const pUnit = isHi ? p.unit_hindi : p.unit_hinglish;
         return `
           <div class="catalog-product-row">
-            <div class="cat-prod-info">
-              <strong class="cat-prod-name">${pName}</strong>
-              <div class="cat-prod-price">${this.formatCurrency(p.price_per_unit)} / ${pUnit} <span class="mrp-strike">MRP ${this.formatCurrency(p.mrp)}</span></div>
-              <div class="cat-prod-meta">${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${p.min_order_qty} ${pUnit} | ${this.t('स्टॉक', 'Stock')}: ${p.stock_available}</div>
+            <div>
+              <strong style="font-size:1.05rem; color:var(--text-primary); display:block;">${pName}</strong>
+              <div style="font-weight:700; color:var(--success); font-size:0.95rem;">
+                ${this.formatCurrency(p.price_per_unit)} / ${pUnit} 
+                <span style="text-decoration:line-through; color:var(--text-secondary); font-size:0.8rem; margin-left:6px;">MRP ${this.formatCurrency(p.mrp)}</span>
+              </div>
+              <div style="font-size:0.82rem; color:var(--text-secondary);">
+                ${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${p.min_order_qty} ${pUnit} | ${this.t('स्टॉक', 'Stock')}: ${p.stock_available}
+              </div>
             </div>
-            <button class="btn btn-action-orange btn-sm btn-order-cat-prod" 
+            <button class="btn btn-primary btn-sm btn-order-cat-prod" 
               data-wname="${w.name}" 
               data-pname="${p.name_hinglish}" 
               data-moq="${p.min_order_qty}">
@@ -1076,138 +1246,130 @@ class DukaanSaathiApp {
     }
   }
 
-  // ================= 4. ORDERS & TRACKING (TIMELINE & STATUS UPDATE) =================
+  // ================= 4. ORDERS & TRACKING (HORIZONTAL TIMELINE) =================
   async loadKiranaOrders() {
-    const container = document.getElementById('kiranaOrdersList');
+    const container = document.getElementById('ordersCardsList');
     if (!container) return;
 
-    container.innerHTML = `<div class="loading-state">${this.t('ऑर्डर लोड हो रहे हैं...', 'Loading Orders...')}</div>`;
+    container.innerHTML = `<div style="text-align:center; padding:32px;">${this.t('ऑर्डर लोड हो रहे हैं...', 'Loading Orders...')}</div>`;
 
     try {
       const data = await API.getOrders();
       const orders = data.orders || [];
-      const isHi = this.currentLang === 'hindi';
 
       if (!orders.length) {
         container.innerHTML = `
-          <div class="solid-card" style="text-align: center; padding: 30px;">
+          <div class="website-card" style="text-align:center; padding:48px;">
             <h3>${this.t('अभी तक कोई ऑर्डर नहीं है', 'No orders placed yet')}</h3>
             <p style="margin: 8px 0 16px; color:var(--text-secondary);">${this.t('बोलकर पहला ऑर्डर करें: "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो"', 'Place your first order by voice: "Haldiram se 2 dibbe rasgulla book karo"')}</p>
-            <button class="btn btn-action-orange" onclick="app.openVoiceModal(true)">
-              🎙️ ${this.t('बोलकर ऑर्डर करें', 'Book by Voice')}
+            <button class="btn btn-primary" onclick="app.openVoiceModal(true)">
+              बोलकर ऑर्डर करें
             </button>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = orders.map(o => {
-        const wName = isHi ? (o.wholesaler_name_hindi || o.wholesaler_name) : o.wholesaler_name;
-        const estDelivery = isHi ? (o.estimated_delivery_hindi || o.estimated_delivery) : o.estimated_delivery;
-        const dateFormatted = this.formatDate(o.created_at, true);
-
-        // Timeline status steps: Placed -> Packed -> Out for Delivery -> Delivered
-        const timelineSteps = [
-          { key: 'placed', label: isHi ? 'ऑर्डर हुआ' : 'Placed' },
-          { key: 'packed', label: isHi ? 'पैक हुआ' : 'Packed' },
-          { key: 'out_for_delivery', label: isHi ? 'रास्ते में' : 'Out for Delivery' },
-          { key: 'delivered', label: isHi ? 'डिलीवर हुआ' : 'Delivered' }
-        ];
-
-        const statusRanks = { 'placed': 1, 'accepted': 1, 'packed': 2, 'out_for_delivery': 3, 'delivered': 4 };
-        const currentRank = statusRanks[o.status] || 1;
-
-        const timelineHtml = timelineSteps.map((step, idx) => {
-          const stepRank = idx + 1;
-          const isDone = currentRank >= stepRank;
-          const isCurrent = currentRank === stepRank;
-          return `
-            <div class="timeline-step ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}">
-              <div class="step-dot">${isDone ? '✓' : idx + 1}</div>
-              <div class="step-label">${step.label}</div>
-            </div>
-          `;
-        }).join('');
-
-        // Latest Update: Safe note fallback to avoid "undefined"
-        let latestUpdateText = '';
-        if (o.status_history && o.status_history.length > 0) {
-          const lastEntry = o.status_history[o.status_history.length - 1];
-          latestUpdateText = isHi 
-            ? (lastEntry.note_hindi || lastEntry.note || lastEntry.note_hinglish)
-            : (lastEntry.note_hinglish || lastEntry.note || lastEntry.note_hindi);
-        }
-        
-        // If still undefined or empty, show clear current status
-        if (!latestUpdateText || latestUpdateText === 'undefined') {
-          if (o.status === 'out_for_delivery') {
-            latestUpdateText = isHi ? 'रास्ते में है (डिलीवरी पार्टनर निकल चुका है)' : 'Out for delivery (Driver on the way)';
-          } else if (o.status === 'delivered') {
-            latestUpdateText = isHi ? 'दुकान पर डिलीवर हो चुका है' : 'Delivered to your store';
-          } else if (o.status === 'packed') {
-            latestUpdateText = isHi ? 'सामान पैक हो गया है' : 'Order packed';
-          } else {
-            latestUpdateText = isHi ? 'ऑर्डर दर्ज हो चुका है' : 'Order placed and confirmed';
-          }
-        }
-
-        const itemsHtml = (o.items || []).map(i => {
-          const iName = isHi ? (i.name_hindi || i.name_hinglish) : i.name_hinglish;
-          const iUnit = isHi ? (i.unit_hindi || i.unit_hinglish) : i.unit_hinglish;
-          return `
-            <div class="order-item-line">
-              <span>${i.quantity} x ${iName} (${iUnit})</span>
-              <strong>${this.formatCurrency(i.total_price)}</strong>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="solid-card order-card" id="order_${o.id}">
-            <div class="card-header-flex">
-              <div>
-                <h3 class="card-main-title">#${o.id}</h3>
-                <div class="card-meta-text">📅 ${dateFormatted} • ${o.created_via === 'voice' ? '🎙️ Voice Order' : 'App'}</div>
-              </div>
-              <span class="status-badge badge-neutral">
-                ${this.getStatusBadgeLabel(o.status)}
-              </span>
-            </div>
-
-            <div class="order-wholesaler-title">
-              🏪 ${this.t('थोक सप्लायर', 'Wholesaler')}: <strong>${wName}</strong>
-            </div>
-
-            <div class="order-items-container">
-              ${itemsHtml}
-            </div>
-
-            <!-- Status Timeline -->
-            <div class="order-timeline-bar">
-              ${timelineHtml}
-            </div>
-
-            <!-- Latest Update Display (Never undefined) -->
-            <div class="order-latest-update-box">
-              <span class="update-label">${this.t('ताज़ा स्थिति (Latest Update)', 'Latest Update')}:</span>
-              <span class="update-text">${latestUpdateText}</span>
-            </div>
-
-            <div class="order-summary-footer">
-              <div class="order-est-delivery">
-                🚚 ${this.t('अनुमानित डिलीवरी', 'Est. Delivery')}: <strong>${estDelivery}</strong>
-              </div>
-              <div class="order-total-price">
-                ${this.t('कुल राशि', 'Total')}: ${this.formatCurrency(o.total_amount)}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      container.innerHTML = orders.map(o => this.renderOrderCardHtml(o)).join('');
 
     } catch (e) {
-      container.innerHTML = `<div class="error-state">Error: ${e.message}</div>`;
+      container.innerHTML = `<div style="color:var(--danger); text-align:center; padding:32px;">Error: ${e.message}</div>`;
     }
+  }
+
+  renderOrderCardHtml(o) {
+    const isHi = this.currentLang === 'hindi';
+    const wName = isHi ? (o.wholesaler_name_hindi || o.wholesaler_name) : o.wholesaler_name;
+    const estDelivery = isHi ? (o.estimated_delivery_hindi || o.estimated_delivery) : o.estimated_delivery;
+    const dateFormatted = this.formatDate(o.created_at, true);
+
+    const timelineSteps = [
+      { key: 'placed', label: isHi ? 'ऑर्डर हुआ' : 'Placed' },
+      { key: 'packed', label: isHi ? 'पैक हुआ' : 'Packed' },
+      { key: 'out_for_delivery', label: isHi ? 'रास्ते में' : 'Out for Delivery' },
+      { key: 'delivered', label: isHi ? 'डिलीवर हुआ' : 'Delivered' }
+    ];
+
+    const statusRanks = { 'placed': 1, 'accepted': 1, 'packed': 2, 'out_for_delivery': 3, 'delivered': 4 };
+    const currentRank = statusRanks[o.status] || 1;
+
+    const timelineHtml = timelineSteps.map((step, idx) => {
+      const stepRank = idx + 1;
+      const isDone = currentRank >= stepRank;
+      const isCurrent = currentRank === stepRank;
+      return `
+        <div class="timeline-checkpoint ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}">
+          <div class="checkpoint-circle">${isDone ? '✓' : idx + 1}</div>
+          <div class="checkpoint-label">${step.label}</div>
+        </div>
+      `;
+    }).join('');
+
+    // Safe note fallback
+    let latestUpdateText = '';
+    if (o.status_history && o.status_history.length > 0) {
+      const lastEntry = o.status_history[o.status_history.length - 1];
+      latestUpdateText = isHi 
+        ? (lastEntry.note_hindi || lastEntry.note || lastEntry.note_hinglish)
+        : (lastEntry.note_hinglish || lastEntry.note || lastEntry.note_hindi);
+    }
+    
+    if (!latestUpdateText || latestUpdateText === 'undefined') {
+      if (o.status === 'out_for_delivery') latestUpdateText = isHi ? 'रास्ते में है (डिलीवरी पार्टनर निकल चुका है)' : 'Out for delivery';
+      else if (o.status === 'delivered') latestUpdateText = isHi ? 'दुकान पर डिलीवर हो चुका है' : 'Delivered to your store';
+      else if (o.status === 'packed') latestUpdateText = isHi ? 'सामान पैक हो गया है' : 'Order packed';
+      else latestUpdateText = isHi ? 'ऑर्डर दर्ज हो चुका है' : 'Order confirmed';
+    }
+
+    const itemsHtml = (o.items || []).map(i => {
+      const iName = isHi ? (i.name_hindi || i.name_hinglish) : i.name_hinglish;
+      const iUnit = isHi ? (i.unit_hindi || i.unit_hinglish) : i.unit_hinglish;
+      return `
+        <div style="display:flex; justify-content:space-between; padding:4px 0; font-size:0.96rem;">
+          <span>${i.quantity} x ${iName} (${iUnit})</span>
+          <strong>${this.formatCurrency(i.total_price)}</strong>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="order-website-card" id="order_${o.id}">
+        <div class="card-header-row">
+          <div>
+            <h3 class="card-title-lg">#${o.id}</h3>
+            <div class="card-sub-info">📅 ${dateFormatted} • ${o.created_via === 'voice' ? '🎙️ Voice Order' : 'App'}</div>
+          </div>
+          <span class="badge-tag badge-info">${this.getStatusBadgeLabel(o.status)}</span>
+        </div>
+
+        <div style="font-size:1.05rem; margin-bottom:12px;">
+          🏪 ${this.t('थोक सप्लायर', 'Wholesaler')}: <strong>${wName}</strong>
+        </div>
+
+        <div style="background:var(--bg-page); border:1px solid var(--border-card); border-radius:var(--radius-md); padding:12px; margin-bottom:14px;">
+          ${itemsHtml}
+        </div>
+
+        <!-- Horizontal Timeline -->
+        <div class="horizontal-timeline-track">
+          ${timelineHtml}
+        </div>
+
+        <!-- Latest Status Update Note -->
+        <div class="order-latest-note-strip">
+          <strong>${this.t('ताज़ा स्थिति', 'Latest Update')}:</strong> ${latestUpdateText}
+        </div>
+
+        <div class="order-footer-details">
+          <div style="color:var(--text-secondary); font-size:0.94rem;">
+            🚚 ${this.t('अनुमानित डिलीवरी', 'Est. Delivery')}: <strong>${estDelivery}</strong>
+          </div>
+          <div class="order-grand-total">
+            ${this.t('कुल राशि', 'Total')}: ${this.formatCurrency(o.total_amount)}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   getStatusBadgeLabel(status) {
@@ -1224,7 +1386,7 @@ class DukaanSaathiApp {
   }
 
   async resetData() {
-    this.closeMenuDrawer();
+    this.closeProfileDropdown();
     const conf = confirm(this.t('क्या आप डेमो डेटा को दोबारा रीसेट करना चाहते हैं?', 'Do you want to reset all demo data?'));
     if (!conf) return;
 
