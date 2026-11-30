@@ -47,9 +47,10 @@ def api_voice_process(request):
 
 # ================= WHOLESALERS =================
 def api_wholesalers(request):
-    """Lists wholesalers with optional search query."""
+    """Lists wholesalers with optional search query and supplier_type filter."""
     query = request.GET.get("q", None)
-    wholesalers = db.get_wholesalers(query=query)
+    supplier_type = request.GET.get("type", None)
+    wholesalers = db.get_wholesalers(query=query, supplier_type=supplier_type)
     return JsonResponse({"wholesalers": wholesalers, "count": len(wholesalers)})
 
 def api_wholesaler_detail(request, wholesaler_id):

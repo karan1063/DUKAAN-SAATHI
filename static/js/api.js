@@ -23,8 +23,12 @@ const API = {
     return res.json();
   },
 
-  async getWholesalers(q = '') {
-    const url = q ? `/api/wholesalers?q=${encodeURIComponent(q)}` : '/api/wholesalers';
+  async getWholesalers(q = '', type = '') {
+    const params = new URLSearchParams();
+    if (q) params.append('q', q);
+    if (type && type !== 'all') params.append('type', type);
+    const qs = params.toString();
+    const url = qs ? `/api/wholesalers?${qs}` : '/api/wholesalers';
     const res = await fetch(url);
     return res.json();
   },

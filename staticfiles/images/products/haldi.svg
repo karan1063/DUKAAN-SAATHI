@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="haldiPack" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD000"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="powderGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Packet outline -->
+  <rect x="22" y="20" width="56" height="66" rx="6" fill="url(#haldiPack)" stroke="#B45309" stroke-width="2"/>
+  <rect x="26" y="24" width="48" height="14" rx="3" fill="#B45309"/>
+  <text x="50" y="34" font-family="sans-serif" font-size="7" font-weight="900" fill="#FEFAE0" text-anchor="middle">MDH HALDI</text>
+  <!-- Turmeric bowl -->
+  <path d="M 30 56 Q 50 48 70 56 Q 74 74 50 76 Q 26 74 30 56 Z" fill="url(#powderGrad)" stroke="#92400E" stroke-width="1.5"/>
+  <ellipse cx="50" cy="54" rx="18" ry="6" fill="#FDE047"/>
+  <!-- Root piece -->
+  <path d="M 34 68 Q 44 78 58 72" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+  <text x="50" y="82" font-family="sans-serif" font-size="6" font-weight="bold" fill="#78350F" text-anchor="middle">500g Pouch</text>
+</svg>

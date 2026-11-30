@@ -75,7 +75,7 @@
       <!-- Wholesaler Login View -->
       <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
         <div class="login-profile-card">
-          <div class="profile-avatar" style="background:#FEF3C7; color:#D97706;">🚚</div>
+          <div class="profile-avatar" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze);">🚚</div>
           <div class="profile-details">
             <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
             <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली (8 किमी दायरा)</div>
@@ -316,28 +316,28 @@
         <div class="summary-card" onclick="app.switchTab('wholesalers')" style="cursor:pointer;" title="थोक सप्लायर देखें">
           <div class="summary-icon total">🏪</div>
           <div>
-            <div id="dashWholesalerCount" class="summary-val">4</div>
-            <div class="summary-lbl">पास के थोक सप्लायर (होलसेलर)</div>
+            <div id="dashWholesalerCount" class="summary-val">12</div>
+            <div class="summary-lbl">पास के थोक सप्लायर व ऑनलाइन हब</div>
           </div>
         </div>
         <div class="summary-card" onclick="app.switchTab('passbook')" style="cursor:pointer;" title="खाता बुक देखें">
-          <div class="summary-icon alert" style="background:#FFFBEB; color:var(--warm-orange)">📖</div>
+          <div class="summary-icon alert" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze)">📖</div>
           <div>
-            <div id="dashUdhaarBalance" class="summary-val" style="color:var(--orange-accent)">₹3,050</div>
+            <div id="dashUdhaarBalance" class="summary-val" style="color:var(--light-bronze)">₹3,050</div>
             <div class="summary-lbl">कुल ग्राहकों का बकाया उधार</div>
           </div>
         </div>
         <div class="summary-card" onclick="app.switchTab('inventory')" style="cursor:pointer;" title="कम स्टॉक देखें">
           <div class="summary-icon alert">⚠️</div>
           <div>
-            <div id="dashLowStockCount" class="summary-val" style="color:var(--danger-red)">3</div>
+            <div id="dashLowStockCount" class="summary-val" style="color:var(--danger)">3</div>
             <div class="summary-lbl">कम स्टॉक अलर्ट (खत्म होने वाले)</div>
           </div>
         </div>
         <div class="summary-card" onclick="app.switchTab('orders')" style="cursor:pointer;" title="ऑर्डर स्थिति देखें">
-          <div class="summary-icon" style="background:#ECFDF5; color:var(--forest-green)">📦</div>
+          <div class="summary-icon" style="background:rgba(56, 189, 248, 0.15); color:#38BDF8">📦</div>
           <div>
-            <div id="dashActiveOrdersCount" class="summary-val" style="color:var(--forest-green)">2</div>
+            <div id="dashActiveOrdersCount" class="summary-val" style="color:#38BDF8">2</div>
             <div class="summary-lbl">सक्रिय थोक ऑर्डर (ट्रैकिंग)</div>
           </div>
         </div>
@@ -352,7 +352,7 @@
           <!-- Card 1: Khata Book -->
           <div class="feature-card">
             <div class="feature-card-header">
-              <span class="feature-card-icon" style="background:#FEF3C7; color:#D97706;">📖</span>
+              <span class="feature-card-icon" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze);">📖</span>
               <div>
                 <h4 class="feature-card-title">खाता बुक (उधार-जमा हिसाब)</h4>
                 <div class="feature-card-sub">ग्राहकों का उधार, खाली क्रेट/बोतलें व व्हाट्सएप तकादा</div>
@@ -369,14 +369,14 @@
           <!-- Card 2: Wholesaler Booking -->
           <div class="feature-card">
             <div class="feature-card-header">
-              <span class="feature-card-icon" style="background:#DCFCE7; color:var(--forest-green);">🏪</span>
+              <span class="feature-card-icon" style="background:rgba(56, 189, 248, 0.15); color:#38BDF8;">🏪</span>
               <div>
-                <h4 class="feature-card-title">थोक सप्लायर से नया सामान (बुकिंग)</h4>
-                <div class="feature-card-sub">शर्मा ट्रेडर्स, गुप्ता होलसेल से आटा, चीनी थोक रेट पर मंगाएं</div>
+                <h4 class="feature-card-title">थोक सप्लायर व ऑनलाइन हब (12 स्टोर्स)</h4>
+                <div class="feature-card-sub">हल्दीराम, बीकानेरवाला, शर्मा ट्रेडर्स, किसान मंडी से 40+ सामान थोक रेट व 40 मिनट एक्सप्रेस डिलीवरी</div>
               </div>
             </div>
             <div class="feature-card-voice-tip">
-              💡 <strong>बोलने का तरीका:</strong> "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"
+              💡 <strong>बोलने का तरीका:</strong> "हल्दीराम से रसगुल्ला बुक करो" या "शर्मा ट्रेडर्स से आटा मंगाओ"
             </div>
             <button class="btn btn-primary btn-block" onclick="app.switchTab('wholesalers')">
               सप्लायर देखें व सामान मंगाएं ➔
@@ -425,7 +425,7 @@
       <!-- Wholesaler Welcome Header -->
       <div class="dashboard-store-header">
         <div class="store-info-left">
-          <div class="store-badge-icon" style="background:#FEF3C7; color:#D97706;">🚚</div>
+          <div class="store-badge-icon" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze);">🚚</div>
           <div>
             <h2 class="store-title">शर्मा ट्रेडर्स (Sharma Traders) <span class="badge-open">थोक विक्रेता</span></h2>
             <p class="store-meta">मालिक: मोहन शर्मा • चावड़ी बाजार, पुरानी दिल्ली • 8 किमी डिलीवरी दायरा • 4.8★</p>
@@ -491,16 +491,16 @@
           </div>
         </div>
         <div class="summary-card" onclick="app.switchTab('catalogue')" style="cursor:pointer;">
-          <div class="summary-icon alert" style="background:#DCFCE7; color:var(--forest-green)">📋</div>
+          <div class="summary-icon alert" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze)">📋</div>
           <div>
-            <div id="dashWholesaleCatalogCount" class="summary-val" style="color:var(--forest-green)">4</div>
+            <div id="dashWholesaleCatalogCount" class="summary-val" style="color:var(--cornsilk)">4</div>
             <div class="summary-lbl">सक्रिय कैटलॉग उत्पाद (थोक भाव)</div>
           </div>
         </div>
         <div class="summary-card" onclick="app.switchTab('sales')" style="cursor:pointer;">
-          <div class="summary-icon" style="background:#FFFBEB; color:var(--warm-orange)">💰</div>
+          <div class="summary-icon" style="background:rgba(56, 189, 248, 0.15); color:#38BDF8">💰</div>
           <div>
-            <div id="dashWholesaleRevenue" class="summary-val" style="color:var(--orange-accent)">₹5,400</div>
+            <div id="dashWholesaleRevenue" class="summary-val" style="color:#38BDF8">₹5,400</div>
             <div class="summary-lbl">कुल थोक बिक्री राशि</div>
           </div>
         </div>
@@ -514,7 +514,7 @@
         <div class="feature-launchpad-grid">
           <div class="feature-card">
             <div class="feature-card-header">
-              <span class="feature-card-icon" style="background:#DCFCE7; color:var(--forest-green);">📥</span>
+              <span class="feature-card-icon" style="background:rgba(56, 189, 248, 0.15); color:#38BDF8;">📥</span>
               <div>
                 <h4 class="feature-card-title">नए ऑर्डर (किराना दुकानों से)</h4>
                 <div class="feature-card-sub">ऑर्डर स्वीकारें, पैक करें, व डिलीवरी के लिए भेजें</div>
@@ -530,7 +530,7 @@
 
           <div class="feature-card">
             <div class="feature-card-header">
-              <span class="feature-card-icon" style="background:#FEF3C7; color:#D97706;">📋</span>
+              <span class="feature-card-icon" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze);">📋</span>
               <div>
                 <h4 class="feature-card-title">सामान का रेट व स्टॉक (कैटलॉग)</h4>
                 <div class="feature-card-sub">चक्की आटा, मैदा, सूजी के थोक रेट व न्यूनतम ऑर्डर मात्रा बदलें</div>
@@ -567,14 +567,44 @@
     <div id="tab_wholesalers" class="tab-panel active-panel">
       <div class="section-header">
         <h2 class="section-title">
-          <span>🏪</span> पास के थोक सप्लायर (Wholesale Suppliers)
+          <span>🏪</span> पास के 12 सप्लायर व ऑनलाइन डिलीवरी हब
         </h2>
         <div class="section-actions">
           <div class="search-box">
             <span class="search-icon">🔍</span>
-            <input type="text" id="wholesalerSearchInput" class="search-input" placeholder="सामान का नाम लिखें (जैसे आटा, चीनी, तेल)...">
+            <input type="text" id="wholesalerSearchInput" class="search-input" placeholder="सामान (रसगुल्ला, सेव, आटा, हल्दी, घी)...">
           </div>
         </div>
+      </div>
+
+      <!-- Supplier Type Tabs (Wholesale Mandis vs Online Express Hubs) -->
+      <div class="supplier-type-filter-bar">
+        <button class="filter-type-btn active" data-type="all">
+          <span>⭐</span> सभी सप्लायर (All 12 Stores)
+        </button>
+        <button class="filter-type-btn" data-type="wholesale_mandi">
+          <span>🚚</span> थोक मंडी व मिल सप्लायर (Wholesale Mandis)
+        </button>
+        <button class="filter-type-btn" data-type="express_delivery">
+          <span>⚡</span> ऑनलाइन एक्सप्रेस डिलीवरी हब (30-45 मिनट इंस्टेंट)
+        </button>
+      </div>
+
+      <!-- Product Category Filter Bar -->
+      <div class="category-filter-chips">
+        <button class="category-chip active" data-category="all">⚡ सभी सामान (All Items)</button>
+        <button class="category-chip" data-category="flour">🌾 आटा, मैदा व सूजी</button>
+        <button class="category-chip" data-category="rice">🍚 बासमती चावल</button>
+        <button class="category-chip" data-category="pulses">🥣 दालें (अरहर, चना, मूंग)</button>
+        <button class="category-chip" data-category="oil">🛢️ तेल व देसी घी</button>
+        <button class="category-chip" data-category="spices">🌶️ मसाले (हल्दी, मिर्च, धनिया)</button>
+        <button class="category-chip" data-category="namkeen">🥨 नमकीन, भुजिया व सेव</button>
+        <button class="category-chip" data-category="sweets">🍬 रसगुल्ला व गुलाब जामुन</button>
+        <button class="category-chip" data-category="biscuits">🍪 बिस्कुट व मैगी नूडल्स</button>
+        <button class="category-chip" data-category="dairy">🥛 दूध, पनीर व मक्खन</button>
+        <button class="category-chip" data-category="vegetables">🥔 ताज़ा मंडी आलू-प्याज</button>
+        <button class="category-chip" data-category="beverages">🥤 कोल्ड ड्रिंक्स व चाय</button>
+        <button class="category-chip" data-category="hygiene">🧼 साबुन व डिटर्जेंट</button>
       </div>
 
       <div id="wholesalersGrid" class="cards-grid">
@@ -853,7 +883,7 @@
     <div class="generic-modal-box" style="max-width: 600px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 id="catalogModalTitle" style="font-size:1.2rem; font-weight:700;">थोक सामान की लिस्ट (Catalogue)</h3>
-        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+        <button class="generic-modal-close modal-close-btn" style="color:var(--text-muted);">&times;</button>
       </div>
       <div id="catalogModalBody" style="max-height: 420px; overflow-y: auto;">
         <!-- Injected via JavaScript -->
@@ -866,7 +896,7 @@
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="font-size:1.2rem; font-weight:700;">नया सामान लिस्ट में जोड़ें</h3>
-        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+        <button class="generic-modal-close modal-close-btn" style="color:var(--text-muted);">&times;</button>
       </div>
       <form id="formAddProduct">
         <div class="form-group">
@@ -927,7 +957,7 @@
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="font-size:1.2rem; font-weight:700;">उधार पैसे जमा करें (खाता एंट्री)</h3>
-        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+        <button class="generic-modal-close modal-close-btn" style="color:var(--text-muted);">&times;</button>
       </div>
       <form id="formRecordPayment">
         <input type="hidden" id="payCustomerId">
@@ -958,18 +988,18 @@
   <div id="whatsappModal" class="generic-modal">
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="font-size:1.2rem; font-weight:700; color:#15803D;">💬 व्हाट्सएप तकादा संदेश (Reminder)</h3>
-        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+        <h3 style="font-size:1.2rem; font-weight:700; color:var(--light-bronze);">💬 व्हाट्सएप तकादा संदेश (Reminder)</h3>
+        <button class="generic-modal-close modal-close-btn" style="color:var(--text-muted);">&times;</button>
       </div>
-      <div style="font-size:0.85rem; color:#4B5563; margin-bottom:12px;">
-        ग्राहक: <strong id="waCustomerName">...</strong> (<span id="waCustomerPhone">...</span>)
+      <div style="font-size:0.85rem; color:var(--papaya-whip); margin-bottom:12px;">
+        ग्राहक: <strong id="waCustomerName" style="color:var(--cornsilk);">...</strong> (<span id="waCustomerPhone">...</span>)
       </div>
 
-      <div id="waMessagePreview" style="background:#DCFCE7; border:1px solid #86EFAC; border-radius:8px; padding:12px; font-size:0.92rem; color:#14532D; margin-bottom:16px; white-space:pre-wrap;">
+      <div id="waMessagePreview" style="background:#0F172A; border:1px solid #1E293B; border-radius:8px; padding:12px; font-size:0.92rem; color:var(--cornsilk); margin-bottom:16px; white-space:pre-wrap;">
         ...
       </div>
 
-      <div style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:6px; padding:8px 10px; font-size:0.75rem; color:#92400E; margin-bottom:16px;">
+      <div style="background:rgba(212, 163, 115, 0.12); border:1px solid var(--bronze-border); border-radius:6px; padding:8px 10px; font-size:0.75rem; color:var(--papaya-whip); margin-bottom:16px;">
         ℹ️ <strong>डेमो सूचना:</strong> भेजने से पहले संदेश जांच लें। "व्हाट्सएप भेजें" दबाने पर यह तकादा दर्ज हो जाएगा और व्हाट्सएप वेब खुल जाएगा।
       </div>
 
@@ -987,7 +1017,7 @@
     <div class="generic-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="font-size:1.2rem; font-weight:700;">डेटाबेस की स्थिति (Database Status)</h3>
-        <button class="generic-modal-close modal-close-btn" style="color:#081849;">&times;</button>
+        <button class="generic-modal-close modal-close-btn" style="color:var(--text-muted);">&times;</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem; margin-bottom:16px;">
         <div><strong>Status:</strong> <span id="dbInfoConnected">...</span></div>

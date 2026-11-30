@@ -15,6 +15,9 @@ class DukaanSaathiApp {
     this.voiceEngine = null;
     this.activeVoicePayload = null;
     this.dbStatus = null;
+    this.selectedSupplierType = 'all';
+    this.selectedCategory = 'all';
+    this.wholesalersSearchQuery = '';
     
     this.init();
   }
@@ -217,6 +220,35 @@ class DukaanSaathiApp {
         this.switchTab(tab);
       });
     });
+
+    // Supplier Type Filter Buttons
+    document.querySelectorAll('.filter-type-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-type-btn').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        this.selectedSupplierType = e.currentTarget.getAttribute('data-type') || 'all';
+        this.loadWholesalers();
+      });
+    });
+
+    // Category Filter Chips
+    document.querySelectorAll('.category-chip').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        this.selectedCategory = e.currentTarget.getAttribute('data-category') || 'all';
+        this.loadWholesalers();
+      });
+    });
+
+    // Wholesaler Search Input
+    const searchInput = document.getElementById('wholesalerSearchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        this.wholesalersSearchQuery = e.target.value.trim();
+        this.loadWholesalers();
+      });
+    }
 
     // Voice Mic Trigger Buttons
     document.getElementById('heroMicBtn')?.addEventListener('click', () => this.openVoiceModal(true));
@@ -715,14 +747,24 @@ class DukaanSaathiApp {
 
     const chips = [
       {
-        text: isHi ? "खाता बुक" : "Khata book",
-        icon: "📖",
-        badge: "Voice Navigation"
+        text: isHi ? "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" : "Haldiram se 2 dibbe rasgulla book karo",
+        icon: "🍬",
+        badge: "Express Hub"
       },
       {
-        text: isHi ? "सामान बुकिंग" : "Booking",
-        icon: "🏪",
-        badge: "Voice Navigation"
+        text: isHi ? "बीकानेरवाला से 5 पैकेट रतलामी सेव मंगाओ" : "Bikanervala se 5 packet ratlami sev mangao",
+        icon: "🥨",
+        badge: "Express Hub"
+      },
+      {
+        text: isHi ? "एवरेस्ट मसाला से 10 पैकेट हल्दी बुक करो" : "Everest Masale se 10 packet haldi book karo",
+        icon: "🌶️",
+        badge: "Spices"
+      },
+      {
+        text: isHi ? "डेयरीफ्रेश से 3 टिन देसी घी मंगाओ" : "DairyFresh se 3 tin desi ghee mangao",
+        icon: "🛢️",
+        badge: "Dairy Express"
       },
       {
         text: isHi ? "मेरे पास के आटा थोक विक्रेता दिखाओ" : "Mere paas ke atta wholesalers dikhao",
@@ -767,13 +809,13 @@ class DukaanSaathiApp {
     ];
 
     container.innerHTML = chips.map(c => `
-      <button class="cmd-chip" data-cmd="${c.text}" title="${c.badge}">
+      <button class="sample-chip" data-cmd="${c.text}" title="${c.badge}">
         <span>${c.icon}</span>
         <strong>"${c.text}"</strong>
       </button>
     `).join('');
 
-    container.querySelectorAll('.cmd-chip').forEach(btn => {
+    container.querySelectorAll('.sample-chip').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const cmd = e.currentTarget.getAttribute('data-cmd');
         this.openVoiceModal(false);
@@ -787,31 +829,65 @@ class DukaanSaathiApp {
     const listContainer = document.getElementById('wholesalersGrid');
     if (!listContainer) return;
 
-    listContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 30px;">Loading nearby wholesalers...</div>`;
+    listContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 30px; color:var(--papaya-whip);">लोड हो रहा है...</div>`;
     
     try {
-      const data = await API.getWholesalers();
-      const wholesalers = data.wholesalers || [];
+      const data = await API.getWholesalers(this.wholesalersSearchQuery, this.selectedSupplierType);
+      let wholesalers = data.wholesalers || [];
+
+      // Category filter (if selected)
+      if (this.selectedCategory && this.selectedCategory !== 'all') {
+        const cat = this.selectedCategory.toLowerCase();
+        wholesalers = wholesalers.filter(w => {
+          const cats = (w.categories || []).map(c => c.toLowerCase());
+          const name = (w.name + ' ' + (w.name_hindi || '') + ' ' + (w.name_hinglish || '')).toLowerCase();
+          return cats.some(c => c.includes(cat)) || name.includes(cat);
+        });
+      }
 
       if (!wholesalers.length) {
-        listContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center;">No wholesalers found.</div>`;
+        listContainer.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color:var(--text-muted); padding:30px;">कोई सप्लायर नहीं मिला। अन्य श्रेणी चुनें।</div>`;
         return;
       }
 
+      const isHi = this.currentLang === 'hindi';
+
       listContainer.innerHTML = wholesalers.map(w => {
-        const name = this.currentLang === 'hindi' ? w.name_hindi : w.name_hinglish;
-        const loc = this.currentLang === 'hindi' ? w.location_hindi : w.location_hinglish;
-        const delivery = this.currentLang === 'hindi' ? w.delivery_estimate_hindi : w.delivery_estimate_hinglish;
-        const desc = this.currentLang === 'hindi' ? w.description_hindi : w.description_hinglish;
+        const name = isHi ? w.name_hindi : w.name_hinglish;
+        const loc = isHi ? w.location_hindi : w.location_hinglish;
+        const delivery = isHi ? w.delivery_estimate_hindi : w.delivery_estimate_hinglish;
+        const desc = isHi ? w.description_hindi : w.description_hinglish;
+        const isExpress = w.supplier_type === 'express_delivery';
+        const badgeText = isExpress ? (w.delivery_type_badge || '⚡ एक्सप्रेस (40 मिनट)') : `★ ${w.rating} (${w.badge || 'Verified Mandi'})`;
+        const categories = (isHi ? w.categories_hindi : w.categories_hinglish) || w.categories || [];
+        const catPills = categories.map(c => `<span class="cat-pill-tiny">${c}</span>`).join(' ');
+
+        // Contextual quick sample command
+        let sampleCmd = '';
+        if (w.id === 'supplier_haldiram') {
+          sampleCmd = isHi ? "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" : "Haldiram se 2 dibbe rasgulla book karo";
+        } else if (w.id === 'supplier_bikanervala') {
+          sampleCmd = isHi ? "बीकानेरवाला से 5 पैकेट रतलामी सेव मंगाओ" : "Bikanervala se 5 packet ratlami sev mangao";
+        } else if (w.id === 'supplier_everest') {
+          sampleCmd = isHi ? "एवरेस्ट मसाला से 10 पैकेट हल्दी बुक करो" : "Everest Masale se 10 packet haldi book karo";
+        } else if (w.id === 'supplier_dairyfresh') {
+          sampleCmd = isHi ? "डेयरीफ्रेश से 3 टिन देसी घी मंगाओ" : "DairyFresh se 3 tin desi ghee mangao";
+        } else if (w.id === 'supplier_kisan_mandi') {
+          sampleCmd = isHi ? "किसान मंडी से 2 बोरी आलू मंगाओ" : "Kisan Mandi se 2 bori aloo mangao";
+        } else if (w.id === 'supplier_royal_rice') {
+          sampleCmd = isHi ? "रॉयल राइस मिल से 4 बोरी बासमती चावल बुक करो" : "Royal Rice se 4 bori basmati chawal book karo";
+        } else {
+          sampleCmd = isHi ? `${w.name} से 5 बोरी आटा बुक करो` : `${w.name} se 5 bag atta book karo`;
+        }
 
         return `
-          <div class="card wholesaler-card" data-id="${w.id}">
+          <div class="card wholesaler-card ${isExpress ? 'express-hub' : ''}" data-id="${w.id}">
             <div class="wholesaler-card-header">
               <div>
                 <h3 class="wholesaler-name">${name}</h3>
                 <div class="wholesaler-location">📍 ${loc} (${w.distance_km} km)</div>
               </div>
-              <span class="badge-tag">★ ${w.rating} (${w.badge || 'Verified'})</span>
+              <span class="badge-tag ${isExpress ? 'express' : ''}">${badgeText}</span>
             </div>
 
             <div class="wholesaler-metrics">
@@ -821,7 +897,7 @@ class DukaanSaathiApp {
               </div>
               <div class="metric-item">
                 <div class="metric-val">₹${w.min_order_value}</div>
-                <div class="metric-lbl">${this.t('Min Order', 'न्यूनतम ऑर्डर')}</div>
+                <div class="metric-lbl">${this.t('Min Order', 'न्यूनतम')}</div>
               </div>
               <div class="metric-item">
                 <div class="metric-val" style="font-size:0.8rem">${delivery}</div>
@@ -829,14 +905,18 @@ class DukaanSaathiApp {
               </div>
             </div>
 
-            <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px;">${desc}</p>
+            <div class="wholesaler-categories-pills">
+              ${catPills}
+            </div>
+
+            <p style="font-size: 0.85rem; color: #CBD5E1; margin-bottom: 14px;">${desc}</p>
 
             <div style="margin-top: auto; display: flex; gap: 8px;">
-              <button class="btn btn-action-orange btn-sm btn-quick-order" style="flex:1" data-id="${w.id}" data-name="${w.name}">
+              <button class="btn btn-action-orange btn-sm btn-quick-order" style="flex:1" data-id="${w.id}" data-name="${w.name}" data-cmd="${sampleCmd}">
                 🎤 ${this.t('Voice Book Order', 'बोलकर ऑर्डर बुक करें')}
               </button>
               <button class="btn btn-secondary btn-sm btn-view-catalog" data-id="${w.id}">
-                ${this.t('View Catalog', 'कैटलॉग देखें')}
+                ${this.t('View Catalog', 'कैटलॉग देखें (40+ सामान)')}
               </button>
             </div>
           </div>
@@ -846,10 +926,7 @@ class DukaanSaathiApp {
       // Attach button clicks
       listContainer.querySelectorAll('.btn-quick-order').forEach(btn => {
         btn.addEventListener('click', (e) => {
-          const wName = e.currentTarget.getAttribute('data-name');
-          const sampleCmd = this.currentLang === 'hindi'
-            ? `${wName} से 5 बोरी आटा बुक करो`
-            : `${wName} se 5 bag atta book karo`;
+          const sampleCmd = e.currentTarget.getAttribute('data-cmd');
           this.openVoiceModal(false);
           this.voiceEngine.simulateCommand(sampleCmd);
         });
@@ -863,7 +940,7 @@ class DukaanSaathiApp {
       });
 
     } catch (e) {
-      listContainer.innerHTML = `<div style="grid-column: 1/-1; color: red;">Failed to load wholesalers: ${e.message}</div>`;
+      listContainer.innerHTML = `<div style="grid-column: 1/-1; color: var(--danger);">Failed to load wholesalers: ${e.message}</div>`;
     }
   }
 
@@ -876,7 +953,7 @@ class DukaanSaathiApp {
       const modalTitle = document.getElementById('catalogModalTitle');
       const modalBody = document.getElementById('catalogModalBody');
 
-      if (modalTitle) modalTitle.textContent = `${this.currentLang === 'hindi' ? w.name_hindi : w.name} - ${this.t('Catalogue', 'कैटलॉग')}`;
+      if (modalTitle) modalTitle.textContent = `${this.currentLang === 'hindi' ? w.name_hindi : w.name} - ${this.t('Catalogue', 'कैटलॉग (40+ सामान)')}`;
 
       if (modalBody) {
         modalBody.innerHTML = products.map(p => {
@@ -891,7 +968,7 @@ class DukaanSaathiApp {
                 <div class="prod-stock-badge">${this.t('Min Order', 'न्यूनतम')}: ${p.min_order_qty} ${pUnit} | ${this.t('Stock', 'स्टॉक')}: ${p.stock_available}</div>
               </div>
               <button class="btn btn-action-orange btn-sm btn-order-single-prod" 
-                data-wid="${w.id}" data-wname="${w.name}" data-pid="${p.id}" data-pname="${p.name_hinglish}" data-moq="${p.min_order_qty}">
+                data-wid="${w.id}" data-wname="${w.name}" data-pid="${p.id}" data-pname="${p.name_hinglish}" data-pname-hi="${p.name_hindi}" data-moq="${p.min_order_qty}">
                 ${this.t('Order', 'ऑर्डर')}
               </button>
             </div>
@@ -902,9 +979,11 @@ class DukaanSaathiApp {
           b.addEventListener('click', (e) => {
             const wName = e.currentTarget.getAttribute('data-wname');
             const moq = e.currentTarget.getAttribute('data-moq');
+            const pNameHi = e.currentTarget.getAttribute('data-pname-hi') || e.currentTarget.getAttribute('data-pname');
+            const pNameEn = e.currentTarget.getAttribute('data-pname');
             const sampleCmd = this.currentLang === 'hindi'
-              ? `${wName} से ${moq} आटा बुक करो`
-              : `${wName} se ${moq} bag atta book karo`;
+              ? `${wName} से ${moq} ${pNameHi} बुक करो`
+              : `${wName} se ${moq} ${pNameEn} book karo`;
             document.getElementById('catalogModal')?.classList.remove('active');
             this.openVoiceModal(false);
             this.voiceEngine.simulateCommand(sampleCmd);

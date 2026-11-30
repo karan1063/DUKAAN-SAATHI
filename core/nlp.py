@@ -37,14 +37,21 @@ NUMERAL_WORDS = {
 }
 
 PRODUCT_SYNONYMS = {
-    "atta": ["atta", "aata", "gehu", "wheat", "flour", "chakki", "आटा", "गेहूं"],
-    "sugar": ["cheeni", "chini", "sugar", "shakkar", "चीनी", "शक्कर"],
-    "oil": ["oil", "tel", "sarson", "mustard", "refined", "तेल", "सरसों"],
-    "rice": ["rice", "chawal", "basmati", "चावल"],
-    "dal": ["dal", "daal", "toor", "arhar", "pulses", "दाल", "अरहर"],
-    "milk": ["milk", "dudh", "doodh", "amul", "दूध"],
-    "bread": ["bread", "loaf", "ब्रेड"],
-    "soap": ["soap", "sabun", "dettol", "lifebuoy", "साबुन"]
+    "atta": ["atta", "aata", "gehu", "wheat", "flour", "chakki", "आटा", "गेहूं", "maida", "मैदा", "besan", "बेसन", "sooji", "सूजी"],
+    "sugar": ["cheeni", "chini", "sugar", "shakkar", "चीनी", "शक्कर", "gud", "jaggery", "गुड़", "salt", "namak", "नमक"],
+    "oil": ["oil", "tel", "sarson", "mustard", "refined", "तेल", "सरसों", "ghee", "घी", "vanaspati"],
+    "rice": ["rice", "chawal", "basmati", "चावल", "poha", "पोहा"],
+    "dal": ["dal", "daal", "toor", "arhar", "pulses", "दाल", "अरहर", "moong", "मूंग", "chana", "चना"],
+    "milk": ["milk", "dudh", "doodh", "amul", "दूध", "dairy", "paneer", "पनीर", "butter", "मक्खन"],
+    "bread": ["bread", "loaf", "ब्रेड", "rusk", "रस्क", "toast", "टोस्ट"],
+    "soap": ["soap", "sabun", "dettol", "lifebuoy", "साबुन", "surf", "detergent", "सर्फ़", "सर्फ", "vim"],
+    "spices": ["haldi", "mirchi", "masala", "dhaniya", "jeera", "हल्दी", "मिर्ची", "मसाले", "धनिया", "जीरा", "मिर्च"],
+    "namkeen": ["namkeen", "sev", "bhujia", "bhujiya", "ratlami", "नमकीन", "सेव", "भुजिया", "मिक्सचर", "mixture", "snack"],
+    "sweets": ["rasgulla", "gulab jamun", "kaju katli", "mithai", "रसगुल्ला", "गुलाब जामुन", "काजू कतली", "मिठाई", "sweet"],
+    "biscuits": ["biscuit", "parle", "parle-g", "good day", "cookies", "बिस्कुट", "बिस्किट"],
+    "packaged": ["maggi", "noodles", "मैगी", "नूडल्स", "tea", "chai", "चाय", "tata tea"],
+    "vegetables": ["aloo", "pyaaz", "tamatar", "potato", "onion", "tomato", "आलू", "प्याज", "टमाटर", "sabzi", "सब्जी"],
+    "beverages": ["cold drink", "coca cola", "coke", "frooti", "juice", "कोल्ड ड्रिंक", "पेप्सी"]
 }
 
 def extract_number(text):
@@ -70,9 +77,11 @@ def extract_number(text):
 
 def detect_product_category(text):
     text_lower = text.lower()
+    # Strip supplier names so 'Haldiram' or 'हल्दीराम' doesn't falsely trigger 'haldi' (spices)
+    cleaned = re.sub(r'haldiram\'?s?|हल्दीराम|bikanervala|बीकानेरवाला|everest|एवरेस्ट|sharma|शर्मा|gupta|गुप्ता', ' ', text_lower)
     for cat, synonyms in PRODUCT_SYNONYMS.items():
         for syn in synonyms:
-            if syn in text_lower:
+            if syn in cleaned:
                 return cat
     return None
 
@@ -86,6 +95,22 @@ def detect_wholesaler_name(text):
         return "wholesaler_bharat", "Bharat Provisions & Oils", "भारत प्रोविजन्स एंड ऑयल्स"
     if "laxmi" in text_lower or "लक्ष्मी" in text or "lakshmi" in text_lower or "fmcg" in text_lower:
         return "wholesaler_laxmi", "Laxmi FMCG Distributors", "लक्ष्मी एफएमसीजी डिस्ट्रीब्यूटर्स"
+    if "haldiram" in text_lower or "हल्दीराम" in text or "diram" in text_lower:
+        return "supplier_haldiram", "Haldiram's Direct Express", "हल्दीराम डायरेक्ट एक्सप्रेस"
+    if "bikaner" in text_lower or "बीकानेर" in text:
+        return "supplier_bikaner", "Bikanervala Sweets & Namkeen Hub", "बीकानेरवाला स्वीट्स एंड नमकीन हब"
+    if "everest" in text_lower or "एवरेस्ट" in text or "mdh" in text_lower:
+        return "wholesaler_everest", "Everest & MDH Spices Mandi", "एवरेस्ट व एमडीएच मसाला मंडी"
+    if "royal" in text_lower or "रॉयल" in text or "rice mandi" in text_lower or "चावल मंडी" in text:
+        return "wholesaler_royal_rice", "Royal Basmati Rice & Grain Depot", "रॉयल बासमती राइस डिपो"
+    if "dairy" in text_lower or "डेयरी" in text or "amul" in text_lower:
+        return "supplier_dairyfresh", "DairyFresh & Amul Milk Express", "डेयरीफ्रेश व अमूल मिल्क एक्सप्रेस"
+    if "parle" in text_lower or "पारले" in text or "britannia" in text_lower or "ब्रिटानिया" in text:
+        return "wholesaler_biscuit", "Parle & Britannia Biscuits Agency", "पारले व ब्रिटानिया बिस्कुट एजेंसी"
+    if "kisan" in text_lower or "किसान" in text or "sabzi" in text_lower or "सब्जी मंडी" in text:
+        return "supplier_kisan_mandi", "Kisan Fresh Mandi Direct", "किसान फ्रेश मंडी डायरेक्ट"
+    if "quick" in text_lower or "क्विक" in text or "cold drink" in text_lower:
+        return "supplier_quickbite", "QuickBite Snacks & Cold Drink Hub", "क्विकबाइट स्नैक्स व कोल्ड ड्रिंक्स हब"
     return None, None, None
 
 def detect_customer_name(text):
@@ -292,19 +317,42 @@ def parse_voice_command(transcript, db, current_language="auto"):
                     w_id, w_name, w_name_hi = "wholesaler_gupta", "Gupta Kirana Wholesale", "गुप्ता किराना होलसेल"
                 else:
                     w_id, w_name, w_name_hi = "wholesaler_sharma", "Sharma Traders", "शर्मा ट्रेडर्स"
-            elif cat in ["oil", "tel", "sarson"]:
+            elif cat in ["oil", "tel", "sarson", "ghee"]:
                 w_id, w_name, w_name_hi = "wholesaler_bharat", "Bharat Provisions & Oils", "भारत प्रोविजन्स एंड ऑयल्स"
             elif cat in ["soap", "personal_care"]:
                 w_id, w_name, w_name_hi = "wholesaler_laxmi", "Laxmi FMCG Distributors", "लक्ष्मी एफएमसीजी डिस्ट्रीब्यूटर्स"
             elif cat == "pulses":
                 w_id, w_name, w_name_hi = "wholesaler_gupta", "Gupta Kirana Wholesale", "गुप्ता किराना होलसेल"
             elif cat == "rice":
-                w_id, w_name, w_name_hi = "wholesaler_bharat", "Bharat Provisions & Oils", "भारत प्रोविजन्स एंड ऑयल्स"
+                w_id, w_name, w_name_hi = "wholesaler_royal_rice", "Royal Basmati Rice & Grain Depot", "रॉयल बासमती राइस व अनाज डिपो"
+            elif cat == "spices":
+                w_id, w_name, w_name_hi = "wholesaler_everest", "Everest & MDH Spices Mandi", "एवरेस्ट व एमडीएच मसाला मंडी"
+            elif cat == "namkeen":
+                w_id, w_name, w_name_hi = "supplier_haldiram", "Haldiram's Direct Express", "हल्दीराम डायरेक्ट एक्सप्रेस"
+            elif cat == "sweets":
+                w_id, w_name, w_name_hi = "supplier_haldiram", "Haldiram's Direct Express", "हल्दीराम डायरेक्ट एक्सप्रेस"
+            elif cat == "biscuits":
+                w_id, w_name, w_name_hi = "wholesaler_biscuit", "Parle & Britannia Biscuits Agency", "पारले व ब्रिटानिया बिस्कुट एजेंसी"
+            elif cat == "dairy":
+                w_id, w_name, w_name_hi = "supplier_dairyfresh", "DairyFresh & Amul Milk Express", "डेयरीफ्रेश व अमूल मिल्क एक्सप्रेस"
+            elif cat == "vegetables":
+                w_id, w_name, w_name_hi = "supplier_kisan_mandi", "Kisan Fresh Mandi Direct", "किसान फ्रेश मंडी डायरेक्ट"
+            elif cat in ["packaged", "beverages"]:
+                w_id, w_name, w_name_hi = "supplier_quickbite", "QuickBite Snacks & Cold Drink Hub", "क्विकबाइट स्नैक्स व कोल्ड ड्रिंक्स हब"
             else:
                 w_id, w_name, w_name_hi = "wholesaler_sharma", "Sharma Traders", "शर्मा ट्रेडर्स"
 
         # Find matching product from wholesaler's catalog
         products = db.get_products(wholesaler_id=w_id, query=cat)
+        if not products and cat:
+            # Try searching individual tokens from text
+            for word in text_lower.split():
+                if len(word) > 2 and word not in ["se", "ko", "book", "karo", "mangao", "hai", "ke", "ka", "ki", "packet", "dibbe"]:
+                    products = db.get_products(wholesaler_id=w_id, query=word)
+                    if products:
+                        break
+        if not products:
+            products = db.get_products(wholesaler_id=w_id)
         if not products:
             products = db.get_products(query=cat)
         
@@ -319,10 +367,8 @@ def parse_voice_command(transcript, db, current_language="auto"):
             total_est = qty * unit_price
 
             all_wholesalers = [
-                {"id": "wholesaler_sharma", "name": "Sharma Traders", "name_hindi": "शर्मा ट्रेडर्स"},
-                {"id": "wholesaler_gupta", "name": "Gupta Kirana Wholesale", "name_hindi": "गुप्ता किराना होलसेल"},
-                {"id": "wholesaler_bharat", "name": "Bharat Provisions & Oils", "name_hindi": "भारत प्रोविजन्स एंड ऑयल्स"},
-                {"id": "wholesaler_laxmi", "name": "Laxmi FMCG Distributors", "name_hindi": "लक्ष्मी एफएमसीजी डिस्ट्रीब्यूटर्स"}
+                {"id": w["id"], "name": w["name"], "name_hindi": w["name_hindi"]}
+                for w in db.get_wholesalers()
             ]
 
             result["intent"] = "draft_order"

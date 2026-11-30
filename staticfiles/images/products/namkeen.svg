@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="namkeenBag" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <!-- Pouch body -->
+  <path d="M 24 24 L 76 24 L 80 82 L 20 82 Z" fill="url(#namkeenBag)" stroke="#78350F" stroke-width="2"/>
+  <rect x="26" y="27" width="48" height="14" rx="3" fill="#DC2626"/>
+  <text x="50" y="37" font-family="sans-serif" font-size="7" font-weight="900" fill="#FFFFFF" text-anchor="middle">HALDIRAM'S</text>
+  <!-- Window showing Bhujia -->
+  <ellipse cx="50" cy="56" rx="20" ry="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <!-- Crispy noodles strands -->
+  <path d="M 36 54 Q 42 50 48 56 Q 56 62 64 54" stroke="#D97706" stroke-width="1.8" fill="none"/>
+  <path d="M 34 58 Q 44 64 52 52 Q 60 56 66 60" stroke="#B45309" stroke-width="1.8" fill="none"/>
+  <path d="M 38 50 Q 50 58 62 50" stroke="#D97706" stroke-width="1.5" fill="none"/>
+  <text x="50" y="74" font-family="sans-serif" font-size="6.5" font-weight="900" fill="#78350F" text-anchor="middle">ALOO BHUJIA</text>
+  <text x="50" y="80" font-family="sans-serif" font-size="5" fill="#451A03" text-anchor="middle">1 kg Family Pack</text>
+</svg>

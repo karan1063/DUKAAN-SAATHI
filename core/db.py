@@ -114,9 +114,11 @@ class DukaanSaathiDB:
         }
 
     # ================= WHOLESALERS =================
-    def get_wholesalers(self, query=None):
+    def get_wholesalers(self, query=None, supplier_type=None):
         if not self.is_demo_mode:
             criteria = {}
+            if supplier_type:
+                criteria["supplier_type"] = supplier_type
             if query:
                 criteria["$or"] = [
                     {"name": {"$regex": query, "$options": "i"}},
@@ -126,11 +128,14 @@ class DukaanSaathiDB:
             cursor = self.db.wholesalers.find(criteria, {"_id": 0})
             return list(cursor)
         else:
+            res = self.demo_store.wholesalers
+            if supplier_type:
+                res = [w for w in res if w.get("supplier_type") == supplier_type]
             if not query:
-                return self.demo_store.wholesalers
+                return res
             q = query.lower()
             return [
-                w for w in self.demo_store.wholesalers
+                w for w in res
                 if q in w.get("name", "").lower()
                 or q in w.get("name_hindi", "").lower()
                 or any(q in c.lower() for c in w.get("categories", []))
