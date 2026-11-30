@@ -1712,32 +1712,33 @@ input:-webkit-autofill:active {
 }
 
 /* ==========================================================================
-   WHITE, BLACK & ORANGE THEME (ACTIVATED ON LOGIN - INSIDE THE APP)
-   Keeps Login Page dark while transforming internal dashboard to clean White & Black with Orange CTAs
+   LIGHT BLUE, WHITE & ORANGE DASHBOARD THEME (ACTIVATED ON LOGIN)
+   Replaces inside dark blue areas with fresh airy Light Blue, White cards & Orange CTAs
+   Keeps Login Page dark while transforming internal dashboard
    ========================================================================== */
 
 body.logged-in {
-  background-color: #F8FAFC !important;
-  color: #1E293B !important;
+  background-color: #F0F6FA !important;
+  color: #0F2942 !important;
 }
 
 body.logged-in .app-container {
-  background-color: #F8FAFC !important;
+  background-color: #F0F6FA !important;
 }
 
-/* Header & Navigation */
+/* 1. Top Header in Fresh Light Blue */
 body.logged-in .app-header {
-  background: #0F172A !important;
-  border-bottom: 1px solid #1E293B !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
+  background: linear-gradient(135deg, #E6F3FC 0%, #D8ECF8 100%) !important;
+  border-bottom: 1px solid #BAE6FD !important;
+  box-shadow: 0 4px 18px rgba(98, 182, 203, 0.15) !important;
 }
 
 body.logged-in .brand-title {
-  color: #FFFFFF !important;
+  color: #0C2B47 !important;
 }
 
 body.logged-in .brand-subtitle {
-  color: #94A3B8 !important;
+  color: #244B73 !important;
 }
 
 body.logged-in .tag {
@@ -1747,15 +1748,17 @@ body.logged-in .tag {
 }
 
 body.logged-in .logged-in-user-badge {
-  background: #1E293B !important;
-  border: 1px solid #334155 !important;
-  color: #F8FAFC !important;
+  background: #FFFFFF !important;
+  border: 1px solid #BAE6FD !important;
+  color: #0C2B47 !important;
+  font-weight: 700 !important;
 }
 
 body.logged-in .role-switcher-btn {
-  background: #1E293B !important;
-  border: 1px solid #334155 !important;
-  color: #E2E8F0 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #BAE6FD !important;
+  color: #244B73 !important;
+  font-weight: 600 !important;
 }
 
 body.logged-in .role-switcher-btn.active {
@@ -1765,69 +1768,167 @@ body.logged-in .role-switcher-btn.active {
 }
 
 body.logged-in .lang-toggle-btn {
-  background: #1E293B !important;
-  border: 1px solid #334155 !important;
-  color: #E2E8F0 !important;
-}
-
-/* Hero Section */
-body.logged-in .hero-banner {
   background: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid #BAE6FD !important;
+  color: #0C2B47 !important;
+  font-weight: 600 !important;
 }
 
-body.logged-in .hero-title {
-  color: #0F172A !important;
+/* 2. Hero Voice Banner in Light Blue */
+body.logged-in .voice-hero-banner,
+body.logged-in #heroVoiceBanner {
+  background: linear-gradient(135deg, #E0F2FE 0%, #CAE9FF 60%, #BAE6FD 100%) !important;
+  border-bottom: 1px solid #90CDF4 !important;
+  box-shadow: 0 4px 20px rgba(186, 230, 253, 0.3) !important;
 }
 
-body.logged-in .hero-title .highlight {
-  color: #FF6B00 !important;
+body.logged-in .voice-hero-text h1,
+body.logged-in #heroTitle {
+  color: #0C2B47 !important;
+  font-weight: 800 !important;
 }
 
-body.logged-in .hero-desc {
-  color: #475569 !important;
+body.logged-in .voice-hero-text p,
+body.logged-in #heroDesc {
+  color: #1E3E62 !important;
+  font-weight: 500 !important;
+  opacity: 1 !important;
 }
 
 body.logged-in .hero-mic-btn {
   background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 6px 24px rgba(255, 107, 0, 0.4) !important;
+  box-shadow: 0 6px 24px rgba(255, 107, 0, 0.45) !important;
 }
 
 body.logged-in .hero-mic-btn:hover {
   background: linear-gradient(135deg, #EA580C 0%, #FF6B00 100%) !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(255, 107, 0, 0.55) !important;
+  box-shadow: 0 8px 30px rgba(255, 107, 0, 0.6) !important;
 }
 
-/* Tab Navigation */
+/* 3. Sample Commands Bar in Light Blue */
+body.logged-in .sample-commands-bar {
+  background: #EDF7FD !important;
+  border-bottom: 1px solid #BAE6FD !important;
+}
+
+body.logged-in .sample-bar-label {
+  color: #0C2B47 !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in .sample-chip,
+body.logged-in .cmd-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #BAE6FD !important;
+  color: #0C2B47 !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .sample-chip:hover,
+body.logged-in .cmd-chip:hover {
+  background: #FF6B00 !important;
+  color: #FFFFFF !important;
+  border-color: #FF6B00 !important;
+}
+
+/* 4. Tab Navigation */
+body.logged-in .tabs-navigation {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
 body.logged-in .tab-btn {
   background: #FFFFFF !important;
   border: 1px solid #CBD5E1 !important;
-  color: #334155 !important;
+  color: #244B73 !important;
   font-weight: 600 !important;
 }
 
 body.logged-in .tab-btn:hover {
-  background: #F1F5F9 !important;
-  color: #0F172A !important;
+  background: #E0F2FE !important;
+  color: #0C2B47 !important;
 }
 
 body.logged-in .tab-btn.active {
-  background: #0F172A !important;
+  background: #0C2B47 !important;
   color: #FFFFFF !important;
-  border-color: #0F172A !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25) !important;
+  border-color: #0C2B47 !important;
+  box-shadow: 0 4px 14px rgba(12, 43, 71, 0.25) !important;
+}
+
+/* 5. Store Header Card in Light Blue */
+body.logged-in .dashboard-store-header {
+  background: linear-gradient(135deg, #E0F2FE 0%, #CAE9FF 100%) !important;
+  border: 1px solid #90CDF4 !important;
+  box-shadow: 0 4px 16px rgba(186, 230, 253, 0.4) !important;
+}
+
+body.logged-in .store-title {
+  color: #0C2B47 !important;
+  font-weight: 800 !important;
+}
+
+body.logged-in .store-meta {
+  color: #244B73 !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .badge-open {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #065F46 !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Voice Guidance Card in Light Blue */
+body.logged-in .dashboard-voice-guide-card {
+  background: linear-gradient(135deg, #E8F4FD 0%, #DDF0FB 100%) !important;
+  border: 1px solid #90CDF4 !important;
+  box-shadow: 0 4px 18px rgba(186, 230, 253, 0.35) !important;
+}
+
+body.logged-in .voice-guide-title {
+  color: #0C2B47 !important;
+  font-weight: 800 !important;
+}
+
+body.logged-in .voice-guide-sub {
+  color: #244B73 !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .voice-guide-spoken-bubble {
+  background: #FFFFFF !important;
+  border: 1px solid #BAE6FD !important;
+  color: #0C2B47 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 
 body.logged-in .voice-nav-pill {
   background: #FFFFFF !important;
-  border: 1px solid #E2E8F0 !important;
-  color: #0F172A !important;
+  border: 1px solid #BAE6FD !important;
+  color: #0C2B47 !important;
+  font-weight: 600 !important;
 }
 
 body.logged-in .voice-nav-pill:hover {
+  border-color: #FF6B00 !important;
+  background: rgba(255, 107, 0, 0.06) !important;
+}
+
+body.logged-in .voice-nav-pill.mic-pill {
+  background: #0C2B47 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0C2B47 !important;
+}
+
+body.logged-in .voice-nav-pill.mic-pill:hover {
+  background: #FF6B00 !important;
+  border-color: #FF6B00 !important;
+}
   border-color: #FF6B00 !important;
   background: rgba(255, 107, 0, 0.05) !important;
 }
