@@ -206,86 +206,170 @@ class DukaanSaathiApp {
   }
 
   toggleLanguage() {
-    this.currentLang = this.currentLang === 'hindi' ? 'english' : 'hindi';
-    sessionStorage.setItem('dukaan_lang', this.currentLang);
-    this.updateLanguageUI();
+    const newLang = this.currentLang === 'hindi' ? 'english' : 'hindi';
+    this.applyLanguage(newLang);
     this.updateNavbarStore();
     this.loadCurrentTab();
+    this.showToast(this.t('lang_switched_toast', 'भाषा बदली गई / Language changed'));
   }
 
-  updateLanguageUI() {
+  applyLanguage(lang) {
+    if (lang) {
+      this.currentLang = (lang === 'en' || lang === 'english') ? 'english' : 'hindi';
+      localStorage.setItem('dukaan_lang', this.currentLang);
+    }
     const isHi = this.currentLang === 'hindi';
-    
+    const langKey = isHi ? 'hi' : 'en';
+    const dict = (typeof translations !== 'undefined' && translations[langKey]) ? translations[langKey] : null;
+
+    if (dict) {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) {
+          el.textContent = dict[k];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const k = el.getAttribute('data-i18n-placeholder');
+        if (dict[k]) {
+          el.placeholder = dict[k];
+        }
+      });
+    }
+
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.textContent = val;
+    };
+
     // Navbar Language Button
     const langBtn = document.getElementById('langToggleBtn');
     if (langBtn) langBtn.textContent = isHi ? 'English' : 'हिन्दी';
 
     // Navbar Links
-    document.getElementById('navLinkHome').textContent = isHi ? 'होम' : 'Home';
-    document.getElementById('navLinkKhata').textContent = isHi ? 'खाता बुक' : 'Khata Book';
-    document.getElementById('navLinkStock').textContent = isHi ? 'स्टॉक और एक्सपायरी' : 'Stock & Expiry';
-    document.getElementById('navLinkWholesale').textContent = isHi ? 'थोक विक्रेता' : 'Wholesalers';
-    document.getElementById('navLinkOrders').textContent = isHi ? 'मेरे ऑर्डर' : 'My Orders';
+    setTxt('navLinkHome', this.t('nav_home', 'होम'));
+    setTxt('navLinkKhata', this.t('nav_khata', 'खाता बुक'));
+    setTxt('navLinkStock', this.t('nav_stock', 'स्टॉक और एक्सपायरी'));
+    setTxt('navLinkWholesale', this.t('nav_wholesale', 'थोक विक्रेता'));
+    setTxt('navLinkOrders', this.t('nav_orders', 'मेरे ऑर्डर'));
 
-    // Dropdown items
-    document.getElementById('menuTextReset').textContent = isHi ? 'डेमो डेटा रीसेट करें' : 'Reset Demo Data';
-    document.getElementById('menuTextContrast').textContent = isHi ? 'हाई कंट्रास्ट मोड' : 'High Contrast Mode';
-    document.getElementById('menuTextDb').textContent = isHi ? 'डेटाबेस स्थिति' : 'Database Status';
-    document.getElementById('menuTextLogout').textContent = isHi ? 'लॉगआउट' : 'Logout';
+    // Dropdown Items
+    setTxt('navStoreName', this.t('store_profile_name', 'जय दुर्गा किराना'));
+    setTxt('dropdownStoreTitle', this.t('dropdown_store_title', 'जय दुर्गा किराना स्टोर'));
+    setTxt('dropdownStoreSub', this.t('dropdown_store_sub', 'राजेश गुप्ता • कड़कड़डूमा, दिल्ली'));
+    setTxt('menuTextReset', this.t('menu_reset_data', 'डेमो डेटा रीसेट करें'));
+    setTxt('menuTextContrast', this.t('menu_contrast', 'हाई कंट्रास्ट मोड'));
+    setTxt('menuTextDb', this.t('menu_db_status', 'डेटाबेस स्थिति'));
+    setTxt('menuTextDbStatus', this.t('menu_db_status', 'डेटाबेस स्थिति'));
+    setTxt('menuTextLogout', this.t('menu_logout', 'लॉगआउट'));
 
     // Home Section 1: Hero
-    document.getElementById('heroHeading').textContent = isHi ? 'बोलकर चलाएं अपनी दुकान' : 'Run Your Kirana Store by Voice';
-    document.getElementById('heroSubtitle').textContent = isHi 
-      ? 'थोक सामान मंगाना हो, स्टॉक जांचना हो या ग्राहकों का उधार हिसाब—बस बोलकर पूरा करें।' 
-      : 'Wholesale ordering, inventory stock tracking, and customer udhaar khata—all powered by voice.';
-    document.getElementById('heroMicCaption').textContent = isHi ? 'बोलने के लिए माइक दबाएं' : 'Click mic to speak';
-    document.getElementById('chipsPromptLabel').textContent = isHi ? 'यह बोलकर देखें:' : 'Try saying:';
+    setTxt('heroHeading', this.t('hero_heading', 'बोलकर चलाएं अपनी दुकान'));
+    setTxt('heroSubtitle', this.t('hero_subtitle', 'थोक सामान मंगाना हो, स्टॉक जांचना हो या ग्राहकों का उधार हिसाब—बस बोलकर पूरा करें।'));
+    setTxt('heroMicCaption', this.t('hero_mic_caption', 'बोलने के लिए माइक दबाएं'));
+    setTxt('chipsPromptLabel', this.t('chips_prompt', 'यह बोलकर देखें:'));
 
     // Home Section 2: Stats
-    document.getElementById('statWholesalersLabel').textContent = isHi ? 'आस-पास थोक विक्रेता' : 'Nearby Wholesalers';
-    document.getElementById('statPendingOrdersLabel').textContent = isHi ? 'सक्रिय ऑर्डर (प्रगति पर)' : 'Active Orders';
-    document.getElementById('statLowStockLabel').textContent = isHi ? 'कम स्टॉक सामान अलर्ट' : 'Low Stock Items';
-    document.getElementById('statExpiringLabel').textContent = isHi ? 'जल्द एक्सपायरी सामान' : 'Expiring Soon';
+    setTxt('statLabelWholesalers', this.t('stat_wholesalers', 'नज़दीकी थोक विक्रेता'));
+    setTxt('statWholesalersLabel', this.t('stat_wholesalers', 'नज़दीकी थोक विक्रेता'));
+    setTxt('statLabelOrders', this.t('stat_pending_orders', 'लंबित थोक ऑर्डर'));
+    setTxt('statPendingOrdersLabel', this.t('stat_pending_orders', 'लंबित थोक ऑर्डर'));
+    setTxt('statLabelLowStock', this.t('stat_low_stock', 'कम स्टॉक सामान'));
+    setTxt('statLowStockLabel', this.t('stat_low_stock', 'कम स्टॉक सामान'));
+    setTxt('statLabelExpiring', this.t('stat_expiring', 'जल्द एक्सपायर होने वाले'));
+    setTxt('statExpiringLabel', this.t('stat_expiring', 'जल्द एक्सपायर होने वाले'));
 
     // Home Section 3: Two Column
-    document.getElementById('homeKhataTitle').textContent = isHi ? 'आज का उधार व बकाया ग्राहक' : 'Customer Khata & Pending Dues';
-    document.getElementById('homeStockTitle').textContent = isHi ? 'दुकान स्टॉक व एक्सपायरी अलर्ट' : 'Shop Stock & Expiry Alerts';
-    document.getElementById('homeStockSub').textContent = isHi ? 'कम सामान और अगले महीने समाप्त होने वाली वस्तुएं' : 'Low stock and items expiring soon';
+    setTxt('homeKhataTitle', this.t('home_khata_title', 'आज का उधार / Khata Dues'));
+    setTxt('homeKhataSub', this.t('home_khata_sub', 'ग्राहकों से आज वसूलने योग्य बकाया राशि'));
+    setTxt('homeStockTitle', this.t('home_stock_title', 'स्टॉक अलर्ट'));
+    setTxt('homeStockSub', this.t('home_stock_sub', 'खत्म होने वाले और एक्सपायरी के करीब सामान'));
+    setTxt('homeKhataViewAll', this.t('view_full_khata', 'पूरा खाता खोलें ➔'));
+    setTxt('homeStockViewAll', this.t('view_full_stock', 'पूरा स्टॉक देखें ➔'));
+    setTxt('homeOrdersViewAll', this.t('view_all_orders', 'सभी ऑर्डर देखें ➔'));
 
     // Home Section 4: Recent Orders
-    document.getElementById('homeOrdersTitle').textContent = isHi ? 'हाल के थोक ऑर्डर' : 'Recent Wholesale Orders';
-    document.getElementById('homeOrdersSub').textContent = isHi ? 'सप्लायर को भेजे गए ऑर्डर्स की ताज़ा स्थिति' : 'Live status of orders placed to suppliers';
+    setTxt('homeOrdersTitle', this.t('home_orders_title', 'हालिया थोक ऑर्डर स्थिति'));
+    setTxt('homeOrdersSub', this.t('home_orders_sub', 'मंडी से आने वाली डिलीवरी का लाइव स्टेटस'));
 
-    // Footer
-    document.getElementById('footerDesc').textContent = isHi 
-      ? 'भारत के छोटे किराना दुकानदारों को आवाज़ की शक्ति देकर डिजिटल बनाने का मंच।' 
-      : 'Empowering Indian kirana shopkeepers with seamless voice-first digital commerce.';
-    document.getElementById('footerMadeFor').textContent = isHi ? 'किराना दुकानदारों के लिए समर्पित' : 'Made for kirana shopkeepers';
-    document.getElementById('footerQuickLinks').textContent = isHi ? 'त्वरित लिंक' : 'Quick Links';
-    document.getElementById('footerFeatures').textContent = isHi ? 'मुख्य सुविधाएं' : 'Key Features';
+    // Footer - Titles & Links & Features (EXPLICIT FIX FOR USER'S SCREENSHOT)
+    setTxt('footerDesc', this.t('footer_desc', 'भारत के छोटे किराना दुकानदारों के लिए बोलकर चलने वाला स्मार्ट प्लेटफॉर्म।'));
+    setTxt('footerMadeFor', this.t('footer_made_for', 'Made for kirana shopkeepers in India'));
+    setTxt('footerQuickLinks', this.t('footer_quick_links', 'Quick Links'));
+    setTxt('footerFeatures', this.t('footer_features', 'Key Features'));
+
+    setTxt('footerLinkHome', this.t('footer_link_home', 'होम डैशबोर्ड'));
+    setTxt('footerLinkKhata', this.t('footer_link_khata', 'खाता बुक'));
+    setTxt('footerLinkStock', this.t('footer_link_stock', 'दुकान का स्टॉक'));
+    setTxt('footerLinkWholesale', this.t('footer_link_wholesale', 'थोक सप्लायर'));
+    setTxt('footerLinkOrders', this.t('footer_link_orders', 'ऑर्डर ट्रैकिंग'));
+
+    setTxt('footerFeat1', this.t('footer_feat_1', '✓ आवाज़ से 1-टैप ऑर्डर बुकिंग'));
+    setTxt('footerFeat2', this.t('footer_feat_2', '✓ ग्राहक उधार व व्हाट्सएप तकादा'));
+    setTxt('footerFeat3', this.t('footer_feat_3', '✓ 7 दिन में एक्सपायरी चेतावनी'));
+    setTxt('footerFeat4', this.t('footer_feat_4', '✓ 12 थोक मंडी व ऑनलाइन फ़ूड हब'));
+
+    setTxt('footerCopyright', this.t('footer_copyright', '© 2026 DukaanSaathi • All Rights Reserved.'));
+    setTxt('footerTagline', this.t('footer_tagline', 'DukaanSaathi: Bolkar chalayein apni dukaan'));
 
     // Page Headings
-    document.getElementById('pageHeadingKhata').textContent = isHi ? 'खाता बुक (उधार-जमा हिसाब)' : 'Khata Book (Customer Balance)';
-    document.getElementById('pageSubKhata').textContent = isHi 
-      ? 'ग्राहकों का बकाया उधार देखें, भुगतान दर्ज करें और एक क्लिक में विनम्र व्हाट्सएप तकादा भेजें।' 
-      : 'Track customer credit, mark payments, and send polite WhatsApp payment reminders.';
+    setTxt('khataPageTitle', this.t('khata_page_title', 'ग्राहक खाता बुक (उधार व जमा)'));
+    setTxt('pageHeadingKhata', this.t('khata_page_title', 'ग्राहक खाता बुक (उधार व जमा)'));
+    setTxt('khataPageSub', this.t('khata_page_sub', 'ग्राहकों का बाकी उधार हिसाब, कोल्डड्रिंक क्रेट्स और तकादा भेजें'));
+    setTxt('pageSubKhata', this.t('khata_page_sub', 'ग्राहकों का बाकी उधार हिसाब, कोल्डड्रिंक क्रेट्स और तकादा भेजें'));
+    setTxt('khataTotalDueLabel', this.t('khata_stat_total', 'कुल बकाया उधार'));
+    setTxt('khataTotalAccountsLabel', this.t('khata_stat_accounts', 'सक्रिय ग्राहक खाते'));
+    setTxt('khataClearedAccountsLabel', this.t('khata_stat_cleared', 'चुकाए गए खाते'));
 
-    document.getElementById('pageHeadingStock').textContent = isHi ? 'दुकान का सामान (स्टॉक और एक्सपायरी)' : 'Shop Inventory (Stock & Expiry)';
-    document.getElementById('pageSubStock').textContent = isHi 
-      ? 'ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।' 
-      : 'Sorted by urgency: Red = expires in 7 days, Orange = low stock, Green = OK.';
+    setTxt('stockPageTitle', this.t('stock_page_title', 'दुकान स्टॉक और एक्सपायरी'));
+    setTxt('pageHeadingStock', this.t('stock_page_title', 'दुकान स्टॉक और एक्सपायरी'));
+    setTxt('stockPageSub', this.t('stock_page_sub', 'इन्वेंटरी जांचें, बैच एक्सपायरी ट्रैक करें और सीधा थोक ऑर्डर दें'));
+    setTxt('pageSubStock', this.t('stock_page_sub', 'इन्वेंटरी जांचें, बैच एक्सपायरी ट्रैक करें और सीधा थोक ऑर्डर दें'));
 
-    document.getElementById('pageHeadingWholesale').textContent = isHi ? 'थोक सप्लायर व ऑनलाइन डिलीवरी हब' : 'Wholesale Suppliers & Delivery Hubs';
-    document.getElementById('pageSubWholesale').textContent = isHi 
-      ? 'आस-पास के 12 थोक विक्रेता, मिलें और 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स से थोक भाव में सामान मंगाएं।' 
-      : 'Nearby 12 wholesale mandis, flour mills and express food delivery hubs.';
+    setTxt('wholesalersPageTitle', this.t('wholesale_page_title', 'नज़दीकी थोक विक्रेता व मंडियां'));
+    setTxt('pageHeadingWholesale', this.t('wholesale_page_title', 'नज़दीकी थोक विक्रेता व मंडियां'));
+    setTxt('wholesalersPageSub', this.t('wholesale_page_sub', 'सीधा चक्की, तेल डिपो, दाल व नमकीन सप्लायर से थोक भाव पर सामान मंगाएं'));
+    setTxt('pageSubWholesale', this.t('wholesale_page_sub', 'सीधा चक्की, तेल डिपो, दाल व नमकीन सप्लायर से थोक भाव पर सामान मंगाएं'));
 
-    document.getElementById('pageHeadingOrders').textContent = isHi ? 'मेरे थोक ऑर्डर व लाइव ट्रैकिंग' : 'My Wholesale Orders & Tracking';
-    document.getElementById('pageSubOrders').textContent = isHi 
-      ? 'थोक विक्रेताओं को दिए गए सभी ऑर्डर्स की डिलीवरी स्थिति और टाइमलाइन।' 
-      : 'Live delivery status timeline of orders placed to wholesalers.';
+    setTxt('ordersPageTitle', this.t('orders_page_title', 'मेरे थोक ऑर्डर व डिलीवरी ट्रैकिंग'));
+    setTxt('pageHeadingOrders', this.t('orders_page_title', 'मेरे थोक ऑर्डर व डिलीवरी ट्रैकिंग'));
+    setTxt('ordersPageSub', this.t('orders_page_sub', 'सप्लायर से रवाना हुए आर्डर की स्थिति और आने का अनुमानित समय'));
+    setTxt('pageSubOrders', this.t('orders_page_sub', 'सप्लायर से रवाना हुए आर्डर की स्थिति और आने का अनुमानित समय'));
+
+    // Refresh Buttons
+    setTxt('btnRefreshKhata', this.t('btn_refresh', 'रिफ्रेश करें'));
+    setTxt('btnRefreshStock', this.t('btn_refresh', 'रिफ्रेश करें'));
+    setTxt('btnRefreshWholesale', this.t('btn_refresh', 'रिफ्रेश करें'));
+    setTxt('btnRefreshOrders', this.t('btn_refresh', 'रिफ्रेश करें'));
+
+    // Category pills
+    setTxt('catAll', this.t('cat_all', 'सभी (All)'));
+    setTxt('catAtta', this.t('cat_flour', 'आटा व अनाज'));
+    setTxt('catOil', this.t('cat_oil', 'तेल व घी'));
+    setTxt('catPulses', this.t('cat_pulses', 'दालें'));
+    setTxt('catSnacks', this.t('cat_snacks', 'नमकीन व बिस्कुट'));
+    setTxt('catDairy', this.t('cat_dairy', 'डेयरी व पेय'));
+    setTxt('catFmcg', this.t('cat_fmcg', 'साबुन व डिटर्जेंट'));
+
+    // Voice Modal
+    setTxt('voiceModalHeaderTitle', this.t('voice_modal_title', 'दुकानसाथी वॉयस असिस्टेंट'));
+    setTxt('btnVoiceModalRetry', this.t('voice_tap_again', 'दोबारा बोलें'));
+
+    // Subtitle Bar
+    const subText = document.getElementById('voiceSubtitleText');
+    if (subText && (!this.voiceEngine || !this.voiceEngine.isSpeaking)) {
+      subText.textContent = this.t('voice_greeting', '"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"');
+    }
+
+    if (this.voiceEngine) {
+      this.voiceEngine.setLanguage(this.currentLang);
+    }
   }
 
+  updateLanguageUI() {
+    this.applyLanguage(this.currentLang);
+  }
   bindEvents() {
     // Navigation Links (Desktop & Mobile)
     document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {

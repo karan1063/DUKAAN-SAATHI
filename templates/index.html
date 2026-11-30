@@ -444,7 +444,7 @@
                   <p class="feed-subtitle" id="homeKhataSub">कुल बकाया उधार: <strong
                       id="homeKhataTotalDue">₹3,050</strong></p>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="app.switchTab('passbook')">
+                <button class="btn btn-secondary btn-sm" id="homeKhataViewAll" data-i18n="view_full_khata" onclick="app.switchTab('passbook')">
                   पूरा खाता खोलें ➔
                 </button>
               </div>
@@ -460,7 +460,7 @@
                   <h2 class="feed-title" id="homeStockTitle">दुकान स्टॉक व एक्सपायरी अलर्ट</h2>
                   <p class="feed-subtitle" id="homeStockSub">कम सामान और अगले महीने समाप्त होने वाली वस्तुएं</p>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="app.switchTab('inventory')">
+                <button class="btn btn-secondary btn-sm" id="homeStockViewAll" data-i18n="view_full_stock" onclick="app.switchTab('inventory')">
                   पूरा स्टॉक देखें ➔
                 </button>
               </div>
@@ -478,7 +478,7 @@
                 <h2 class="feed-title" id="homeOrdersTitle">हाल के थोक ऑर्डर</h2>
                 <p class="feed-subtitle" id="homeOrdersSub">सप्लायर को भेजे गए आर्डर्स की ताज़ा स्थिति</p>
               </div>
-              <button class="btn btn-secondary btn-sm" onclick="app.switchTab('orders')">
+              <button class="btn btn-secondary btn-sm" id="homeOrdersViewAll" data-i18n="view_all_orders" onclick="app.switchTab('orders')">
                 सभी ऑर्डर देखें ➔
               </button>
             </div>
@@ -502,7 +502,7 @@
                 ग्राहकों का बकाया उधार देखें, भुगतान दर्ज करें और एक क्लिक में विनम्र व्हाट्सएप तकादा भेजें।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="app.loadPassbook()">
+            <button class="btn btn-secondary btn-sm" id="btnRefreshKhata" data-i18n="btn_refresh" onclick="app.loadPassbook()">
               रिफ्रेश करें
             </button>
           </div>
@@ -558,7 +558,7 @@
                 ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="app.loadInventory()">
+            <button class="btn btn-secondary btn-sm" id="btnRefreshStock" data-i18n="btn_refresh" onclick="app.loadInventory()">
               रिफ्रेश करें
             </button>
           </div>
@@ -595,7 +595,7 @@
                 आस-पास के 12 थोक विक्रेता, मिलें और 40 मिनट एक्सप्रेस फ़ूड डिलीवरी हब्स से थोक भाव में सामान मंगाएं।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="app.loadWholesalers()">
+            <button class="btn btn-secondary btn-sm" id="btnRefreshWholesale" data-i18n="btn_refresh" onclick="app.loadWholesalers()">
               रिफ्रेश करें
             </button>
           </div>
@@ -640,7 +640,7 @@
                 थोक विक्रेताओं को दिए गए सभी ऑर्डर्स की डिलीवरी स्थिति और टाइमलाइन।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="app.loadKiranaOrders()">
+            <button class="btn btn-secondary btn-sm" id="btnRefreshOrders" data-i18n="btn_refresh" onclick="app.loadKiranaOrders()">
               रिफ्रेश करें
             </button>
           </div>
@@ -670,30 +670,30 @@
         </div>
 
         <div class="footer-col links-col">
-          <h4 class="footer-col-title" id="footerQuickLinks">त्वरित लिंक</h4>
+          <h4 class="footer-col-title" id="footerQuickLinks" data-i18n="footer_quick_links">त्वरित लिंक</h4>
           <ul class="footer-nav-list">
-            <li><a href="#dashboard" onclick="app.switchTab('dashboard'); return false;">होम डैशबोर्ड</a></li>
-            <li><a href="#passbook" onclick="app.switchTab('passbook'); return false;">खाता बुक</a></li>
-            <li><a href="#inventory" onclick="app.switchTab('inventory'); return false;">दुकान का स्टॉक</a></li>
-            <li><a href="#wholesalers" onclick="app.switchTab('wholesalers'); return false;">थोक सप्लायर</a></li>
-            <li><a href="#orders" onclick="app.switchTab('orders'); return false;">ऑर्डर ट्रैकिंग</a></li>
+            <li><a href="#dashboard" onclick="app.switchTab('dashboard'); return false;" id="footerLinkHome" data-i18n="footer_link_home">होम डैशबोर्ड</a></li>
+            <li><a href="#passbook" onclick="app.switchTab('passbook'); return false;" id="footerLinkKhata" data-i18n="footer_link_khata">खाता बुक</a></li>
+            <li><a href="#inventory" onclick="app.switchTab('inventory'); return false;" id="footerLinkStock" data-i18n="footer_link_stock">दुकान का स्टॉक</a></li>
+            <li><a href="#wholesalers" onclick="app.switchTab('wholesalers'); return false;" id="footerLinkWholesale" data-i18n="footer_link_wholesale">थोक सप्लायर</a></li>
+            <li><a href="#orders" onclick="app.switchTab('orders'); return false;" id="footerLinkOrders" data-i18n="footer_link_orders">ऑर्डर ट्रैकिंग</a></li>
           </ul>
         </div>
 
         <div class="footer-col features-col">
-          <h4 class="footer-col-title" id="footerFeatures">मुख्य सुविधाएं</h4>
+          <h4 class="footer-col-title" id="footerFeatures" data-i18n="footer_features">मुख्य सुविधाएं</h4>
           <ul class="footer-features-list">
-            <li>✓ आवाज़ से 1-टैप ऑर्डर बुकिंग</li>
-            <li>✓ ग्राहक उधार व व्हाट्सएप तकादा</li>
-            <li>✓ 7 दिन में एक्सपायरी चेतावनी</li>
-            <li>✓ 12 थोक मंडी व ऑनलाइन फ़ूड हब</li>
+            <li id="footerFeat1" data-i18n="footer_feat_1">✓ आवाज़ से 1-टैप ऑर्डर बुकिंग</li>
+            <li id="footerFeat2" data-i18n="footer_feat_2">✓ ग्राहक उधार व व्हाट्सएप तकादा</li>
+            <li id="footerFeat3" data-i18n="footer_feat_3">✓ 7 दिन में एक्सपायरी चेतावनी</li>
+            <li id="footerFeat4" data-i18n="footer_feat_4">✓ 12 थोक मंडी व ऑनलाइन फ़ूड हब</li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom-bar">
         <div class="site-container footer-bottom-inner">
-          <span>© 2026 DukaanSaathi • सभी अधिकार सुरक्षित।</span>
-          <span>DukaanSaathi: Bolkar chalayein apni dukaan</span>
+          <span id="footerCopyright" data-i18n="footer_copyright">© 2026 DukaanSaathi • सभी अधिकार सुरक्षित।</span>
+          <span id="footerTagline" data-i18n="footer_tagline">DukaanSaathi: Bolkar chalayein apni dukaan</span>
         </div>
       </div>
     </footer>
