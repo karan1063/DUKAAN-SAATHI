@@ -449,13 +449,15 @@ class DukaanSaathiApp {
         this.handleVoiceState('idle', this.t('माइक बंद है। दोबारा बोलने के लिए क्लिक करें।', 'Mic is off. Tap to speak.'));
       } else {
         this.handleVoiceState('listening', this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!'));
-        this.voiceEngine.startListening('hi-IN');
+        const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
+        this.voiceEngine.startListening(langCode);
       }
     });
 
     document.getElementById('btnVoiceModalRetry')?.addEventListener('click', () => {
       this.handleVoiceState('listening', this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!'));
-      this.voiceEngine.startListening('hi-IN');
+      const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
+      this.voiceEngine.startListening(langCode);
     });
 
     document.getElementById('formVoiceModalText')?.addEventListener('submit', (e) => {
@@ -712,7 +714,8 @@ class DukaanSaathiApp {
     if (homeMicBtn) homeMicBtn.classList.add('listening');
 
     if (startMic) {
-      this.voiceEngine.startListening('hi-IN');
+      const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
+      this.voiceEngine.startListening(langCode);
     }
   }
 
@@ -781,7 +784,8 @@ class DukaanSaathiApp {
     try {
       this.handleVoiceState('processing', this.t('आपका निर्देश समझ रहे हैं...', 'Processing command...'));
       
-      const parsed = await API.processVoice(transcript, 'hindi');
+      const langCode = this.currentLang === 'english' ? 'english' : 'hindi';
+      const parsed = await API.processVoice(transcript, langCode);
       this.displayVoiceResult(parsed);
     } catch (err) {
       this.handleVoiceError(this.t('सर्वर से संपर्क नहीं हो सका।', 'Server error.'));

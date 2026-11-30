@@ -14,13 +14,13 @@ class VoiceEngine {
     this.hasReceivedSpeech = false;
     this.silenceTimer = null;
     this.lastSpokenText = '';
-    
+
     // Callbacks
-    this.onStateChange = options.onStateChange || (() => {});
-    this.onTranscript = options.onTranscript || (() => {});
-    this.onCommandRecognized = options.onCommandRecognized || (() => {});
-    this.onError = options.onError || (() => {});
-    this.onSubtitle = options.onSubtitle || (() => {});
+    this.onStateChange = options.onStateChange || (() => { });
+    this.onTranscript = options.onTranscript || (() => { });
+    this.onCommandRecognized = options.onCommandRecognized || (() => { });
+    this.onError = options.onError || (() => { });
+    this.onSubtitle = options.onSubtitle || (() => { });
 
     // Active media stream for live mic access
     this.activeStream = null;
@@ -59,7 +59,7 @@ class VoiceEngine {
         this.isListening = true;
         this.hasReceivedSpeech = false;
         this.onStateChange('listening', 'माइक चालू है... बोलिए!');
-        
+
         clearTimeout(this.silenceTimer);
         this.silenceTimer = setTimeout(() => {
           if (this.isListening && !this.hasReceivedSpeech) {
@@ -93,7 +93,11 @@ class VoiceEngine {
 
         const currentText = (finalTranscript || interimTranscript).trim();
         if (currentText) {
-          this.lastRecognizedText = currentText;
+          // Keep interim text for the live subtitle only. Never promote a
+          // partial hypothesis to a confirmed command when recognition ends.
+          if (finalTranscript) {
+            this.lastRecognizedText = finalTranscript.trim();
+          }
           this.onTranscript(currentText, !!finalTranscript);
         }
 
@@ -183,7 +187,7 @@ class VoiceEngine {
       try {
         this.recognition.stop();
         setTimeout(() => {
-          try { this.recognition.start(); } catch (e) {}
+          try { this.recognition.start(); } catch (e) { }
         }, 150);
       } catch (e) {
         console.warn("Recognition restart:", e);
@@ -200,7 +204,7 @@ class VoiceEngine {
     if (this.recognition && this.isListening) {
       try {
         this.recognition.stop();
-      } catch (e) {}
+      } catch (e) { }
       this.isListening = false;
       this.onStateChange('idle', 'माइक रुका हुआ है');
     }
@@ -274,7 +278,7 @@ class VoiceEngine {
     let text = raw.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '');
     text = text.replace(/[*_#~`]/g, '');
     text = text.replace(/\s+/g, ' ').trim();
-    
+
     // Limit to max 1-2 short sentences
     const sentences = text.split(/(?<=[।!?])/).filter(s => s.trim().length > 0);
     if (sentences.length > 2) {
@@ -352,3 +356,4 @@ class VoiceEngine {
     this.onSubtitle('');
   }
 }
+
