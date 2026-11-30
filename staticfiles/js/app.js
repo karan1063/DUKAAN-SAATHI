@@ -8,7 +8,7 @@ class DukaanSaathiApp {
   constructor() {
     this.isLoggedIn = sessionStorage.getItem('dukaan_logged_in') === 'true';
     this.currentRole = sessionStorage.getItem('dukaan_role') || 'kirana'; // 'kirana' | 'wholesaler'
-    this.currentLang = 'hindi'; // Default to pure Hindi for Indian Kirana dukandaar
+    this.currentLang = 'hinglish'; // Default to Hinglish (Hindi + English combined)
     this.currentTab = this.currentRole === 'kirana' ? 'dashboard' : 'wholesaler_dashboard';
     this.activeWholesalerId = 'wholesaler_sharma';
     
@@ -374,12 +374,12 @@ class DukaanSaathiApp {
   }
 
   toggleLanguage() {
-    this.currentLang = this.currentLang === 'hinglish' ? 'hindi' : 'hinglish';
+    this.currentLang = this.currentLang === 'hinglish' ? 'english' : 'hinglish';
     const btn = document.getElementById('langToggleBtn');
     if (btn) {
       btn.innerHTML = this.currentLang === 'hinglish' 
-        ? '<span>🌐</span> Hinglish <span style="opacity:0.6">| हिंदी</span>'
-        : '<span>🌐</span> हिंदी <span style="opacity:0.6">| Hinglish</span>';
+        ? '<span>🌐</span> Hinglish <span style="opacity:0.6">| English</span>'
+        : '<span>🌐</span> English <span style="opacity:0.6">| Hinglish</span>';
     }
     this.voiceEngine.setLanguage(this.currentLang);
     this.renderSampleChips();
