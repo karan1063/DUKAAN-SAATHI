@@ -837,12 +837,12 @@
         </div>
 
         <!-- Fail-safe: In-Modal Typing Bar (If mic blocked or noisy environment) -->
-        <div style="background: #0C1826; border: 1px solid rgba(98, 182, 203, 0.3); border-radius: 12px; padding: 14px; margin-top: 12px; text-align: left;">
-          <div style="font-size: 0.8rem; font-weight: 700; color: #CAE9FF; margin-bottom: 8px;">
+        <div class="voice-modal-type-box" style="background: #0C1826; border: 1px solid rgba(98, 182, 203, 0.3); border-radius: 12px; padding: 14px; margin-top: 12px; text-align: left;">
+          <div class="voice-modal-type-label" style="font-size: 0.8rem; font-weight: 700; color: #CAE9FF; margin-bottom: 8px;">
             ⌨️ Mic band ho toh yahan type karke bhi bhej sakte hain:
           </div>
           <form id="formVoiceModalText" style="display: flex; gap: 8px;">
-            <input type="text" id="voiceModalTextInput" class="form-control" style="font-size: 0.88rem; padding: 10px 12px; background:#08101A; color:#FFFFFF; border:1px solid #1B4965;" placeholder="Jaise: 10 kilo aata book kar do, cheeni kitni bachi hai...">
+            <input type="text" id="voiceModalTextInput" class="form-control" style="font-size: 0.88rem; padding: 10px 12px; background:#08101A; color:#FFFFFF; border:1px solid #1B4965;" placeholder="Jaise: Khata book pe le jao, 10 kilo aata book kar do...">
             <button type="submit" class="btn btn-action-orange btn-sm" style="white-space: nowrap; padding:0 18px;">
               Bhejein (Go)
             </button>
@@ -850,10 +850,13 @@
 
           <!-- In-Modal 1-Tap Quick Commands -->
           <div style="margin-top: 12px;">
-            <div style="font-size: 0.74rem; font-weight: 700; color: #62B6CB; margin-bottom: 6px;">
-              ⚡ Ya inme se 1-Tap karke order dein:
+            <div class="voice-modal-chips-label" style="font-size: 0.74rem; font-weight: 700; color: #62B6CB; margin-bottom: 6px;">
+              ⚡ Ya inme se 1-Tap karke aadesh dein:
             </div>
             <div id="voiceModalQuickPills" style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Khata book pe le jao">
+                📖 Khata book pe le jao
+              </button>
               <button type="button" class="cmd-chip modal-quick-chip" data-cmd="10 kilo aata book kar do">
                 🌾 10 kilo aata book kar do
               </button>
@@ -871,9 +874,6 @@
               </button>
               <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Ramesh ne kya udhaar liya tha?">
                 📖 Ramesh ka udhaar khata
-              </button>
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Suresh ko samaan lautane ka reminder dikhao">
-                💬 Suresh ko WhatsApp reminder
               </button>
             </div>
           </div>

@@ -1710,3 +1710,378 @@ input:-webkit-autofill:active {
   padding: 8px 10px;
   color: var(--pacific-blue);
 }
+
+/* ==========================================================================
+   WHITE, BLACK & ORANGE THEME (ACTIVATED ON LOGIN - INSIDE THE APP)
+   Keeps Login Page dark while transforming internal dashboard to clean White & Black with Orange CTAs
+   ========================================================================== */
+
+body.logged-in {
+  background-color: #F8FAFC !important;
+  color: #1E293B !important;
+}
+
+body.logged-in .app-container {
+  background-color: #F8FAFC !important;
+}
+
+/* Header & Navigation */
+body.logged-in .app-header {
+  background: #0F172A !important;
+  border-bottom: 1px solid #1E293B !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
+}
+
+body.logged-in .brand-title {
+  color: #FFFFFF !important;
+}
+
+body.logged-in .brand-subtitle {
+  color: #94A3B8 !important;
+}
+
+body.logged-in .tag {
+  background: #FF6B00 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in .logged-in-user-badge {
+  background: #1E293B !important;
+  border: 1px solid #334155 !important;
+  color: #F8FAFC !important;
+}
+
+body.logged-in .role-switcher-btn {
+  background: #1E293B !important;
+  border: 1px solid #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+body.logged-in .role-switcher-btn.active {
+  background: #FF6B00 !important;
+  color: #FFFFFF !important;
+  border-color: #FF6B00 !important;
+}
+
+body.logged-in .lang-toggle-btn {
+  background: #1E293B !important;
+  border: 1px solid #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+/* Hero Section */
+body.logged-in .hero-banner {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04) !important;
+}
+
+body.logged-in .hero-title {
+  color: #0F172A !important;
+}
+
+body.logged-in .hero-title .highlight {
+  color: #FF6B00 !important;
+}
+
+body.logged-in .hero-desc {
+  color: #475569 !important;
+}
+
+body.logged-in .hero-mic-btn {
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 24px rgba(255, 107, 0, 0.4) !important;
+}
+
+body.logged-in .hero-mic-btn:hover {
+  background: linear-gradient(135deg, #EA580C 0%, #FF6B00 100%) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(255, 107, 0, 0.55) !important;
+}
+
+/* Tab Navigation */
+body.logged-in .tab-btn {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .tab-btn:hover {
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .tab-btn.active {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border-color: #0F172A !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25) !important;
+}
+
+body.logged-in .voice-nav-pill {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .voice-nav-pill:hover {
+  border-color: #FF6B00 !important;
+  background: rgba(255, 107, 0, 0.05) !important;
+}
+
+body.logged-in .voice-nav-pill.mic-pill {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0F172A !important;
+}
+
+body.logged-in .voice-nav-pill.mic-pill:hover {
+  background: #FF6B00 !important;
+  border-color: #FF6B00 !important;
+}
+
+/* All Cards & Containers */
+body.logged-in .wholesaler-card,
+body.logged-in .customer-card,
+body.logged-in .order-card,
+body.logged-in .metric-card,
+body.logged-in .stat-card,
+body.logged-in .catalog-item-card,
+body.logged-in .voice-guide-banner,
+body.logged-in .feature-card,
+body.logged-in .section-card,
+body.logged-in .data-table-container {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+  color: #1E293B !important;
+}
+
+body.logged-in .wholesaler-card:hover,
+body.logged-in .customer-card:hover,
+body.logged-in .order-card:hover,
+body.logged-in .catalog-item-card:hover,
+body.logged-in .feature-card:hover {
+  border-color: #FF6B00 !important;
+  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.12) !important;
+}
+
+/* Headings & Text */
+body.logged-in h1, 
+body.logged-in h2, 
+body.logged-in h3, 
+body.logged-in h4, 
+body.logged-in h5,
+body.logged-in .section-heading h2,
+body.logged-in .wholesaler-name,
+body.logged-in .customer-name,
+body.logged-in .card-title,
+body.logged-in .metric-value,
+body.logged-in .stat-value,
+body.logged-in .feature-card-title {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in .wholesaler-meta,
+body.logged-in .customer-phone,
+body.logged-in .card-desc,
+body.logged-in .metric-label,
+body.logged-in .stat-label,
+body.logged-in .feature-card-sub,
+body.logged-in .section-heading p {
+  color: #64748B !important;
+}
+
+/* Buttons in White, Black & Orange Theme */
+body.logged-in .btn-primary,
+body.logged-in .btn-action-orange {
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35) !important;
+}
+
+body.logged-in .btn-primary:hover,
+body.logged-in .btn-action-orange:hover {
+  background: linear-gradient(135deg, #EA580C 0%, #FF6B00 100%) !important;
+  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.5) !important;
+  color: #FFFFFF !important;
+}
+
+body.logged-in .btn-secondary {
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #1E293B !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .btn-secondary:hover {
+  background: #1E293B !important;
+  color: #FFFFFF !important;
+}
+
+body.logged-in .btn-demo-quick {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in .btn-demo-quick:hover {
+  background: #F1F5F9 !important;
+  border-color: #0F172A !important;
+}
+
+/* Chips & Pills */
+body.logged-in .cmd-chip,
+body.logged-in .sample-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+body.logged-in .cmd-chip:hover,
+body.logged-in .sample-chip:hover {
+  background: #FF6B00 !important;
+  color: #FFFFFF !important;
+  border-color: #FF6B00 !important;
+}
+
+/* Tables & Lists */
+body.logged-in table {
+  background: #FFFFFF !important;
+  color: #1E293B !important;
+}
+
+body.logged-in th {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  border-bottom: 2px solid #E2E8F0 !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in td {
+  border-bottom: 1px solid #F1F5F9 !important;
+  color: #334155 !important;
+}
+
+body.logged-in tr:hover td {
+  background: #F8FAFC !important;
+}
+
+/* Inputs in Logged-In Mode */
+body.logged-in .form-control {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  border: 1px solid #CBD5E1 !important;
+}
+
+body.logged-in .form-control:focus {
+  border-color: #FF6B00 !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.15) !important;
+}
+
+/* Floating Action Mic Button */
+body.logged-in .floating-mic-btn {
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 24px rgba(255, 107, 0, 0.45) !important;
+}
+
+body.logged-in .floating-mic-btn:hover {
+  background: linear-gradient(135deg, #EA580C 0%, #FF6B00 100%) !important;
+  box-shadow: 0 8px 30px rgba(255, 107, 0, 0.6) !important;
+}
+
+/* Voice Assistant Modal in Logged-In Mode */
+body.logged-in .voice-modal-box {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25) !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .voice-modal-title {
+  color: #0F172A !important;
+}
+
+body.logged-in .voice-status-text {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+body.logged-in .pulse-circle {
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.7) !important;
+}
+
+body.logged-in .pulse-circle.listening {
+  animation: pulseOrange 1.4s infinite !important;
+}
+
+@keyframes pulseOrange {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 107, 0, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+}
+
+body.logged-in .transcript-bubble {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .spoken-reply-bubble {
+  background: rgba(255, 107, 0, 0.08) !important;
+  border: 1px solid rgba(255, 107, 0, 0.25) !important;
+  color: #9A3412 !important;
+}
+
+body.logged-in .interpreted-action-card {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .action-card-heading {
+  color: #0F172A !important;
+}
+
+body.logged-in .modal-quick-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+body.logged-in .modal-quick-chip:hover {
+  background: #FF6B00 !important;
+  color: #FFFFFF !important;
+  border-color: #FF6B00 !important;
+}
+
+body.logged-in .voice-modal-type-box {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+body.logged-in .voice-modal-type-label,
+body.logged-in .voice-modal-chips-label {
+  color: #475569 !important;
+}
+
+body.logged-in #voiceModalTextInput {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  border: 1px solid #CBD5E1 !important;
+}
+
+

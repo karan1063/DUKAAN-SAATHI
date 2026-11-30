@@ -40,6 +40,7 @@ class DukaanSaathiApp {
     const userText = document.getElementById('loggedInUserText');
 
     if (this.isLoggedIn) {
+      document.body.classList.add('logged-in');
       if (loginScreen) loginScreen.style.display = 'none';
       if (appContainer) appContainer.style.display = 'block';
       if (userBadge) userBadge.style.display = 'flex';
@@ -98,6 +99,7 @@ class DukaanSaathiApp {
 
   logout() {
     this.isLoggedIn = false;
+    document.body.classList.remove('logged-in');
     sessionStorage.removeItem('dukaan_logged_in');
     
     if (this.voiceEngine) {
@@ -676,12 +678,13 @@ class DukaanSaathiApp {
       }
       if (confirmBtn) confirmBtn.style.display = 'inline-flex';
     } else {
-      // Non-confirmation action: Switch to relevant tab and show results
+      // Non-confirmation navigation action: Switch to relevant tab immediately
       if (parsed.target_tab) {
+        this.switchTab(parsed.target_tab);
+        this.showToast(this.t(parsed.interpreted_summary_hinglish, parsed.interpreted_summary_hindi));
         setTimeout(() => {
           this.closeVoiceModal();
-          this.switchTab(parsed.target_tab);
-        }, 1800);
+        }, 800);
       }
     }
   }

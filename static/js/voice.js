@@ -20,6 +20,11 @@ class VoiceEngine {
     this.onCommandRecognized = options.onCommandRecognized || (() => {});
     this.onError = options.onError || (() => {});
 
+    // Active media stream for live mic access
+    this.activeStream = null;
+    this.lastRecognizedText = '';
+    this.hasDispatchedCommand = false;
+
     // Preload & cache available voices
     this.voices = [];
     if (this.synthesis) {
@@ -85,10 +90,14 @@ class VoiceEngine {
           }
         }
 
-        const currentText = finalTranscript || interimTranscript;
-        this.onTranscript(currentText, !!finalTranscript);
+        const currentText = (finalTranscript || interimTranscript).trim();
+        if (currentText) {
+          this.lastRecognizedText = currentText;
+          this.onTranscript(currentText, !!finalTranscript);
+        }
 
-        if (finalTranscript) {
+        if (finalTranscript && !this.hasDispatchedCommand) {
+          this.hasDispatchedCommand = true;
           this.isListening = false;
           clearTimeout(this.silenceTimer);
           this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
@@ -102,9 +111,16 @@ class VoiceEngine {
         console.warn("Speech recognition notice:", event.error);
 
         if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र एड्रेस बार में माइक Allow करें, या नीचे 1-क्लिक बटन दबाएं।');
+          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र एड्रेस बार में लॉक 🔒 या माइक आइकॉन क्लिक करके "Allow" करें।');
         } else if (event.error === 'no-speech') {
-          this.onStateChange('idle', 'कोई आवाज़ नहीं आई। "दोबारा बोलें" दबाएं या नीचे दिए गए बटन पर क्लिक करें।');
+          // If we captured interim transcript before silence, dispatch it
+          if (this.lastRecognizedText && !this.hasDispatchedCommand) {
+            this.hasDispatchedCommand = true;
+            this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
+            this.onCommandRecognized(this.lastRecognizedText.trim());
+          } else {
+            this.onStateChange('idle', 'कोई आवाज़ नहीं आई। "दोबारा बोलें" दबाएं या नीचे दिए गए बटन पर क्लिक करें।');
+          }
         } else if (event.error === 'network') {
           this.onError('इंटरनेट वॉइस सर्विस कनेक्ट नहीं हुई। आप नीचे किसी भी 1-क्लिक बटन से तुरंत आदेश दे सकते हैं।');
         } else {
@@ -115,6 +131,12 @@ class VoiceEngine {
       this.recognition.onend = () => {
         clearTimeout(this.silenceTimer);
         this.isListening = false;
+        // If we heard speech (e.g. "khata book pe le jao") but isFinal was never dispatched before end
+        if (this.lastRecognizedText && !this.hasDispatchedCommand) {
+          this.hasDispatchedCommand = true;
+          this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
+          this.onCommandRecognized(this.lastRecognizedText.trim());
+        }
       };
     } catch (e) {
       console.error("Error creating SpeechRecognition:", e);
@@ -124,6 +146,7 @@ class VoiceEngine {
   setLanguage(lang) {
     this.currentLanguage = lang;
     if (this.recognition) {
+      // In Web Speech API, 'hi-IN' reliably handles Hindi and natural Hinglish
       this.recognition.lang = (lang === 'en' || lang === 'english') ? 'en-IN' : 'hi-IN';
     }
   }
@@ -133,13 +156,21 @@ class VoiceEngine {
       this.synthesis.cancel();
     }
 
-    // Try requesting mic permission directly if available
+    this.lastRecognizedText = '';
+    this.hasDispatchedCommand = false;
+
+    // Explicitly request microphone stream so browser shows live recording indicator
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
+        if (!this.activeStream) {
+          this.activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
       } catch (err) {
         console.warn("Microphone hardware access warning:", err);
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र एड्रेस बार में लॉक 🔒 या माइक आइकॉन पर क्लिक करके "Allow" करें।');
+          return;
+        }
       }
     }
 
@@ -165,6 +196,10 @@ class VoiceEngine {
 
   stopListening() {
     clearTimeout(this.silenceTimer);
+    if (this.activeStream) {
+      this.activeStream.getTracks().forEach(track => track.stop());
+      this.activeStream = null;
+    }
     if (this.recognition && this.isListening) {
       try {
         this.recognition.stop();
