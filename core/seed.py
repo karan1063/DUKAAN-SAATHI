@@ -29,7 +29,7 @@ WHOLESALERS = [
         "categories": ["Atta & Grains", "Sugar & Salt", "Oils & Ghee"],
         "categories_hindi": ["आटा और अनाज", "चीनी और नमक", "तेल और घी"],
         "categories_hinglish": ["Atta aur Anaaj", "Cheeni aur Namak", "Tel aur Ghee"],
-        "description_hinglish": "Purani Delhi ka sabse vishwasniya chakki atta aur anaaj ka wholesaler. Seedha mill se delivery.",
+        "description_hinglish": "Old Delhi's most trusted chakki flour and grain wholesaler. Direct mill supplies with wholesale bulk discounts.",
         "description_hindi": "पुरानी दिल्ली का सबसे विश्वसनीय चक्की आटा, मैदा और सूजी थोक विक्रेता। सीधा मिल से डिलीवरी।",
         "verified": True,
         "badge": "Top Rated Mandi"
@@ -58,7 +58,7 @@ WHOLESALERS = [
         "categories": ["Sugar & Salt", "Pulses & Dal", "Atta & Grains"],
         "categories_hindi": ["चीनी और नमक", "दालें व चना", "आटा और अनाज"],
         "categories_hinglish": ["Cheeni aur Namak", "Daalein aur Chana", "Atta aur Anaaj"],
-        "description_hinglish": "Sabhi branded kirana aitem, unpolished daalein aur sugar best wholesale rate par.",
+        "description_hinglish": "All branded grocery items, unpolished pulses and premium sugar at competitive wholesale rates with 48-hour delivery.",
         "description_hindi": "सभी ब्रांडेड किराना सामान, अनपॉलिश दालें, चीनी और नमक सर्वोत्तम थोक दरों पर उपलब्ध।",
         "verified": True,
         "badge": "Best Prices"
@@ -87,7 +87,7 @@ WHOLESALERS = [
         "categories": ["Cooking Oils", "Pure Ghee", "Basmati Rice"],
         "categories_hindi": ["खाने का तेल", "शुद्ध देसी घी", "बासमती चावल"],
         "categories_hinglish": ["Khane ka Tel", "Shuddh Desi Ghee", "Basmati Chawal"],
-        "description_hinglish": "Khari Baoli ka bulk tel, vanaspati aur shuddh ghee distributor. GST invoice aur doorstep delivery.",
+        "description_hinglish": "Khari Baoli's premier distributor for bulk cooking oils, vanaspati and pure ghee with GST invoice and doorstep delivery.",
         "description_hindi": "खारी बावली का थोक सरसों तेल, रिफाइंड तेल और शुद्ध देसी घी डिस्ट्रीब्यूटर। डोरस्टेप डिलीवरी।",
         "verified": True,
         "badge": "Oil Specialist"
@@ -116,7 +116,7 @@ WHOLESALERS = [
         "categories": ["Soaps & Detergents", "Cleaning", "Personal Care"],
         "categories_hindi": ["साबुन और डिटर्जेंट", "सफाई का सामान", "पर्सनल केयर"],
         "categories_hinglish": ["Sabun aur Detergent", "Safai Samaan", "Personal Care"],
-        "description_hinglish": "Hindustan Unilever, Lifebuoy, Surf Excel aur Dettol ke direct company distributor.",
+        "description_hinglish": "Direct authorized FMCG distributor for HUL, Lifebuoy, Surf Excel and Dettol with high retail margins for shopkeepers.",
         "description_hindi": "हिंदुस्तान यूनिलीवर, लाइफबॉय, सर्फ एक्सेल और डेटॉल के डायरेक्ट कंपनी डिस्ट्रीब्यूटर।",
         "verified": True,
         "badge": "Wide FMCG Catalog"
@@ -145,7 +145,7 @@ WHOLESALERS = [
         "categories": ["Namkeen & Snacks", "Sweets & Mithai", "Packaged Food"],
         "categories_hindi": ["नमकीन व भुजिया", "रसगुल्ला व डिब्बाबंद मिठाई", "पैक्ड स्नैक्स"],
         "categories_hinglish": ["Namkeen aur Bhujia", "Rasgulla aur Mithai", "Packed Snacks"],
-        "description_hinglish": "Kirana dukanon ke liye Haldiram aitem express online delivery. Aloo Bhujia, Moong Dal, Rasgulla tin turant dukan par.",
+        "description_hinglish": "Express online delivery hub for authentic Haldiram savouries, spongy rasgulla tins and snacks delivered in 40 minutes.",
         "description_hindi": "किराना दुकानों के लिए हल्दीराम नमकीन और मिठाई की 45 मिनट की ऑनलाइन एक्सप्रेस डिलीवरी सेवा।",
         "verified": True,
         "badge": "⚡ 45 Min Express"
@@ -174,7 +174,7 @@ WHOLESALERS = [
         "categories": ["Namkeen & Sev", "Sweets & Mithai", "Snacks"],
         "categories_hindi": ["रतलामी सेव व नमकीन", "काजू कतली व गुलाब जामुन", "स्नैक्स"],
         "categories_hinglish": ["Ratlami Sev aur Namkeen", "Kaju Katli aur Gulab Jamun", "Snacks"],
-        "description_hinglish": "Bikanervala ki mashhoor Ratlami Sev, Khatta Meetha, Gulab Jamun aur Kaju Katli bulk supply.",
+        "description_hinglish": "Wholesale distributor for famous Bikanervala Ratlami sev, sweet mixtures, tinned gulab jamun and confectionery.",
         "description_hindi": "बीकानेरवाला की मशहूर रतलामी सेव, खट्टा मीठा, गुलाब जामुन और काजू कतली की ताज़ा ऑनलाइन डिलीवरी।",
         "verified": True,
         "badge": "⚡ Express Sweets"
@@ -203,7 +203,7 @@ WHOLESALERS = [
         "categories": ["Spices & Masale", "Haldi & Mirchi", "Whole Spices"],
         "categories_hindi": ["हल्दी व लाल मिर्च", "धनिया व गरम मसाले", "साबुत जीरा"],
         "categories_hinglish": ["Haldi aur Lal Mirch", "Dhaniya aur Garam Masale", "Sabut Jeera"],
-        "description_hinglish": "Asia ki sabse badi masala market se MDH, Everest, Catch aur sabut jeera ke direct wholesale rate.",
+        "description_hinglish": "Authentic wholesale mandi hub for packaged MDH, Everest and Catch spices, whole cumin and turmeric.",
         "description_hindi": "एशिया की सबसे बड़ी मसाला मार्केट से एमडीएच, एवरेस्ट, कैच और साबुत जीरे के असली थोक भाव।",
         "verified": True,
         "badge": "Spices Authority"
@@ -232,7 +232,7 @@ WHOLESALERS = [
         "categories": ["Basmati Rice", "Kolam Rice", "Poha & Grains"],
         "categories_hindi": ["बासमती चावल", "कोलम चावल", "पोहा व दलिया"],
         "categories_hinglish": ["Basmati Chawal", "Kolam Chawal", "Poha aur Dalia"],
-        "description_hinglish": "India Gate, Rozana, Sona Masoori aur commercial chawal ki 25kg aur 50kg wholesale boriyan.",
+        "description_hinglish": "Dedicated grain depot stocking India Gate, Rozana Basmati and Sona Masoori in 25kg and 50kg wholesale bags.",
         "description_hindi": "इंडिया गेट, रोजाना, सोना मसूरी और कमर्शियल चावल की 25 किलो और 50 किलो थोक बोरियां।",
         "verified": True,
         "badge": "Grain Mandi Direct"
@@ -261,7 +261,7 @@ WHOLESALERS = [
         "categories": ["Milk & Dairy", "Butter & Cheese", "Fresh Paneer"],
         "categories_hindi": ["दूध की क्रेट", "अमूल मक्खन व चीज़", "ताज़ा पनीर"],
         "categories_hinglish": ["Doodh ki Crate", "Amul Butter aur Cheese", "Taaza Paneer"],
-        "description_hinglish": "Amul Taaza, Gold milk pouch crates, Amul Butter 500g aur fresh paneer ki 30-minute shop delivery.",
+        "description_hinglish": "Early morning daily express delivery for Amul milk crates, butter bricks and fresh paneer within 30 minutes.",
         "description_hindi": "अमूल ताज़ा और गोल्ड दूध के पाउच क्रेट, मक्खन और पनीर की 30 मिनट में दुकान पर तेज़ डिलीवरी।",
         "verified": True,
         "badge": "⚡ 30 Min Dairy"
@@ -290,7 +290,7 @@ WHOLESALERS = [
         "categories": ["Biscuits & Cookies", "Bakery Rusk", "Snacks"],
         "categories_hindi": ["पारले-जी व गुड डे", "ब्रिटानिया रस्क व टोस्ट", "स्नैक्स"],
         "categories_hinglish": ["Parle-G aur Good Day", "Britannia Rusk aur Toast", "Snacks"],
-        "description_hinglish": "Parle-G, Good Day, Marie, Bourbon aur Britannia rusk ke pura carton bulk wholesale rate me.",
+        "description_hinglish": "Authorized wholesale distributor for Parle-G, Good Day, Marie, Bourbon and Britannia bakery rusks by carton.",
         "description_hindi": "पारले-जी, गुड डे, मैरी, बोरबॉन और ब्रिटानिया रस्क के पूरे कार्टन थोक भाव में दुकान तक।",
         "verified": True,
         "badge": "Authorized Agency"
@@ -319,7 +319,7 @@ WHOLESALERS = [
         "categories": ["Potatoes & Onions", "Tomatoes", "Fresh Staples"],
         "categories_hindi": ["आलू व प्याज की बोरी", "टमाटर की क्रेट", "अदरक व लहसुन"],
         "categories_hinglish": ["Aloo aur Pyaaz ki Bori", "Tamatar ki Crate", "Adrak aur Lahsun"],
-        "description_hinglish": "Mandi ke daily taaza rate par 50kg aloo bori, 50kg nashik pyaaz bori aur 25kg tamatar crate.",
+        "description_hinglish": "Direct farm-fresh mandi supplies of 50kg potato sacks, 50kg Nashik onions and fresh tomato crates.",
         "description_hindi": "मंडी के दैनिक थोक भाव पर 50 किलो आलू, 50 किलो नासिक प्याज और 25 किलो टमाटर क्रेट की सीधी दुकान डिलीवरी।",
         "verified": True,
         "badge": "⚡ Farm Direct"
@@ -348,7 +348,7 @@ WHOLESALERS = [
         "categories": ["Instant Noodles", "Cold Drinks", "Tea & Coffee"],
         "categories_hindi": ["मैगी नूडल्स कार्टन", "कोका-कोला क्रेट", "टाटा टी प्रीमियम"],
         "categories_hinglish": ["Maggi Noodles Carton", "Coca-Cola Crate", "Tata Tea Premium"],
-        "description_hinglish": "Maggi carton, Coca-Cola crate, Frooti aur Tata Tea ki dukan par fast instant delivery.",
+        "description_hinglish": "Fast instant restocking partner for Maggi cartons, Coca-Cola crates, Frooti and packaged teas.",
         "description_hindi": "मैगी कार्टन, कोका-कोला क्रेट, फ्रूटी और चाय की दुकान पर त्वरित 40 मिनट की डिलीवरी।",
         "verified": True,
         "badge": "⚡ Instant Restock"

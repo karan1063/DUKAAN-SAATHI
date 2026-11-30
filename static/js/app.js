@@ -1135,7 +1135,7 @@ class DukaanSaathiApp {
               <div class="card-header-row">
                 <div>
                   <h3 class="card-title-lg">${name}</h3>
-                  <div class="card-sub-info">📍 ${loc} • <strong>${w.distance_km} km दूर</strong></div>
+                  <div class="card-sub-info">📍 ${loc} • <strong>${w.distance_km} ${isHi ? 'km दूर' : 'km away'}</strong></div>
                 </div>
                 <span class="badge-tag ${isExpress ? 'badge-warning' : 'badge-info'}">${badge}</span>
               </div>

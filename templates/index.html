@@ -1,18 +1,23 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="hi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>दुकानसाथी (DukaanSaathi) - बोलकर चलाएं अपनी दुकान</title>
-  
+
   <!-- Fonts: Inter + Noto Sans Devanagari -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
+
 <body>
 
   <!-- ================= LOGIN SCREEN / OVERLAY ================= -->
@@ -21,12 +26,18 @@
     <div class="login-brand-side">
       <div class="login-brand-side-content">
         <div class="login-brand-hero-badge">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" x2="12" y1="19" y2="22"></line>
+          </svg>
           <span>दुकानसाथी • DukaanSaathi</span>
         </div>
         <h1 class="login-brand-headline">बोलकर चलाएं अपनी दुकान</h1>
-        <p class="login-brand-tagline">भारत के छोटे किराना दुकानदारों और थोक व्यापारियों के लिए सबसे आसान, आवाज़-आधारित व्यापार साथी।</p>
-        
+        <p class="login-brand-tagline">भारत के छोटे किराना दुकानदारों और थोक व्यापारियों के लिए सबसे आसान, आवाज़-आधारित
+          व्यापार साथी।</p>
+
         <div class="login-benefits-list">
           <div class="login-benefit-item">
             <div class="login-benefit-icon">⚡</div>
@@ -62,7 +73,12 @@
       <div class="login-card-container">
         <div class="login-brand-header">
           <div class="login-brand-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
           </div>
           <div>
             <h1 class="login-brand-title">DukaanSaathi</h1>
@@ -75,81 +91,83 @@
           <p>अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।</p>
         </div>
 
-      <!-- Role Tabs for Login -->
-      <div class="login-role-tabs">
-        <button id="loginTabKirana" class="login-role-tab active" type="button">
-          छोटा दुकानदार (किराना)
-        </button>
-        <button id="loginTabWholesaler" class="login-role-tab" type="button">
-          थोक व्यापारी (सप्लायर)
-        </button>
-      </div>
-
-      <!-- Kirana Store Login View -->
-      <div id="kiranaLoginForm" class="login-role-form active">
-        <div class="login-profile-card">
-          <div class="profile-details">
-            <div class="profile-name">जय दुर्गा किराना स्टोर</div>
-            <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
-            <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
-          </div>
+        <!-- Role Tabs for Login -->
+        <div class="login-role-tabs">
+          <button id="loginTabKirana" class="login-role-tab active" type="button">
+            छोटा दुकानदार (किराना)
+          </button>
+          <button id="loginTabWholesaler" class="login-role-tab" type="button">
+            थोक व्यापारी (सप्लायर)
+          </button>
         </div>
 
-        <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label">मोबाइल नंबर</label>
-            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly>
+        <!-- Kirana Store Login View -->
+        <div id="kiranaLoginForm" class="login-role-form active">
+          <div class="login-profile-card">
+            <div class="profile-details">
+              <div class="profile-name">जय दुर्गा किराना स्टोर</div>
+              <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
+              <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
+            </div>
           </div>
-          <div class="form-group" style="margin-bottom: 18px;">
-            <label class="form-label">सुरक्षा पिन</label>
-            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="letter-spacing: 6px;">
-          </div>
-          
-          <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
-            दुकानदार के रूप में लॉगिन करें
-          </button>
-          
-          <button type="button" class="btn btn-secondary btn-block" onclick="app.login('kirana');">
-            1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
-          </button>
-        </form>
-      </div>
 
-      <!-- Wholesaler Login View -->
-      <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
-        <div class="login-profile-card">
-          <div class="profile-details">
-            <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
-            <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
-            <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
-          </div>
+          <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label class="form-label">मोबाइल नंबर</label>
+              <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly>
+            </div>
+            <div class="form-group" style="margin-bottom: 18px;">
+              <label class="form-label">सुरक्षा पिन</label>
+              <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly
+                style="letter-spacing: 6px;">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
+              दुकानदार के रूप में लॉगिन करें
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-block" onclick="app.login('kirana');">
+              1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
+            </button>
+          </form>
         </div>
 
-        <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label">मोबाइल नंबर</label>
-            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly>
+        <!-- Wholesaler Login View -->
+        <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
+          <div class="login-profile-card">
+            <div class="profile-details">
+              <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
+              <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
+              <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
+            </div>
           </div>
-          <div class="form-group" style="margin-bottom: 18px;">
-            <label class="form-label">सुरक्षा पिन</label>
-            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="letter-spacing: 6px;">
-          </div>
-          
-          <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
-            थोक व्यापारी के रूप में लॉगिन करें
-          </button>
-          
-          <button type="button" class="btn btn-secondary btn-block" onclick="app.login('wholesaler');">
-            1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
-          </button>
-        </form>
-      </div>
 
-      <div class="login-footer-info">
-        <span>परीक्षक डेमो मोड: किसी पासवर्ड की आवश्यकता नहीं, 1-क्लिक से सीधे अंदर जाएं।</span>
+          <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label class="form-label">मोबाइल नंबर</label>
+              <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly>
+            </div>
+            <div class="form-group" style="margin-bottom: 18px;">
+              <label class="form-label">सुरक्षा पिन</label>
+              <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly
+                style="letter-spacing: 6px;">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
+              थोक व्यापारी के रूप में लॉगिन करें
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-block" onclick="app.login('wholesaler');">
+              1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+            </button>
+          </form>
+        </div>
+
+        <div class="login-footer-info">
+          <span>परीक्षक डेमो मोड: किसी पासवर्ड की आवश्यकता नहीं, 1-क्लिक से सीधे अंदर जाएं।</span>
+        </div>
       </div>
     </div>
-  </div>
   </div>
 
   <!-- ================= MAIN WEBSITE APP WRAPPER (FULL WIDTH) ================= -->
@@ -158,11 +176,17 @@
     <!-- STICKY TOP NAVBAR (FULL WIDTH) -->
     <header class="site-header">
       <div class="navbar-inner">
-        
+
         <!-- Left: Logo & Brand -->
         <a href="#dashboard" class="brand-link" onclick="app.switchTab('dashboard'); return false;">
           <div class="brand-logo-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path>
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+              <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path>
+              <path d="M2 7h20"></path>
+            </svg>
           </div>
           <div class="brand-text-wrap">
             <span class="brand-name">DukaanSaathi</span>
@@ -200,7 +224,11 @@
           <div class="profile-dropdown-wrap">
             <button id="profileDropdownBtn" class="profile-pill-btn" aria-expanded="false">
               <span class="profile-store-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
               </span>
               <span id="navStoreName" class="profile-store-name">जय दुर्गा किराना</span>
               <span class="chevron-arrow">▾</span>
@@ -214,20 +242,38 @@
               </div>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item" id="menuBtnResetData" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
                 <span id="menuTextReset">डेमो डेटा रीसेट करें</span>
               </button>
               <button class="dropdown-item" id="menuBtnHighContrast" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 1 0 20Z"></path></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 2a10 10 0 0 1 0 20Z"></path>
+                </svg>
                 <span id="menuTextContrast">हाई कंट्रास्ट मोड</span>
               </button>
               <button class="dropdown-item" id="menuBtnDbStatus" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                  <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
+                </svg>
                 <span id="menuTextDb">डेटाबेस स्थिति</span>
               </button>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item logout-item" id="menuBtnLogout" type="button">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" x2="9" y1="12" y2="12"></line>
+                </svg>
                 <span id="menuTextLogout">लॉगआउट</span>
               </button>
             </div>
@@ -235,7 +281,12 @@
 
           <!-- Mobile Hamburger Toggle (Visible on <= 768px) -->
           <button id="mobileMenuToggleBtn" class="mobile-hamburger-btn" aria-label="Menu">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" x2="20" y1="12" y2="12"></line>
+              <line x1="4" x2="20" y1="6" y2="6"></line>
+              <line x1="4" x2="20" y1="18" y2="18"></line>
+            </svg>
           </button>
         </div>
 
@@ -274,7 +325,7 @@
 
       <!-- ================= PAGE 0: HOME PAGE ================= -->
       <section id="tab_dashboard" class="tab-panel active-panel">
-        
+
         <!-- 1. HERO SECTION -->
         <div class="hero-section">
           <div class="site-container hero-container">
@@ -287,7 +338,12 @@
               <!-- 96px Round Voice Mic Button with Pulse -->
               <div class="hero-mic-wrapper">
                 <button id="homeBigMicBtn" class="hero-round-mic-btn" title="बोलने के लिए दबाएं" aria-label="Mic">
-                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" x2="12" y1="19" y2="22"></line>
+                  </svg>
                   <span class="pulse-ring"></span>
                 </button>
                 <div class="hero-mic-caption" id="heroMicCaption">
@@ -323,7 +379,12 @@
           <div class="stats-row-grid">
             <div class="stat-card" onclick="app.switchTab('wholesalers')">
               <div class="stat-icon-wrap info">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path>
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                  <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path>
+                  <path d="M2 7h20"></path>
+                </svg>
               </div>
               <div class="stat-details">
                 <span class="stat-number" id="statWholesalersCount">12</span>
@@ -333,7 +394,10 @@
 
             <div class="stat-card" onclick="app.switchTab('orders')">
               <div class="stat-icon-wrap warning">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+                  <line x1="2" x2="22" y1="10" y2="10"></line>
+                </svg>
               </div>
               <div class="stat-details">
                 <span class="stat-number" id="statPendingOrdersCount">2</span>
@@ -343,7 +407,11 @@
 
             <div class="stat-card" onclick="app.switchTab('inventory')">
               <div class="stat-icon-wrap danger">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" x2="12" y1="9" y2="13"></line><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                  <line x1="12" x2="12" y1="9" y2="13"></line>
+                  <line x1="12" x2="12.01" y1="17" y2="17"></line>
+                </svg>
               </div>
               <div class="stat-details">
                 <span class="stat-number" id="statLowStockCount">3</span>
@@ -353,7 +421,10 @@
 
             <div class="stat-card" onclick="app.switchTab('inventory')">
               <div class="stat-icon-wrap warning">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
               </div>
               <div class="stat-details">
                 <span class="stat-number" id="statExpiringCount">2</span>
@@ -364,13 +435,14 @@
 
           <!-- 3. TWO-COLUMN SECTION (KHATA DUES ON LEFT, STOCK ALERTS ON RIGHT) -->
           <div class="two-column-home-grid">
-            
+
             <!-- Left Column: आज का उधार / Khata Dues -->
             <div class="website-card home-feed-card">
               <div class="feed-header">
                 <div>
                   <h2 class="feed-title" id="homeKhataTitle">आज का उधार व बकाया ग्राहक</h2>
-                  <p class="feed-subtitle" id="homeKhataSub">कुल बकाया उधार: <strong id="homeKhataTotalDue">₹3,050</strong></p>
+                  <p class="feed-subtitle" id="homeKhataSub">कुल बकाया उधार: <strong
+                      id="homeKhataTotalDue">₹3,050</strong></p>
                 </div>
                 <button class="btn btn-secondary btn-sm" onclick="app.switchTab('passbook')">
                   पूरा खाता खोलें ➔
@@ -422,7 +494,7 @@
       <!-- ================= PAGE 1: KHATA BOOK (UDHAAR-JAMA) ================= -->
       <section id="tab_passbook" class="tab-panel">
         <div class="site-container page-content-block">
-          
+
           <div class="page-top-header">
             <div>
               <h1 class="page-main-heading" id="pageHeadingKhata">खाता बुक (उधार-जमा हिसाब)</h1>
@@ -478,7 +550,7 @@
       <!-- ================= PAGE 2: STOCK & EXPIRY ================= -->
       <section id="tab_inventory" class="tab-panel">
         <div class="site-container page-content-block">
-          
+
           <div class="page-top-header">
             <div>
               <h1 class="page-main-heading" id="pageHeadingStock">दुकान का सामान (स्टॉक और एक्सपायरी)</h1>
@@ -494,7 +566,8 @@
           <!-- Filter & Search Bar -->
           <div class="filters-search-toolbar">
             <div class="search-input-wrap">
-              <input type="text" id="inventorySearchInput" class="search-field" placeholder="सामान का नाम खोजें (आटा, चीनी, तेल, दाल)...">
+              <input type="text" id="inventorySearchInput" class="search-field"
+                placeholder="सामान का नाम खोजें (आटा, चीनी, तेल, दाल)...">
             </div>
             <div class="filter-buttons-group">
               <button class="filter-tab-btn active" data-filter="all" id="btnFilterStockAll">सभी सामान</button>
@@ -514,7 +587,7 @@
       <!-- ================= PAGE 3: WHOLESALERS & ONLINE DELIVERY HUBS ================= -->
       <section id="tab_wholesalers" class="tab-panel">
         <div class="site-container page-content-block">
-          
+
           <div class="page-top-header">
             <div>
               <h1 class="page-main-heading" id="pageHeadingWholesale">थोक सप्लायर व ऑनलाइन डिलीवरी हब</h1>
@@ -530,7 +603,8 @@
           <!-- Search & Category Filters -->
           <div class="filters-search-toolbar">
             <div class="search-input-wrap">
-              <input type="text" id="wholesalerSearchInput" class="search-field" placeholder="सप्लायर या सामान खोजें (रसगुल्ला, सेव, आटा, हल्दी)...">
+              <input type="text" id="wholesalerSearchInput" class="search-field"
+                placeholder="सप्लायर या सामान खोजें (रसगुल्ला, सेव, आटा, हल्दी)...">
             </div>
           </div>
 
@@ -558,7 +632,7 @@
       <!-- ================= PAGE 4: ORDERS & TRACKING ================= -->
       <section id="tab_orders" class="tab-panel">
         <div class="site-container page-content-block">
-          
+
           <div class="page-top-header">
             <div>
               <h1 class="page-main-heading" id="pageHeadingOrders">मेरे थोक ऑर्डर व लाइव ट्रैकिंग</h1>
@@ -640,7 +714,12 @@
         <!-- Pulse Stage -->
         <div class="mic-pulse-stage">
           <div id="voicePulseCircle" class="pulse-circle listening">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
           </div>
           <div id="voiceModalStatus" class="voice-status-text">
             आपकी आवाज़ सुन रहे हैं... बोलिए!
@@ -704,7 +783,8 @@
             माइक काम न करे तो लिखकर भेजें:
           </div>
           <form id="formVoiceModalText" style="display: flex; gap: 8px;">
-            <input type="text" id="voiceModalTextInput" class="form-control" placeholder="जैसे: 10 किलो आटा बुक कर दो...">
+            <input type="text" id="voiceModalTextInput" class="form-control"
+              placeholder="जैसे: 10 किलो आटा बुक कर दो...">
             <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap; padding:0 18px;">
               भेजें
             </button>
@@ -719,7 +799,8 @@
   <div id="catalogModal" class="generic-modal">
     <div class="generic-modal-box" style="max-width: 640px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 id="catalogModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">थोक सामान की लिस्ट</h3>
+        <h3 id="catalogModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">थोक सामान की
+          लिस्ट</h3>
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
       <div id="catalogModalBody" style="max-height: 480px; overflow-y: auto;">
@@ -768,10 +849,12 @@
         <button class="generic-modal-close modal-close-btn">&times;</button>
       </div>
       <div style="font-size:0.95rem; color:var(--text-secondary); margin-bottom:12px;">
-        ग्राहक: <strong id="waCustomerName" style="color:var(--text-primary);">...</strong> (<span id="waCustomerPhone">...</span>)
+        ग्राहक: <strong id="waCustomerName" style="color:var(--text-primary);">...</strong> (<span
+          id="waCustomerPhone">...</span>)
       </div>
 
-      <div id="waMessagePreview" style="background:#FFFBF2; border:1px solid #D9CBAE; border-radius:8px; padding:16px; font-size:1rem; color:var(--text-primary); margin-bottom:16px; white-space:pre-wrap; line-height:1.5;">
+      <div id="waMessagePreview"
+        style="background:#FFFBF2; color:#2B2118; border:1.5px solid #D9CBAE; border-radius:8px; padding:16px; font-size:1rem; margin-bottom:16px; white-space:pre-wrap; line-height:1.5;">
         ...
       </div>
 
@@ -795,7 +878,9 @@
         <div><strong>स्थिति:</strong> <span id="dbInfoConnected">...</span></div>
         <div><strong>मोड:</strong> <span id="dbInfoMode">...</span></div>
         <div><strong>डेटाबेस नाम:</strong> <span id="dbInfoName">...</span></div>
-        <div style="background:#FFFBF2; border:1px solid #D9CBAE; padding:12px; border-radius:8px; font-size:0.9rem; color:var(--text-secondary);" id="dbInfoMsg">
+        <div
+          style="background:#FFFBF2; border:1px solid #D9CBAE; padding:12px; border-radius:8px; font-size:0.9rem; color:var(--text-secondary);"
+          id="dbInfoMsg">
           ...
         </div>
       </div>
@@ -813,4 +898,5 @@
   <script src="{% static 'js/voice.js' %}"></script>
   <script src="{% static 'js/app.js' %}"></script>
 </body>
+
 </html>
