@@ -1280,7 +1280,8 @@ body {
   border-radius: var(--radius-sm);
   padding: 11px 13px;
   font-size: 0.95rem;
-  color: #FFFFFF;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   font-weight: 600;
   outline: none;
   transition: border-color 0.2s ease;
@@ -1294,7 +1295,16 @@ body {
 .form-control[readonly] {
   background: #09121E !important;
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
   border-color: #254467 !important;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px #09121E inset !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 
 /* ================= TOAST NOTIFICATION ================= */

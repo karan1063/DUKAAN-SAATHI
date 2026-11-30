@@ -20,6 +20,17 @@ class VoiceEngine {
     this.onCommandRecognized = options.onCommandRecognized || (() => {});
     this.onError = options.onError || (() => {});
 
+    // Preload & cache available voices
+    this.voices = [];
+    if (this.synthesis) {
+      this.voices = this.synthesis.getVoices() || [];
+      if (this.synthesis.onvoiceschanged !== undefined) {
+        this.synthesis.onvoiceschanged = () => {
+          this.voices = this.synthesis.getVoices() || [];
+        };
+      }
+    }
+
     this.initRecognition();
   }
 
@@ -176,58 +187,90 @@ class VoiceEngine {
     }, 300);
   }
 
+  getBestFemaleVoice() {
+    if (!this.synthesis) return null;
+    const voices = (this.voices && this.voices.length) ? this.voices : (this.synthesis.getVoices() || []);
+    if (!voices.length) return null;
+
+    const maleNames = ['ravi', 'hemant', 'david', 'mark', 'george', 'guy', 'male', 'man', 'stefan', 'sean', 'richard'];
+    const femaleNames = [
+      'neerja', 'heera', 'swara', 'veena', 'aditi', 'kavya', 'priya',
+      'female', 'zira', 'jenny', 'aria', 'libby', 'sonia', 'siri', 
+      'samantha', 'victoria', 'woman', 'girl', 'kalpana'
+    ];
+
+    // Filter out known heavy male voices
+    const nonMaleVoices = voices.filter(v => {
+      const name = v.name.toLowerCase();
+      return !maleNames.some(m => name.includes(m));
+    });
+
+    // 1. Indian Female Voice (Neerja, Heera, Swara, Aditi, etc.)
+    let v = nonMaleVoices.find(voice => {
+      const name = voice.name.toLowerCase();
+      const isIndian = voice.lang.includes('IN') || voice.lang.includes('hi') || name.includes('india') || name.includes('hindi');
+      const isFemale = femaleNames.some(f => name.includes(f));
+      return isIndian && isFemale;
+    });
+    if (v) return v;
+
+    // 2. Any explicit female voice (Microsoft Zira, Microsoft Jenny, Aria, etc.)
+    v = nonMaleVoices.find(voice => {
+      const name = voice.name.toLowerCase();
+      return femaleNames.some(f => name.includes(f));
+    });
+    if (v) return v;
+
+    // 3. Any non-male Indian voice
+    v = nonMaleVoices.find(voice => voice.lang.includes('IN') || voice.lang.includes('hi') || voice.name.toLowerCase().includes('india'));
+    if (v) return v;
+
+    // 4. Any non-male voice
+    if (nonMaleVoices.length > 0) return nonMaleVoices[0];
+
+    // 5. Fallback: return the last voice in the list (on Windows, Zira is after David)
+    return voices[voices.length - 1];
+  }
+
   speak(text, lang = 'hinglish') {
     if (!this.ttsEnabled || !this.synthesis) return;
 
     try {
       this.synthesis.cancel();
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      // Soft, gentle female voice parameters (calm, polite Indian assistant)
-      utterance.rate = 0.92;   // Gentle, natural conversational pace
-      utterance.pitch = 1.18;  // Soft, clear female tone
-      utterance.volume = 0.95;
+      const doSpeak = () => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        // Soft, gentle female voice tuning (sweet, polite, light female assistant)
+        utterance.pitch = 1.15;  // Natural, sweet female pitch (avoids deep male & chipmunk)
+        utterance.rate = 0.94;   // Gentle, conversational speed
+        utterance.volume = 0.85; // Soft and gentle volume (not loud or booming)
 
-      const voices = this.synthesis.getVoices() || [];
-      let targetVoice = null;
+        const femaleVoice = this.getBestFemaleVoice();
+        if (femaleVoice) {
+          utterance.voice = femaleVoice;
+          utterance.lang = femaleVoice.lang;
+        } else {
+          utterance.lang = 'en-IN';
+        }
 
-      // Female Indian names across browsers (Windows/Edge/Chrome/Android/macOS)
-      const femaleKeywords = [
-        'neerja', 'heera', 'swara', 'veena', 'aditi', 'kavya', 
-        'female', 'zira', 'siri', 'samantha', 'victoria', 'woman'
-      ];
+        this.synthesis.speak(utterance);
+      };
 
-      // 1. First priority: Indian female voice (hi-IN or en-IN)
-      targetVoice = voices.find(v => {
-        const name = v.name.toLowerCase();
-        const isIndian = v.lang.includes('IN') || v.lang.includes('hi') || name.includes('india') || name.includes('hindi');
-        const isFemale = femaleKeywords.some(k => name.includes(k));
-        return isIndian && isFemale;
-      });
-
-      // 2. Second priority: Any Indian voice (Google Hindi, Microsoft, etc.)
-      if (!targetVoice) {
-        targetVoice = voices.find(v => v.lang === 'hi-IN' || v.name.includes('Google हिन्दी') || v.name.includes('Microsoft Heera') || v.name.includes('Microsoft Neerja'));
-      }
-
-      // 3. Third priority: Any Indian English voice
-      if (!targetVoice) {
-        targetVoice = voices.find(v => v.lang === 'en-IN' || v.name.toLowerCase().includes('india'));
-      }
-
-      // 4. Fourth priority: Any female voice available
-      if (!targetVoice) {
-        targetVoice = voices.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
-      }
-
-      if (targetVoice) {
-        utterance.voice = targetVoice;
-        utterance.lang = targetVoice.lang;
+      const currentVoices = (this.voices && this.voices.length) ? this.voices : (this.synthesis.getVoices() || []);
+      if (currentVoices.length === 0) {
+        let executed = false;
+        const trigger = () => {
+          if (!executed) {
+            executed = true;
+            this.voices = this.synthesis.getVoices() || [];
+            doSpeak();
+          }
+        };
+        this.synthesis.onvoiceschanged = trigger;
+        setTimeout(trigger, 150);
       } else {
-        utterance.lang = 'hi-IN';
+        doSpeak();
       }
-
-      this.synthesis.speak(utterance);
     } catch (e) {
       console.warn("Speech synthesis error:", e);
     }

@@ -1010,9 +1010,9 @@ class DukaanSaathiApp {
 
       if (!orders.length) {
         container.innerHTML = `
-          <div style="text-align: center; padding: 40px; background:#fff; border-radius:14px; border:1px solid #CCCACC">
-            <h3>${this.t('No orders yet', 'अभी तक कोई ऑर्डर नहीं है')}</h3>
-            <p style="color:#64748B; margin: 10px 0 16px;">${this.t('Speak: "Sharma Traders se 5 bag atta book karo" to place your first wholesale order.', 'अपना पहला थोक ऑर्डर बुक करने के लिए बोलें: "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"')}</p>
+          <div style="text-align: center; padding: 40px; background:#132235; border-radius:14px; border:1px solid #254467; color:#E8F4FA;">
+            <h3 style="color:#BEE9E8;">${this.t('No orders yet', 'अभी तक कोई ऑर्डर नहीं है')}</h3>
+            <p style="color:#8FB7D2; margin: 10px 0 16px;">${this.t('Speak: "Sharma Traders se 5 bag atta book karo" to place your first wholesale order.', 'अपना पहला थोक ऑर्डर बुक करने के लिए बोलें: "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"')}</p>
             <button class="btn btn-action-orange" onclick="document.getElementById('heroMicBtn').click()">
               🎤 ${this.t('Book by Voice', 'बोलकर ऑर्डर करें')}
             </button>
