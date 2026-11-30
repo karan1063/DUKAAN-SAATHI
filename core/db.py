@@ -252,8 +252,9 @@ class DukaanSaathiDB:
         if "status_history" not in order_data:
             order_data["status_history"] = [
                 {
-                    "status": "pending",
+                    "status": "placed",
                     "timestamp": datetime.now().isoformat(),
+                    "note": "Voice order placed",
                     "note_hinglish": "Order kirana dukan se place kiya gaya.",
                     "note_hindi": "ऑर्डर किराना दुकान से दर्ज किया गया।"
                 }

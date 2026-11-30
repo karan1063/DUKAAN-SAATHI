@@ -1,7 +1,7 @@
 /**
  * DukaanSaathi - Voice Interaction Engine
- * Robust Speech Recognition with Hindi (hi-IN) and Hinglish support,
- * hardware microphone permission detection, live audio state, and fail-safe recovery.
+ * Pure Devanagari Hindi TTS with Web Speech API, live hi-IN recognition,
+ * subtitle callbacks, replay and stop controls.
  */
 
 class VoiceEngine {
@@ -13,12 +13,14 @@ class VoiceEngine {
     this.currentLanguage = options.language || 'hindi';
     this.hasReceivedSpeech = false;
     this.silenceTimer = null;
+    this.lastSpokenText = '';
     
     // Callbacks
     this.onStateChange = options.onStateChange || (() => {});
     this.onTranscript = options.onTranscript || (() => {});
     this.onCommandRecognized = options.onCommandRecognized || (() => {});
     this.onError = options.onError || (() => {});
+    this.onSubtitle = options.onSubtitle || (() => {});
 
     // Active media stream for live mic access
     this.activeStream = null;
@@ -42,7 +44,7 @@ class VoiceEngine {
   initRecognition() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      console.warn("SpeechRecognition not supported in this browser. Quick voice demo buttons & typing are active.");
+      console.warn("SpeechRecognition not supported in this browser.");
       return;
     }
 
@@ -51,18 +53,17 @@ class VoiceEngine {
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
       this.recognition.maxAlternatives = 2;
-      this.recognition.lang = 'hi-IN'; // Default to Indian Hindi & Hinglish
+      this.recognition.lang = 'hi-IN'; // Pure Indian Hindi & Hinglish
 
       this.recognition.onstart = () => {
         this.isListening = true;
         this.hasReceivedSpeech = false;
-        this.onStateChange('listening', 'माइक चालू है... बोलिए! (Listening...)');
+        this.onStateChange('listening', 'माइक चालू है... बोलिए!');
         
-        // Auto-detect if silence persists
         clearTimeout(this.silenceTimer);
         this.silenceTimer = setTimeout(() => {
           if (this.isListening && !this.hasReceivedSpeech) {
-            this.onStateChange('listening', 'आवाज़ का इंतज़ार है... साफ़ बोलें या नीचे से बटन चुनें');
+            this.onStateChange('listening', 'आवाज़ का इंतज़ार है... साफ़ बोलें');
           }
         }, 3500);
       };
@@ -100,7 +101,7 @@ class VoiceEngine {
           this.hasDispatchedCommand = true;
           this.isListening = false;
           clearTimeout(this.silenceTimer);
-          this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
+          this.onStateChange('processing', 'आदेश समझ लिया गया है...');
           this.onCommandRecognized(finalTranscript.trim());
         }
       };
@@ -111,30 +112,28 @@ class VoiceEngine {
         console.warn("Speech recognition notice:", event.error);
 
         if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र एड्रेस बार में लॉक 🔒 या माइक आइकॉन क्लिक करके "Allow" करें।');
+          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में माइक Allow करें।');
         } else if (event.error === 'no-speech') {
-          // If we captured interim transcript before silence, dispatch it
           if (this.lastRecognizedText && !this.hasDispatchedCommand) {
             this.hasDispatchedCommand = true;
-            this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
+            this.onStateChange('processing', 'आदेश समझ लिया गया है...');
             this.onCommandRecognized(this.lastRecognizedText.trim());
           } else {
-            this.onStateChange('idle', 'कोई आवाज़ नहीं आई। "दोबारा बोलें" दबाएं या नीचे दिए गए बटन पर क्लिक करें।');
+            this.onStateChange('idle', 'कोई आवाज़ नहीं आई। फिर से बोलें।');
           }
         } else if (event.error === 'network') {
-          this.onError('इंटरनेट वॉइस सर्विस कनेक्ट नहीं हुई। आप नीचे किसी भी 1-क्लिक बटन से तुरंत आदेश दे सकते हैं।');
+          this.onError('इंटरनेट वॉइस सेवा कनेक्ट नहीं हुई।');
         } else {
-          this.onError(`माइक सूचना: ${event.error}. नीचे दिए गए 1-क्लिक बटन से तुरंत काम करें।`);
+          this.onError(`माइक सूचना: ${event.error}`);
         }
       };
 
       this.recognition.onend = () => {
         clearTimeout(this.silenceTimer);
         this.isListening = false;
-        // If we heard speech (e.g. "khata book pe le jao") but isFinal was never dispatched before end
         if (this.lastRecognizedText && !this.hasDispatchedCommand) {
           this.hasDispatchedCommand = true;
-          this.onStateChange('processing', 'आदेश समझ लिया गया है... (Processing...)');
+          this.onStateChange('processing', 'आदेश समझ लिया गया है...');
           this.onCommandRecognized(this.lastRecognizedText.trim());
         }
       };
@@ -146,12 +145,11 @@ class VoiceEngine {
   setLanguage(lang) {
     this.currentLanguage = lang;
     if (this.recognition) {
-      // In Web Speech API, 'hi-IN' reliably handles Hindi and natural Hinglish
-      this.recognition.lang = (lang === 'en' || lang === 'english') ? 'en-IN' : 'hi-IN';
+      this.recognition.lang = 'hi-IN';
     }
   }
 
-  async startListening(lang = 'hindi') {
+  async startListening() {
     if (this.synthesis && this.synthesis.speaking) {
       this.synthesis.cancel();
     }
@@ -159,28 +157,27 @@ class VoiceEngine {
     this.lastRecognizedText = '';
     this.hasDispatchedCommand = false;
 
-    // Explicitly request microphone stream so browser shows live recording indicator
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         if (!this.activeStream) {
           this.activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         }
       } catch (err) {
-        console.warn("Microphone hardware access warning:", err);
+        console.warn("Microphone access warning:", err);
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र एड्रेस बार में लॉक 🔒 या माइक आइकॉन पर क्लिक करके "Allow" करें।');
+          this.onError('माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में Allow करें।');
           return;
         }
       }
     }
 
     if (!this.recognition) {
-      this.onError("इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है। आप नीचे दिए गए 1-क्लिक बटनों या लिखकर तुरंत आदेश दे सकते हैं।");
+      this.onError("इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है।");
       return;
     }
 
     try {
-      this.setLanguage(lang);
+      this.recognition.lang = 'hi-IN';
       this.recognition.start();
     } catch (err) {
       try {
@@ -219,74 +216,88 @@ class VoiceEngine {
     setTimeout(() => {
       this.onStateChange('processing', 'आदेश समझ रहे हैं...');
       this.onCommandRecognized(text.trim());
-    }, 300);
+    }, 200);
   }
 
-  getBestFemaleVoice() {
+  getBestHindiVoice() {
     if (!this.synthesis) return null;
     const voices = (this.voices && this.voices.length) ? this.voices : (this.synthesis.getVoices() || []);
     if (!voices.length) return null;
 
-    const maleNames = ['ravi', 'hemant', 'david', 'mark', 'george', 'guy', 'male', 'man', 'stefan', 'sean', 'richard'];
-    const femaleNames = [
-      'neerja', 'heera', 'swara', 'veena', 'aditi', 'kavya', 'priya',
-      'female', 'zira', 'jenny', 'aria', 'libby', 'sonia', 'siri', 
-      'samantha', 'victoria', 'woman', 'girl', 'kalpana'
-    ];
-
-    // Filter out known heavy male voices
-    const nonMaleVoices = voices.filter(v => {
-      const name = v.name.toLowerCase();
-      return !maleNames.some(m => name.includes(m));
-    });
-
-    // 1. Indian Female Voice (Neerja, Heera, Swara, Aditi, etc.)
-    let v = nonMaleVoices.find(voice => {
+    // 1. Prefer Google हिन्दी or Microsoft Swara / Madhur / Neerja
+    const topHindiNames = ['google हिन्दी', 'swara', 'madhur', 'neerja', 'kalpana', 'hemant'];
+    let v = voices.find(voice => {
       const name = voice.name.toLowerCase();
-      const isIndian = voice.lang.includes('IN') || voice.lang.includes('hi') || name.includes('india') || name.includes('hindi');
-      const isFemale = femaleNames.some(f => name.includes(f));
-      return isIndian && isFemale;
+      const isHindi = voice.lang.includes('hi') || name.includes('hindi') || name.includes('हिन्दी');
+      return isHindi && topHindiNames.some(t => name.includes(t));
     });
     if (v) return v;
 
-    // 2. Any explicit female voice (Microsoft Zira, Microsoft Jenny, Aria, etc.)
-    v = nonMaleVoices.find(voice => {
+    // 2. Any hi-IN or Hindi voice
+    v = voices.find(voice => {
       const name = voice.name.toLowerCase();
-      return femaleNames.some(f => name.includes(f));
+      return voice.lang.includes('hi') || name.includes('hindi') || name.includes('हिन्दी');
     });
     if (v) return v;
 
-    // 3. Any non-male Indian voice
-    v = nonMaleVoices.find(voice => voice.lang.includes('IN') || voice.lang.includes('hi') || voice.name.toLowerCase().includes('india'));
+    // 3. Fall back to Indian English (en-IN: Heera, Ravi, Google English India)
+    v = voices.find(voice => {
+      const name = voice.name.toLowerCase();
+      return voice.lang.includes('IN') || name.includes('india');
+    });
     if (v) return v;
 
-    // 4. Any non-male voice
-    if (nonMaleVoices.length > 0) return nonMaleVoices[0];
-
-    // 5. Fallback: return the last voice in the list (on Windows, Zira is after David)
-    return voices[voices.length - 1];
+    // 4. Any available voice
+    return voices[0] || null;
   }
 
-  speak(text, lang = 'hinglish') {
+  cleanSpokenText(raw) {
+    if (!raw) return '';
+    // Strip emojis, symbols, markdown, and keep clean Devanagari Hindi, numbers, punctuation
+    let text = raw.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '');
+    text = text.replace(/[*_#~`]/g, '');
+    text = text.replace(/\s+/g, ' ').trim();
+    
+    // Limit to max 1-2 short sentences
+    const sentences = text.split(/(?<=[।!?])/).filter(s => s.trim().length > 0);
+    if (sentences.length > 2) {
+      text = sentences.slice(0, 2).join(' ');
+    }
+    return text.trim();
+  }
+
+  speak(text) {
     if (!this.ttsEnabled || !this.synthesis) return;
 
     try {
       this.synthesis.cancel();
 
-      const doSpeak = () => {
-        const utterance = new SpeechSynthesisUtterance(text);
-        // Soft, gentle female voice tuning (sweet, polite, light female assistant)
-        utterance.pitch = 1.15;  // Natural, sweet female pitch (avoids deep male & chipmunk)
-        utterance.rate = 0.94;   // Gentle, conversational speed
-        utterance.volume = 0.85; // Soft and gentle volume (not loud or booming)
+      const cleaned = this.cleanSpokenText(text);
+      if (!cleaned) return;
 
-        const femaleVoice = this.getBestFemaleVoice();
-        if (femaleVoice) {
-          utterance.voice = femaleVoice;
-          utterance.lang = femaleVoice.lang;
-        } else {
-          utterance.lang = 'en-IN';
+      this.lastSpokenText = cleaned;
+      this.onSubtitle(cleaned);
+
+      const doSpeak = () => {
+        const utterance = new SpeechSynthesisUtterance(cleaned);
+        // Requirement: lang "hi-IN", rate 0.9, pitch 1.0
+        utterance.lang = 'hi-IN';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+
+        const bestVoice = this.getBestHindiVoice();
+        if (bestVoice) {
+          utterance.voice = bestVoice;
         }
+
+        utterance.onend = () => {
+          // Keep subtitle visible for read-along
+        };
+
+        utterance.onerror = (e) => {
+          console.warn("Speech synthesis playback notice:", e);
+        };
 
         this.synthesis.speak(utterance);
       };
@@ -311,9 +322,16 @@ class VoiceEngine {
     }
   }
 
+  replay() {
+    if (this.lastSpokenText) {
+      this.speak(this.lastSpokenText);
+    }
+  }
+
   stopSpeaking() {
     if (this.synthesis) {
       this.synthesis.cancel();
     }
+    this.onSubtitle('');
   }
 }

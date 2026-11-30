@@ -1391,9 +1391,27 @@ INITIAL_ORDERS = [
         "total_amount": 1900,
         "status": "out_for_delivery",  # placed | accepted | out_for_delivery | delivered | cancelled
         "status_history": [
-            {"status": "placed", "timestamp": "2026-11-27T10:15:00", "note": "Voice order placed"},
-            {"status": "accepted", "timestamp": "2026-11-27T10:30:00", "note": "Sharma Traders accepted"},
-            {"status": "out_for_delivery", "timestamp": "2026-11-27T12:00:00", "note": "Tempo dispatch #DL-1L-8821"}
+            {
+                "status": "placed",
+                "timestamp": "2026-11-27T10:15:00",
+                "note": "Voice order placed",
+                "note_hindi": "बोलकर ऑर्डर दर्ज किया गया",
+                "note_hinglish": "Voice order placed kiya gaya"
+            },
+            {
+                "status": "accepted",
+                "timestamp": "2026-11-27T10:30:00",
+                "note": "Sharma Traders accepted",
+                "note_hindi": "शर्मा ट्रेडर्स ने ऑर्डर स्वीकार किया",
+                "note_hinglish": "Sharma Traders ne order accept kiya"
+            },
+            {
+                "status": "out_for_delivery",
+                "timestamp": "2026-11-27T12:00:00",
+                "note": "Tempo dispatch #DL-1L-8821",
+                "note_hindi": "टेंपो रवाना हुआ (#DL-1L-8821)",
+                "note_hinglish": "Tempo dispatch #DL-1L-8821"
+            }
         ],
         "created_via": "voice",
         "created_at": "2026-11-27T10:15:00",
@@ -1423,10 +1441,34 @@ INITIAL_ORDERS = [
         "total_amount": 1560,
         "status": "delivered",
         "status_history": [
-            {"status": "placed", "timestamp": "2026-11-26T14:00:00", "note": "Online order placed"},
-            {"status": "accepted", "timestamp": "2026-11-26T14:05:00", "note": "Express warehouse packed"},
-            {"status": "out_for_delivery", "timestamp": "2026-11-26T14:20:00", "note": "Delivery boy out"},
-            {"status": "delivered", "timestamp": "2026-11-26T14:45:00", "note": "Delivered to shop"}
+            {
+                "status": "placed",
+                "timestamp": "2026-11-26T14:00:00",
+                "note": "Online order placed",
+                "note_hindi": "ऑनलाइन ऑर्डर दर्ज हुआ",
+                "note_hinglish": "Online order place hua"
+            },
+            {
+                "status": "accepted",
+                "timestamp": "2026-11-26T14:05:00",
+                "note": "Express warehouse packed",
+                "note_hindi": "गोदाम से सामान पैक हुआ",
+                "note_hinglish": "Warehouse se pack hua"
+            },
+            {
+                "status": "out_for_delivery",
+                "timestamp": "2026-11-26T14:20:00",
+                "note": "Delivery boy out",
+                "note_hindi": "डिलीवरी बॉय दुकान के लिए निकला",
+                "note_hinglish": "Delivery boy dukaan ke liye nikla"
+            },
+            {
+                "status": "delivered",
+                "timestamp": "2026-11-26T14:45:00",
+                "note": "Delivered to shop",
+                "note_hindi": "दुकान पर सामान डिलीवर हुआ",
+                "note_hinglish": "Dukaan par deliver hua"
+            }
         ],
         "created_via": "voice",
         "created_at": "2026-11-26T14:00:00",

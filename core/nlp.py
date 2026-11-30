@@ -167,9 +167,9 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["action"] = "navigate_tab"
         result["target_tab"] = "passbook"
         result["interpreted_summary_hinglish"] = "Khata book par jana"
-        result["interpreted_summary_hindi"] = "खाता बुक (उधार-जमा) पर जाना"
-        result["reply_hinglish"] = "Khata book open ho rahi hai. Yahan aap customer udhaar, crates aur WhatsApp reminder dekh sakte hain."
-        result["reply_hindi"] = "खाता बुक खोली जा रही है। यहाँ आप ग्राहकों का उधार, खाली क्रेट/बोतलें और व्हाट्सएप तकादा देख सकते हैं।"
+        result["interpreted_summary_hindi"] = "खाता बुक खोलना"
+        result["reply_hinglish"] = "Khata book open ho gayi hai."
+        result["reply_hindi"] = "खाता बुक खोल दी गई है।"
         return result
 
     # 0b. Navigate to Booking / Wholesale Suppliers
@@ -181,10 +181,10 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["intent"] = "navigate_wholesalers"
         result["action"] = "navigate_tab"
         result["target_tab"] = "wholesalers"
-        result["interpreted_summary_hinglish"] = "Thok suppliers & booking par jana"
-        result["interpreted_summary_hindi"] = "थोक सप्लायर व सामान बुकिंग पर जाना"
-        result["reply_hinglish"] = "Wholesale suppliers list open ho rahi hai. Yahan se aap naya samaan book kar sakte hain."
-        result["reply_hindi"] = "थोक सप्लायर लिस्ट खोली जा रही है। यहाँ से आप आटा, चीनी, तेल आदि थोक भाव पर मंगा सकते हैं।"
+        result["interpreted_summary_hinglish"] = "Thok suppliers par jana"
+        result["interpreted_summary_hindi"] = "थोक सप्लायर सूची खोलना"
+        result["reply_hinglish"] = "Wholesale suppliers list open ho gayi hai."
+        result["reply_hindi"] = "थोक सप्लायर सूची खोल दी गई है।"
         return result
 
     # 0c. Navigate to Shop Stock / Inventory
@@ -198,9 +198,9 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["action"] = "navigate_tab"
         result["target_tab"] = "inventory"
         result["interpreted_summary_hinglish"] = "Dukaan ka stock par jana"
-        result["interpreted_summary_hindi"] = "दुकान का सामान (स्टॉक) पर जाना"
-        result["reply_hinglish"] = "Shop inventory aur stock list open ho rahi hai. Yahan aap low stock aur expiry check kar sakte hain."
-        result["reply_hindi"] = "दुकान का सामान और स्टॉक लिस्ट खोली जा रही है। यहाँ आप कम स्टॉक और एक्सपायरी जांच सकते हैं।"
+        result["interpreted_summary_hindi"] = "दुकान का स्टॉक खोलना"
+        result["reply_hinglish"] = "Dukaan ka stock open ho gaya hai."
+        result["reply_hindi"] = "दुकान का स्टॉक खोल दिया गया है।"
         return result
 
     # 0d. Navigate to Orders / Tracking
@@ -214,9 +214,9 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["action"] = "navigate_tab"
         result["target_tab"] = "orders"
         result["interpreted_summary_hinglish"] = "Orders & tracking par jana"
-        result["interpreted_summary_hindi"] = "ऑर्डर और डिलीवरी स्थिति पर जाना"
-        result["reply_hinglish"] = "Aapke orders ki tracking status open ho rahi hai."
-        result["reply_hindi"] = "आपके ऑर्डर्स की ट्रैकिंग स्थिति खोली जा रही है।"
+        result["interpreted_summary_hindi"] = "ऑर्डर ट्रैकिंग खोलना"
+        result["reply_hinglish"] = "Aapke orders ki tracking open ho gayi hai."
+        result["reply_hindi"] = "आपके ऑर्डर की स्थिति खोल दी गई है।"
         return result
 
     # 0e. Navigate to Dashboard
@@ -224,10 +224,10 @@ def parse_voice_command(transcript, db, current_language="auto"):
         result["intent"] = "navigate_dashboard"
         result["action"] = "navigate_tab"
         result["target_tab"] = "dashboard"
-        result["interpreted_summary_hinglish"] = "Dashboard par jana"
-        result["interpreted_summary_hindi"] = "डैशबोर्ड पर जाना"
-        result["reply_hinglish"] = "Dashboard open ho gaya hai."
-        result["reply_hindi"] = "डैशबोर्ड खोला जा रहा है।"
+        result["interpreted_summary_hinglish"] = "Home screen par jana"
+        result["interpreted_summary_hindi"] = "होम स्क्रीन खोलना"
+        result["reply_hinglish"] = "Home screen open ho gayi hai."
+        result["reply_hindi"] = "होम स्क्रीन खोल दी गई है।"
         return result
 
     # 0f. Wholesaler navigation commands
@@ -415,16 +415,8 @@ def parse_voice_command(transcript, db, current_language="auto"):
             }
             result["interpreted_summary_hinglish"] = f"{w_name} se {qty} {unit_name_en} {prod_name_en} (₹{total_est})"
             result["interpreted_summary_hindi"] = f"{w_name_hi} से {qty} {unit_name_hi} {prod_name_hi} (₹{total_est})"
-            result["reply_hinglish"] = (
-                f"{w_name} se {qty} {unit_name_en} {prod_name_en} ka order draft kar liya hai. "
-                f"Rate ₹{unit_price} prati {unit_name_en}, kul juka ₹{total_est} banega. "
-                f"Order confirm karne ke liye 'Haan book karo' bolein ya button dabayein."
-            )
-            result["reply_hindi"] = (
-                f"{w_name_hi} से {qty} {unit_name_hi} {prod_name_hi} का ऑर्डर तैयार कर लिया है। "
-                f"भाव ₹{unit_price} प्रति {unit_name_hi}, कुल अनुमान ₹{total_est} है। "
-                f"ऑर्डर पक्का करने के लिए 'हाँ बुक करो' बोलें या कन्फर्म बटन दबाएं।"
-            )
+            result["reply_hinglish"] = f"{w_name} ko {qty} {unit_name_en} {prod_name_en} ka order taiyar hai. Confirm karein."
+            result["reply_hindi"] = f"{w_name_hi} को {qty} {unit_name_hi} {prod_name_hi} का ऑर्डर तैयार है। पक्का करने के लिए हाँ बोलें।"
             return result
 
     # 3. INTENT: Check inventory stock (e.g. "Cheeni ke kitne packet bache hain?", "चीनी के कितने पैकेट बचे हैं?")
@@ -646,13 +638,12 @@ def parse_voice_command(transcript, db, current_language="auto"):
         return result
 
     # Fallback for unrecognized voice queries
-    result["intent"] = "general_query"
-    result["reply_hinglish"] = (
-        f"Aapne kaha: '{text}'. Main aapke wholesalers dikha sakta hoon, order book kar sakta hoon, "
-        f"stock aur expiry check kar sakta hoon, ya udhaar passbook dekh sakta hoon."
-    )
-    result["reply_hindi"] = (
-        f"आपने कहा: '{text}'। मैं थोक व्यापारी खोज सकता हूँ, नया ऑर्डर बुक कर सकता हूँ, "
-        f"स्टॉक और एक्सपायरी बता सकता हूँ, या उधार खाता देख सकता हूँ।"
-    )
+    result["intent"] = "not_understood"
+    result["reply_hinglish"] = "Fir se bolein."
+    result["reply_hindi"] = "फिर से बोलिए।"
+    result["suggestions"] = [
+        {"text": "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो", "cmd": "Haldiram se 2 dibbe rasgulla book karo"},
+        {"text": "खाता बुक दिखाओ", "cmd": "Khata book dikhao"},
+        {"text": "स्टॉक दिखाओ", "cmd": "Stock dikhao"}
+    ]
     return result
