@@ -176,29 +176,55 @@ class VoiceEngine {
     }, 300);
   }
 
-  speak(text, lang = 'hindi') {
+  speak(text, lang = 'hinglish') {
     if (!this.ttsEnabled || !this.synthesis) return;
 
     try {
       this.synthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
+      // Soft, gentle female voice parameters (calm, polite Indian assistant)
+      utterance.rate = 0.92;   // Gentle, natural conversational pace
+      utterance.pitch = 1.18;  // Soft, clear female tone
+      utterance.volume = 0.95;
 
       const voices = this.synthesis.getVoices() || [];
       let targetVoice = null;
 
-      if (lang === 'hindi' || lang === 'hi') {
-        utterance.lang = 'hi-IN';
-        targetVoice = voices.find(v => v.lang.includes('hi') || v.name.includes('Hindi'));
-      } else {
-        utterance.lang = 'en-IN';
-        targetVoice = voices.find(v => v.lang === 'en-IN' || v.name.includes('India'));
+      // Female Indian names across browsers (Windows/Edge/Chrome/Android/macOS)
+      const femaleKeywords = [
+        'neerja', 'heera', 'swara', 'veena', 'aditi', 'kavya', 
+        'female', 'zira', 'siri', 'samantha', 'victoria', 'woman'
+      ];
+
+      // 1. First priority: Indian female voice (hi-IN or en-IN)
+      targetVoice = voices.find(v => {
+        const name = v.name.toLowerCase();
+        const isIndian = v.lang.includes('IN') || v.lang.includes('hi') || name.includes('india') || name.includes('hindi');
+        const isFemale = femaleKeywords.some(k => name.includes(k));
+        return isIndian && isFemale;
+      });
+
+      // 2. Second priority: Any Indian voice (Google Hindi, Microsoft, etc.)
+      if (!targetVoice) {
+        targetVoice = voices.find(v => v.lang === 'hi-IN' || v.name.includes('Google हिन्दी') || v.name.includes('Microsoft Heera') || v.name.includes('Microsoft Neerja'));
+      }
+
+      // 3. Third priority: Any Indian English voice
+      if (!targetVoice) {
+        targetVoice = voices.find(v => v.lang === 'en-IN' || v.name.toLowerCase().includes('india'));
+      }
+
+      // 4. Fourth priority: Any female voice available
+      if (!targetVoice) {
+        targetVoice = voices.find(v => femaleKeywords.some(k => v.name.toLowerCase().includes(k)));
       }
 
       if (targetVoice) {
         utterance.voice = targetVoice;
+        utterance.lang = targetVoice.lang;
+      } else {
+        utterance.lang = 'hi-IN';
       }
 
       this.synthesis.speak(utterance);

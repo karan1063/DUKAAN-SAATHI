@@ -21,23 +21,23 @@
       <div class="login-brand-header">
         <div class="login-brand-icon">🎙️</div>
         <div>
-          <h1 class="login-brand-title">दुकानसाथी <span class="tag">लॉगिन</span></h1>
-          <p class="login-brand-sub">DukaanSaathi • बोलकर चलाएं अपनी दुकान व थोक व्यापार</p>
+          <h1 class="login-brand-title">DukaanSaathi <span class="tag">Login</span></h1>
+          <p class="login-brand-sub">DukaanSaathi • Bolkar chalayein apni dukaan aur wholesale vyapar</p>
         </div>
       </div>
 
       <div class="login-welcome-banner">
-        <h2>नमस्ते! दुकानसाथी में आपका स्वागत है 🙏</h2>
-        <p>अपनी भूमिका (दुकानदार या थोक व्यापारी) चुनें और 1-क्लिक में लॉगिन करें।</p>
+        <h2>Namaste! DukaanSaathi me aapka swagat hai 🙏</h2>
+        <p>Apna role (Kirana Dukandaar ya Wholesaler) chunein aur 1-click me login karein.</p>
       </div>
 
       <!-- Role Tabs for Login -->
       <div class="login-role-tabs">
         <button id="loginTabKirana" class="login-role-tab active" type="button">
-          <span>🏪</span> छोटा दुकानदार (किराना)
+          <span>🏪</span> Kirana Dukandaar (Shopkeeper)
         </button>
         <button id="loginTabWholesaler" class="login-role-tab" type="button">
-          <span>🚚</span> थोक व्यापारी (सप्लायर)
+          <span>🚚</span> Wholesaler (Supplier)
         </button>
       </div>
 
@@ -46,28 +46,28 @@
         <div class="login-profile-card">
           <div class="profile-avatar">🏪</div>
           <div class="profile-details">
-            <div class="profile-name">जय दुर्गा किराना स्टोर</div>
-            <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
-            <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
+            <div class="profile-name">Jai Durga Kirana Store</div>
+            <div class="profile-owner">Dukandaar: Rajesh Gupta • Karkardooma, Delhi</div>
+            <div class="profile-features-chip">✓ Voice Wholesale Booking • ✓ Khata Book • ✓ Stock & Expiry</div>
           </div>
         </div>
 
         <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
-          <div class="form-group" style="margin-bottom: 12px;">
-            <label style="font-weight:600; font-size:0.85rem; color:#374151;">मोबाइल नंबर</label>
-            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly style="background:#F9FAFB; font-weight:600;">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label style="font-weight:700; font-size:0.88rem; color:#FFFFFF; margin-bottom:6px; display:block;">📱 Mobile Number (मोबाइल नंबर)</label>
+            <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly style="background:#0E1017; color:#FFFFFF; border:1px solid #3A3F58; font-weight:700; font-size:1.05rem; padding:12px; letter-spacing:0.5px;">
           </div>
-          <div class="form-group" style="margin-bottom: 16px;">
-            <label style="font-weight:600; font-size:0.85rem; color:#374151;">सुरक्षा पिन (Security PIN)</label>
-            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="background:#F9FAFB; font-weight:600; letter-spacing:4px;">
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label style="font-weight:700; font-size:0.88rem; color:#FFFFFF; margin-bottom:6px; display:block;">🔒 Security PIN (सुरक्षा पिन)</label>
+            <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly style="background:#0E1017; color:#FFFFFF; border:1px solid #3A3F58; font-weight:700; font-size:1.15rem; letter-spacing:6px; padding:12px;">
           </div>
           
-          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:12px; margin-bottom:10px;">
-            🏪 दुकानदार के रूप में लॉगिन करें (Login)
+          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:13px; margin-bottom:10px;">
+            🏪 Login as Kirana Dukandaar (दुकान खोलें)
           </button>
           
-          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('kirana');">
-            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
+          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('kirana');" style="padding:11px; font-weight:700;">
+            ⚡ 1-Click Direct Demo Login (Jai Durga Kirana)
           </button>
         </form>
       </div>
@@ -77,34 +77,34 @@
         <div class="login-profile-card">
           <div class="profile-avatar" style="background:rgba(212, 163, 115, 0.15); color:var(--light-bronze);">🚚</div>
           <div class="profile-details">
-            <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
-            <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली (8 किमी दायरा)</div>
-            <div class="profile-features-chip">✓ किराना दुकानों के नए ऑर्डर • ✓ थोक कैटलॉग व भाव • ✓ बिक्री रिपोर्ट</div>
+            <div class="profile-name">Sharma Traders (शर्मा ट्रेडर्स)</div>
+            <div class="profile-owner">Malik: Mohan Sharma • Chawri Bazar, Delhi (8 km radius)</div>
+            <div class="profile-features-chip">✓ Kirana Store Orders • ✓ Wholesale Catalogue • ✓ Sales Report</div>
           </div>
         </div>
 
         <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
-          <div class="form-group" style="margin-bottom: 12px;">
-            <label style="font-weight:600; font-size:0.85rem; color:#374151;">मोबाइल नंबर</label>
-            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly style="background:#F9FAFB; font-weight:600;">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label style="font-weight:700; font-size:0.88rem; color:#FFFFFF; margin-bottom:6px; display:block;">📱 Mobile Number (मोबाइल नंबर)</label>
+            <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly style="background:#0E1017; color:#FFFFFF; border:1px solid #3A3F58; font-weight:700; font-size:1.05rem; padding:12px; letter-spacing:0.5px;">
           </div>
-          <div class="form-group" style="margin-bottom: 16px;">
-            <label style="font-weight:600; font-size:0.85rem; color:#374151;">सुरक्षा पिन (Security PIN)</label>
-            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="background:#F9FAFB; font-weight:600; letter-spacing:4px;">
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label style="font-weight:700; font-size:0.88rem; color:#FFFFFF; margin-bottom:6px; display:block;">🔒 Security PIN (सुरक्षा पिन)</label>
+            <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly style="background:#0E1017; color:#FFFFFF; border:1px solid #3A3F58; font-weight:700; font-size:1.15rem; letter-spacing:6px; padding:12px;">
           </div>
           
-          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:12px; margin-bottom:10px;">
-            🚚 थोक व्यापारी के रूप में लॉगिन करें (Login)
+          <button type="submit" class="btn btn-action-orange btn-block" style="font-size:1.05rem; padding:13px; margin-bottom:10px;">
+            🚚 Login as Wholesaler (सप्लायर मोड)
           </button>
           
-          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('wholesaler');">
-            ⚡ 1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+          <button type="button" class="btn btn-demo-quick btn-block" onclick="app.login('wholesaler');" style="padding:11px; font-weight:700;">
+            ⚡ 1-Click Direct Demo Login (Sharma Traders)
           </button>
         </form>
       </div>
 
       <div class="login-footer-info">
-        <span>💡 <strong>जज / परीक्षक डेमो मोड:</strong> किसी भी पासवर्ड की ज़रूरत नहीं, 1-क्लिक से सीधे अंदर जाएं और बोलकर आदेश दें!</span>
+        <span>💡 <strong>Judge / Demo Mode:</strong> Kisi bhi password ki zaroorat nahi, 1-Click se seedhe andar jayein aur bolkar order dein!</span>
       </div>
     </div>
   </div>
@@ -786,7 +786,7 @@
     <div class="voice-modal-box">
       <div class="voice-modal-header">
         <div class="voice-modal-title">
-          <span>🎙️</span> दुकानसाथी वॉइस असिस्टेंट (बोलकर बताएं)
+          <span>🎙️</span> DukaanSaathi Voice Assistant
         </div>
         <button id="voiceModalCloseBtn" class="modal-close-btn">&times;</button>
       </div>
@@ -798,16 +798,16 @@
             🎙️
           </div>
           <div id="voiceModalStatus" class="voice-status-text">
-            आपकी आवाज़ सुन रहे हैं... बोलिए!
+            Aapki aawaz sun rahe hain... boliye!
           </div>
           <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 8px;">
-            🔄 दोबारा बोलें (Tap to Speak Again)
+            🔄 Dobara bolein (Tap to Speak Again)
           </button>
         </div>
 
         <!-- Transcript Display -->
         <div id="voiceTranscriptBox" class="transcript-bubble">
-          बोलिए: "शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो"...
+          Boliye: "10 kilo aata book kar do" ya "Sharma Traders se 5 bag atta book karo"...
         </div>
 
         <!-- Spoken Response / Audio readout -->
@@ -819,8 +819,8 @@
         <!-- Interpreted Action Confirmation Card -->
         <div id="voiceActionCard" class="interpreted-action-card" style="display:none;">
           <div class="action-card-heading">
-            <span>आदेश की पुष्टि (Confirm Details):</span>
-            <span id="actionCardTitle" style="color:var(--orange-accent)">ऑर्डर तैयार</span>
+            <span>Order Confirmation (Details):</span>
+            <span id="actionCardTitle" style="color:var(--fresh-sky)">Order Ready</span>
           </div>
           <div id="actionCardDetails">
             <!-- Dynamic parameters -->
@@ -830,44 +830,55 @@
         <!-- Voice Modal Action Buttons -->
         <div class="voice-modal-actions" style="margin-bottom: 16px;">
           <button id="voiceModalConfirmBtn" class="btn btn-action-orange" style="display:none;">
-            ✓ हाँ, पक्का करो (Confirm Order)
+            ✓ Haan, Confirm Karein (Place Order)
           </button>
           <button id="voiceModalCancelBtn" class="btn btn-secondary">
-            रद्द करें (Cancel)
+            Radd karein (Cancel)
           </button>
         </div>
 
         <!-- Fail-safe: In-Modal Typing Bar (If mic blocked or noisy environment) -->
-        <div style="background: #F8FAF9; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 12px; margin-top: 10px; text-align: left;">
-          <div style="font-size: 0.78rem; font-weight: 700; color: #4B5563; margin-bottom: 6px;">
-            ⌨️ माइक काम न करे तो यहाँ लिखकर भी भेज सकते हैं:
+        <div style="background: #0C1826; border: 1px solid rgba(98, 182, 203, 0.3); border-radius: 12px; padding: 14px; margin-top: 12px; text-align: left;">
+          <div style="font-size: 0.8rem; font-weight: 700; color: #CAE9FF; margin-bottom: 8px;">
+            ⌨️ Mic band ho toh yahan type karke bhi bhej sakte hain:
           </div>
           <form id="formVoiceModalText" style="display: flex; gap: 8px;">
-            <input type="text" id="voiceModalTextInput" class="form-control" style="font-size: 0.88rem; padding: 8px 10px;" placeholder="जैसे: 5 बोरी आटा बुक करो, चीनी कितनी बची है...">
-            <button type="submit" class="btn btn-action-orange btn-sm" style="white-space: nowrap;">
-              भेजें (Go)
+            <input type="text" id="voiceModalTextInput" class="form-control" style="font-size: 0.88rem; padding: 10px 12px; background:#08101A; color:#FFFFFF; border:1px solid #1B4965;" placeholder="Jaise: 10 kilo aata book kar do, cheeni kitni bachi hai...">
+            <button type="submit" class="btn btn-action-orange btn-sm" style="white-space: nowrap; padding:0 18px;">
+              Bhejein (Go)
             </button>
           </form>
 
           <!-- In-Modal 1-Tap Quick Commands -->
-          <div style="margin-top: 10px;">
-            <div style="font-size: 0.72rem; font-weight: 700; color: var(--forest-green); margin-bottom: 4px;">
-              ⚡ या इनमें से तुरंत चुनें:
+          <div style="margin-top: 12px;">
+            <div style="font-size: 0.74rem; font-weight: 700; color: #62B6CB; margin-bottom: 6px;">
+              ⚡ Ya inme se 1-Tap karke order dein:
             </div>
             <div id="voiceModalQuickPills" style="display: flex; flex-wrap: wrap; gap: 6px;">
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="शर्मा ट्रेडर्स से 5 बोरी आटा बुक करो">
-                🌾 5 बोरी आटा बुक करो
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="10 kilo aata book kar do">
+                🌾 10 kilo aata book kar do
               </button>
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="चीनी के कितने पैकेट बचे हैं?">
-                🍬 चीनी का स्टॉक बताओ
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Sharma Traders se 5 bag atta book karo">
+                🌾 Sharma Traders se 5 bag atta
               </button>
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="चीनी के 10 पैकेट मंगाओ">
-                🛒 10 पैकेट चीनी मंगाओ
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
+                🍬 Haldiram Rasgulla (2 Tins)
               </button>
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="रमेश ने क्या उधार लिया था?">
-                📖 रमेश का उधार खाता
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Bikanervala se 5 packet ratlami sev mangao">
+                🥨 Bikanervala Ratlami Sev
               </button>
-              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="सुरेश को सामान लौटाने का रिमाइंडर दिखाओ">
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Cheeni ke kitne packet bache hain?">
+                📊 Cheeni ka stock check
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Ramesh ne kya udhaar liya tha?">
+                📖 Ramesh ka udhaar khata
+              </button>
+              <button type="button" class="cmd-chip modal-quick-chip" data-cmd="Suresh ko samaan lautane ka reminder dikhao">
+                💬 Suresh ko WhatsApp reminder
+              </button>
+            </div>
+          </div>
+        </div>
                 💬 सुरेश को तकादा भेजो
               </button>
             </div>

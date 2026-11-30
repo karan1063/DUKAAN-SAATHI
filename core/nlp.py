@@ -301,10 +301,13 @@ def parse_voice_command(transcript, db, current_language="auto"):
             result["reply_hindi"] = "आपके पास कोई थोक विक्रेता नहीं मिला।"
         return result
 
-    # 2. INTENT: Draft Order (e.g. "Sharma Traders se 5 bag atta book karo", "Cheeni ke 10 packet mangao")
-    if (("book karo" in text_lower or "mangao" in text_lower or "order karo" in text_lower or "bhejo" in text_lower or
-         "बुक करो" in text or "मंगाओ" in text or "ऑर्डर करो" in text or "खरीदना" in text or "order" in text_lower) and
-        not ("status" in text_lower or "track" in text_lower)):
+    # 2. INTENT: Draft Order (e.g. "Sharma Traders se 5 bag atta book karo", "10 kilo aata book kar do", "Cheeni ke 10 packet mangao")
+    is_order_intent = bool(re.search(
+        r'\b(book|order|mangao|mangwa|mangva|bhejo|bhej|kharid|chahiye|chaiye|lao|de do|बुक|मंगाओ|मंगवा|भेज|ऑर्डर|चाहिए|लाओ)\b',
+        text_lower
+    )) or "book" in text_lower or "मंगा" in text or "बुक" in text or "ऑर्डर" in text
+
+    if is_order_intent and not ("status" in text_lower or "track" in text_lower or "kahan hai" in text_lower):
 
         qty = extract_number(text) or 5
         cat = detect_product_category(text) or "atta"
