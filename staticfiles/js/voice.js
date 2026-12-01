@@ -23,6 +23,8 @@ class VoiceEngine {
     this.lastInterimText = '';
     this.hasDispatchedCommand = false;
     this.hadError = false;
+    // Debug log on screen: open the site with ?debug=1
+    this.debugOn = /[?&]debug=1/.test(window.location.search);
 
     // Preload & cache available voices
     this.voices = [];
@@ -36,6 +38,21 @@ class VoiceEngine {
     }
 
     this.initRecognition();
+  }
+
+  debugLog(msg) {
+    if (!this.debugOn) return;
+    try {
+      let box = document.getElementById('voiceDebugBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'voiceDebugBox';
+        box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#000;color:#0f0;font:12px/1.4 monospace;padding:6px 8px;max-height:40vh;overflow:auto;white-space:pre-wrap;';
+        document.body.appendChild(box);
+      }
+      box.textContent += new Date().toLocaleTimeString() + '  ' + msg + '\n';
+      box.scrollTop = box.scrollHeight;
+    } catch (e) { }
   }
 
   initRecognition() {
@@ -53,6 +70,7 @@ class VoiceEngine {
       this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
 
       this.recognition.onstart = () => {
+        this.debugLog('onstart: recognizer started');
         const isHi = this.currentLanguage === 'hindi';
         this.isListening = true;
         this.hasReceivedSpeech = false;
@@ -69,17 +87,26 @@ class VoiceEngine {
       };
 
       this.recognition.onaudiostart = () => {
+        this.debugLog('onaudiostart: mic audio capture started');
         const isHi = this.currentLanguage === 'hindi';
         this.onStateChange('listening', isHi ? 'माइक से आवाज़ आ रही है... बोलिए!' : 'Listening... Speak now!');
       };
 
       this.recognition.onspeechstart = () => {
+        this.debugLog('onspeechstart: speech detected');
         const isHi = this.currentLanguage === 'hindi';
         this.hasReceivedSpeech = true;
         this.onStateChange('listening', isHi ? 'आपकी आवाज़ सुनी जा रही है...' : 'Hearing your voice...');
       };
 
+      this.recognition.onsoundstart = () => this.debugLog('onsoundstart: sound detected');
+      this.recognition.onsoundend = () => this.debugLog('onsoundend');
+      this.recognition.onspeechend = () => this.debugLog('onspeechend');
+      this.recognition.onaudioend = () => this.debugLog('onaudioend');
+      this.recognition.onnomatch = () => this.debugLog('onnomatch');
+
       this.recognition.onresult = (event) => {
+        try { this.debugLog('onresult: ' + event.results[event.results.length - 1][0].transcript); } catch (e) { }
         this.hasReceivedSpeech = true;
         let interimTranscript = '';
         let finalTranscript = '';
@@ -116,6 +143,7 @@ class VoiceEngine {
       };
 
       this.recognition.onerror = (event) => {
+        this.debugLog('onerror: ' + event.error + ' ' + (event.message || ''));
         this.isListening = false;
         this.hadError = true;
         clearTimeout(this.silenceTimer);
@@ -146,6 +174,7 @@ class VoiceEngine {
       };
 
       this.recognition.onend = () => {
+        this.debugLog('onend: recognizer stopped');
         clearTimeout(this.silenceTimer);
         this.isListening = false;
         const isHi = this.currentLanguage === 'hindi';
@@ -195,6 +224,13 @@ class VoiceEngine {
       return;
     }
 
+    this.debugLog('startListening, lang=' + (preferredLang || this.currentLanguage) + ', supported=' + !!this.recognition);
+    try {
+      if (navigator.permissions) {
+        navigator.permissions.query({ name: 'microphone' }).then(p => this.debugLog('mic permission: ' + p.state)).catch(() => { });
+      }
+    } catch (e) { }
+
     // IMPORTANT: start recognition straight away, inside the user's tap.
     // Do NOT call getUserMedia first. Chrome asks for the mic permission by itself,
     // and on Android a separate getUserMedia stream (or waiting for it) makes
@@ -203,6 +239,7 @@ class VoiceEngine {
     try {
       this.recognition.lang = langCode;
       this.recognition.start();
+      this.debugLog('start() called');
     } catch (err) {
       console.warn("Recognition start failed, retrying:", err);
       try { this.recognition.stop(); } catch (e) { }
@@ -380,4 +417,5 @@ class VoiceEngine {
     }
     this.onSubtitle('');
   }
-}
+        }
+        
