@@ -548,6 +548,7 @@ class DukaanSaathiApp {
     // Voice Modal
     setTxt('voiceModalHeaderTitle', this.t('voice_modal_title', 'दुकानसाथी वॉयस असिस्टेंट'));
     setTxt('btnVoiceModalRetry', this.t('voice_tap_again', 'दोबारा बोलें'));
+    this._updateNoiseFilterButtonUI();
 
     // Subtitle Bar
     const subText = document.getElementById('voiceSubtitleText');
@@ -664,6 +665,14 @@ class DukaanSaathiApp {
       this.voiceEngine.startListening(langCode);
     });
     document.getElementById('voiceModalInlineMicBtn')?.addEventListener('click', triggerVoiceMicTap);
+    document.getElementById('btnVoiceNoiseFilter')?.addEventListener('click', () => {
+      if (!this.voiceEngine) return;
+      this.voiceEngine.setNoiseFilter(!this.voiceEngine.noiseFilterEnabled);
+      this._updateNoiseFilterButtonUI();
+      this.showToast(this.voiceEngine.noiseFilterEnabled
+        ? this.t('शोर फ़िल्टर चालू (Focused Voice)', 'Noise Filter ON (Focused Voice)')
+        : this.t('शोर फ़िल्टर बंद', 'Noise Filter OFF'));
+    });
 
     document.getElementById('btnTryHindi')?.addEventListener('click', () => {
       this.applyLanguage('hindi');
@@ -984,6 +993,18 @@ class DukaanSaathiApp {
   }
 
   // ================= VOICE MODAL & COMMANDS =================
+  _updateNoiseFilterButtonUI() {
+    const btn = document.getElementById('btnVoiceNoiseFilter');
+    if (!btn || !this.voiceEngine) return;
+    const isOn = !!this.voiceEngine.noiseFilterEnabled;
+    btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    btn.textContent = isOn
+      ? this.t('voice_noise_on', '🔇 शोर फ़िल्टर: चालू')
+      : this.t('voice_noise_off', '🔊 शोर फ़िल्टर: बंद');
+    btn.style.background = isOn ? '#0F3D5E' : '';
+    btn.style.color = isOn ? '#FFFFFF' : '';
+  }
+
   _setRetryButtonLabel(mode = 'tap_again') {
     const btn = document.getElementById('btnVoiceModalRetry');
     if (!btn) return;
@@ -1682,22 +1703,24 @@ class DukaanSaathiApp {
               <div class="khata-actions-grid">
                 <div class="khata-actions-row">
                   <button class="btn btn-whatsapp btn-sm btn-table-wa" 
+                    title="${this.t('btn_wa_reminder', 'WhatsApp Reminder')}"
                     data-name="${name}" 
                     data-phone="${c.phone}" 
                     data-amount="${c.udhaar_balance}" 
                     data-due="${dueDate}">
-                    ${this.t('btn_wa_reminder', 'WhatsApp Reminder')}
+                    💬 ${this.t('btn_table_wa', 'WhatsApp')}
                   </button>
                   <button class="btn btn-secondary btn-sm btn-table-pay" 
+                    title="${this.t('btn_record_payment', 'Record Payment')}"
                     data-id="${c.id}" 
                     data-name="${name}">
-                    ${this.t('btn_record_payment', 'Record Payment')}
+                    💵 ${this.t('btn_table_pay', 'Pay')}
                   </button>
                   ${!isCleared ? `
                   <button class="btn btn-primary btn-sm btn-table-paid"
                     data-id="${c.id}"
                     data-name="${name}">
-                    ✓ ${this.t('btn_mark_paid', 'Mark Paid')}
+                    ✓ ${this.t('btn_mark_paid', 'Paid')}
                   </button>` : ''}
                 </div>
                 <div class="khata-actions-row">

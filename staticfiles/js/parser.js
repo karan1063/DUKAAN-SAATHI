@@ -302,8 +302,10 @@
       const esc = custName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       s = s.replace(new RegExp('^' + esc + '(?:\\s+(?:ko|ne|ka|ke|ki|को|ने|का))?\\s+', 'i'), '');
     }
-    s = s.replace(/^(?:₹|rs\.?)?\s*\d+\s*(?:rupaye|rupees|rupay|rupee|supe|रुपये|रुपए|रु)?\s*(?:ka|ke|ki|का|के|की)?\s*/i, '');
-    s = s.replace(/\b(?:utha|leke|le\s+gaya|le\s+gayi|le\s+ke\s+gaya|gaya|gayi|liya|liye|udhaar|udhar|likho|karo|hai|mein|मे|उठा|लेकर|ले\s+गया|ले\s+गई|गया|गई|लिया|उधार|लिखो|है)\b/gi, ' ');
+    // Strip rupee prefix ONLY when a currency cue is actually present (never strip "10" from "10 kilo aata")
+    s = s.replace(/^(?:₹|rs\.?)\s*\d+\s*(?:rupaye|rupees|rupay|rupee|supe|रुपये|रुपए|रु)?\s*(?:ka|ke|ki|का|के|की)?\s*/i, '');
+    s = s.replace(/^\d+\s+(?:rupaye|rupees|rupay|rupee|supe|रुपये|रुपए|रु)\s*(?:ka|ke|ki|का|के|की)?\s*/i, '');
+    s = s.replace(/\b(?:utha|leke|lekar|le\s+gaya|le\s+gayi|le\s+gaye|lekar\s+gaye|le\s+ke\s+gaya|gaya|gayi|gaye|liya|liye|udhaar|udhar|likho|karo|hai|mein|मे|उठा|लेकर|ले|गया|गई|गए|लिया|उधार|लिखो|है)\b/gi, ' ');
     s = s.replace(/\s+/g, ' ').trim();
     return s;
   }

@@ -2075,18 +2075,73 @@ body.high-contrast .form-control {
 #khataDesktopTable th:nth-child(2),
 #khataDesktopTable td:nth-child(2) {
   white-space: nowrap !important;
-  min-width: 140px !important;
+  min-width: 128px !important;
 }
 
 #khataDesktopTable th:nth-child(3),
 #khataDesktopTable td:nth-child(3) {
   white-space: nowrap !important;
-  min-width: 130px !important;
+  min-width: 100px !important;
+}
+
+#khataDesktopTable th:nth-child(4),
+#khataDesktopTable td:nth-child(4) {
+  white-space: nowrap !important;
+  min-width: 112px !important;
 }
 
 #khataDesktopTable th:nth-child(1),
 #khataDesktopTable td:nth-child(1) {
-  min-width: 160px !important;
+  min-width: 145px !important;
+}
+
+#khataDesktopTable th:nth-child(5),
+#khataDesktopTable td:nth-child(5) {
+  min-width: 165px !important;
+  max-width: 245px !important;
+  white-space: normal !important;
+}
+
+.table-card-wrap {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.website-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  text-align: left;
+}
+
+.website-data-table th {
+  background-color: #EFE4D0;
+  color: var(--text-primary);
+  font-weight: 700;
+  padding: 12px 12px;
+  border-bottom: 1.5px solid var(--border-card);
+  white-space: nowrap;
+}
+
+.website-data-table td {
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle !important;
+}
+
+.website-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.website-data-table tr:hover td {
+  background-color: #FAF4E8;
 }
 
 #khataDesktopTable td span.text-danger,
@@ -2102,7 +2157,6 @@ body.high-contrast .form-control {
 #khataDesktopTable th:last-child,
 #khataDesktopTable td:last-child {
   text-align: right !important;
-  width: 1%;
   white-space: nowrap !important;
 }
 
@@ -2110,20 +2164,20 @@ body.high-contrast .form-control {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 5px;
 }
 
 .khata-actions-row {
   display: flex;
   flex-wrap: nowrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 5px;
 }
 
 #khataDesktopTable .khata-actions-row .btn {
-  padding: 6px 10px !important;
-  font-size: 12.5px !important;
-  min-height: 32px !important;
+  padding: 5px 9px !important;
+  font-size: 12px !important;
+  min-height: 30px !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }
@@ -2685,18 +2739,73 @@ body.high-contrast .form-control {
 #khataDesktopTable th:nth-child(2),
 #khataDesktopTable td:nth-child(2) {
   white-space: nowrap !important;
-  min-width: 140px !important;
+  min-width: 128px !important;
 }
 
 #khataDesktopTable th:nth-child(3),
 #khataDesktopTable td:nth-child(3) {
   white-space: nowrap !important;
-  min-width: 130px !important;
+  min-width: 100px !important;
+}
+
+#khataDesktopTable th:nth-child(4),
+#khataDesktopTable td:nth-child(4) {
+  white-space: nowrap !important;
+  min-width: 112px !important;
 }
 
 #khataDesktopTable th:nth-child(1),
 #khataDesktopTable td:nth-child(1) {
-  min-width: 160px !important;
+  min-width: 145px !important;
+}
+
+#khataDesktopTable th:nth-child(5),
+#khataDesktopTable td:nth-child(5) {
+  min-width: 165px !important;
+  max-width: 245px !important;
+  white-space: normal !important;
+}
+
+.table-card-wrap {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.website-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  text-align: left;
+}
+
+.website-data-table th {
+  background-color: #EFE4D0;
+  color: var(--text-primary);
+  font-weight: 700;
+  padding: 12px 12px;
+  border-bottom: 1.5px solid var(--border-card);
+  white-space: nowrap;
+}
+
+.website-data-table td {
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle !important;
+}
+
+.website-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.website-data-table tr:hover td {
+  background-color: #FAF4E8;
 }
 
 #khataDesktopTable td span.text-danger,
@@ -2712,7 +2821,6 @@ body.high-contrast .form-control {
 #khataDesktopTable th:last-child,
 #khataDesktopTable td:last-child {
   text-align: right !important;
-  width: 1%;
   white-space: nowrap !important;
 }
 
@@ -2720,20 +2828,20 @@ body.high-contrast .form-control {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 5px;
 }
 
 .khata-actions-row {
   display: flex;
   flex-wrap: nowrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 5px;
 }
 
 #khataDesktopTable .khata-actions-row .btn {
-  padding: 6px 10px !important;
-  font-size: 12.5px !important;
-  min-height: 32px !important;
+  padding: 5px 9px !important;
+  font-size: 12px !important;
+  min-height: 30px !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
 }

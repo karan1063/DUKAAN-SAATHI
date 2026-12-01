@@ -13,6 +13,7 @@ class VoiceEngine {
     this.synthesis = window.speechSynthesis || null;
     this.ttsEnabled = true;
     this.currentLanguage = options.language || 'hindi';
+    this.noiseFilterEnabled = localStorage.getItem('dukaan_noise_filter') !== 'false';
     this.hasReceivedSpeech = false;
     this.hasReceivedResult = false;
     this.lastSpokenText = '';
@@ -83,7 +84,7 @@ class VoiceEngine {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 3;
+      this.recognition.maxAlternatives = 5;
       this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
 
       this.recognition.onstart = () => {
@@ -123,12 +124,12 @@ class VoiceEngine {
           const resultObj = event.results[i];
           if (resultObj.isFinal) {
             for (let j = 0; j < resultObj.length; j++) {
-              const t = (resultObj[j].transcript || '').trim();
+              const rawT = (resultObj[j].transcript || '').trim();
+              const t = this.noiseFilterEnabled ? this.cleanNoiseAndFillers(rawT) : rawT;
+              const conf = typeof resultObj[j].confidence === 'number' ? resultObj[j].confidence : (1 - j * 0.1);
+              if (this.noiseFilterEnabled && conf > 0 && conf < 0.28 && t.length < 4) continue;
               if (t && !finalAlternatives.some(a => a.transcript.toLowerCase() === t.toLowerCase())) {
-                finalAlternatives.push({
-                  transcript: t,
-                  confidence: typeof resultObj[j].confidence === 'number' ? resultObj[j].confidence : (1 - j * 0.1)
-                });
+                finalAlternatives.push({ transcript: t, confidence: conf });
               }
             }
           } else {
@@ -215,13 +216,25 @@ class VoiceEngine {
 
         // If browser ended early after capturing interim speech (common on Android Chrome), dispatch it instead of dropping
         if (!this.hasDispatchedCommand && this.lastInterimText) {
-          const fallbackText = this.lastInterimText;
-          this.hasDispatchedCommand = true;
+          const fallbackText = this.noiseFilterEnabled
+            ? this.cleanNoiseAndFillers(this.lastInterimText)
+            : this.lastInterimText;
           const isHi = this.currentLanguage === 'hindi';
-          this._logDebug('onend (interim fallback)', `"${fallbackText}"`);
-          this.onStateChange('heard', isHi ? `सुना: ${fallbackText}` : `Heard: ${fallbackText}`);
-          this.onTranscript(fallbackText, true, [{ transcript: fallbackText, confidence: 0.75 }]);
-          this.onCommandRecognized(fallbackText, [{ transcript: fallbackText, confidence: 0.75 }]);
+          if (this.noiseFilterEnabled && fallbackText.length < 3) {
+            this._logDebug('onend (noise filtered)', `"${this.lastInterimText}"`);
+            this.onError(
+              isHi
+                ? 'केवल हल्का शोर सुनाई दिया। कृपया माइक के पास साफ बोलें।'
+                : 'Background noise filtered. Please speak clearly near the mic.',
+              'no-speech'
+            );
+          } else {
+            this.hasDispatchedCommand = true;
+            this._logDebug('onend (interim fallback)', `"${fallbackText}"`);
+            this.onStateChange('heard', isHi ? `सुना: ${fallbackText}` : `Heard: ${fallbackText}`);
+            this.onTranscript(fallbackText, true, [{ transcript: fallbackText, confidence: 0.75 }]);
+            this.onCommandRecognized(fallbackText, [{ transcript: fallbackText, confidence: 0.75 }]);
+          }
         } else {
           let hint = '';
           if (!wasResultReceived) {
@@ -252,6 +265,23 @@ class VoiceEngine {
     if (this.recognition) {
       this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
     }
+  }
+
+  setNoiseFilter(enabled) {
+    this.noiseFilterEnabled = !!enabled;
+    localStorage.setItem('dukaan_noise_filter', this.noiseFilterEnabled ? 'true' : 'false');
+    this._logDebug('noise_filter', this.noiseFilterEnabled ? 'ON' : 'OFF');
+  }
+
+  cleanNoiseAndFillers(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    // Strip common ambient mic filler sounds / hesitation noises
+    s = s.replace(/\b(?:uh+|um+|hmm+|erm+|ahh+|oh+|अरे|हम्म+|उम्म)\b/gi, ' ');
+    // Collapse accidental duplicate echo words ("Karan Karan" -> "Karan")
+    const words = s.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    const deduped = words.filter((w, i) => i === 0 || w.toLowerCase() !== words[i - 1].toLowerCase());
+    return deduped.join(' ').trim();
   }
 
   /**
@@ -295,7 +325,7 @@ class VoiceEngine {
     try {
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 3;
+      this.recognition.maxAlternatives = 5;
       this.recognition.lang = langCode;
       this.recognition.start();
       return true;
