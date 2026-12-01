@@ -391,7 +391,9 @@ class DukaanSaathiApp {
     const newLang = this.currentLang === 'hindi' ? 'english' : 'hindi';
     this.applyLanguage(newLang);
     this.updateNavbarStore();
-    this.loadCurrentTab();
+    if (this.isLoggedIn) {
+      this.loadCurrentTab();
+    }
     this.showToast(this.t('lang_switched_toast', 'भाषा बदली गई / Language changed'));
   }
 
@@ -425,9 +427,11 @@ class DukaanSaathiApp {
       if (el && val) el.textContent = val;
     };
 
-    // Navbar Language Button
+    // Navbar & Login Language Buttons
     const langBtn = document.getElementById('langToggleBtn');
     if (langBtn) langBtn.textContent = isHi ? 'English' : 'हिन्दी';
+    const loginLangBtn = document.getElementById('loginLangToggleBtn');
+    if (loginLangBtn) loginLangBtn.textContent = isHi ? 'English' : 'हिन्दी';
 
     // Navbar Links
     setTxt('navLinkHome', this.t('nav_home', 'होम'));
@@ -594,8 +598,9 @@ class DukaanSaathiApp {
       }
     });
 
-    // Language Toggle
+    // Language Toggle (Navbar & Login Screen)
     document.getElementById('langToggleBtn')?.addEventListener('click', () => this.toggleLanguage());
+    document.getElementById('loginLangToggleBtn')?.addEventListener('click', () => this.toggleLanguage());
 
     // Profile Dropdown Menu actions
     document.getElementById('menuBtnResetData')?.addEventListener('click', () => this.resetData());

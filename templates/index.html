@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612012100">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612012125">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
@@ -32,38 +32,38 @@
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
             <line x1="12" x2="12" y1="19" y2="22"></line>
           </svg>
-          <span>दुकानसाथी • DukaanSaathi</span>
+          <span data-i18n="login_hero_badge">दुकानसाथी • DukaanSaathi</span>
         </div>
-        <h1 class="login-brand-headline">बोलकर चलाएं अपनी दुकान</h1>
-        <p class="login-brand-tagline">भारत के छोटे किराना दुकानदारों और थोक व्यापारियों के लिए सबसे आसान, आवाज़-आधारित
+        <h1 class="login-brand-headline" data-i18n="login_hero_headline">बोलकर चलाएं अपनी दुकान</h1>
+        <p class="login-brand-tagline" data-i18n="login_hero_tagline">भारत के छोटे किराना दुकानदारों और थोक व्यापारियों के लिए सबसे आसान, आवाज़-आधारित
           व्यापार साथी।</p>
 
         <div class="login-benefits-list">
           <div class="login-benefit-item">
             <div class="login-benefit-icon">⚡</div>
             <div class="login-benefit-text">
-              <strong>आवाज़ से ऑर्डर बुकिंग</strong>
-              <p>माइक दबाकर बोलिए और 2 सेकंड में थोक सामान ऑर्डर करें।</p>
+              <strong data-i18n="login_ben1_title">आवाज़ से ऑर्डर बुकिंग</strong>
+              <p data-i18n="login_ben1_desc">माइक दबाकर बोलिए और 2 सेकंड में थोक सामान ऑर्डर करें।</p>
             </div>
           </div>
           <div class="login-benefit-item">
             <div class="login-benefit-icon">📓</div>
             <div class="login-benefit-text">
-              <strong>उधार और खाता बुक</strong>
-              <p>ग्राहकों का खाता हिसाब और 1-क्लिक में तकादा रिमाइंडर।</p>
+              <strong data-i18n="login_ben2_title">उधार और खाता बुक</strong>
+              <p data-i18n="login_ben2_desc">ग्राहकों का खाता हिसाब और 1-क्लिक में तकादा रिमाइंडर।</p>
             </div>
           </div>
           <div class="login-benefit-item">
             <div class="login-benefit-icon">📦</div>
             <div class="login-benefit-text">
-              <strong>स्टॉक और एक्सपायरी अलर्ट</strong>
-              <p>कम स्टॉक और जल्द खराब होने वाले सामान की तुरंत जानकारी।</p>
+              <strong data-i18n="login_ben3_title">स्टॉक और एक्सपायरी अलर्ट</strong>
+              <p data-i18n="login_ben3_desc">कम स्टॉक और जल्द खराब होने वाले सामान की तुरंत जानकारी।</p>
             </div>
           </div>
         </div>
 
         <div class="login-trust-footer">
-          <span>✓ 100% सुरक्षित • ✓ हिंदी व इंग्लिश समर्थित • ✓ बिना टाइप किए आसान उपयोग</span>
+          <span data-i18n="login_trust_strip">✓ 100% सुरक्षित • ✓ हिंदी व इंग्लिश समर्थित • ✓ बिना टाइप किए आसान उपयोग</span>
         </div>
       </div>
     </div>
@@ -80,15 +80,18 @@
               <line x1="12" x2="12" y1="19" y2="22"></line>
             </svg>
           </div>
-          <div>
-            <h1 class="login-brand-title">DukaanSaathi</h1>
-            <p class="login-brand-sub">बोलकर चलाएं अपनी किराना दुकान व थोक व्यापार</p>
+          <div style="flex:1; min-width:0;">
+            <h1 class="login-brand-title" data-i18n="brand_name">DukaanSaathi</h1>
+            <p class="login-brand-sub" data-i18n="login_card_sub">बोलकर चलाएं अपनी किराना दुकान व थोक व्यापार</p>
           </div>
+          <button type="button" id="loginLangToggleBtn" class="btn-lang-toggle" style="margin-left:auto; flex-shrink:0;" title="भाषा बदलें / Toggle Language">
+            English
+          </button>
         </div>
 
         <div class="login-welcome-banner">
-          <h2>नमस्ते! दुकानसाथी में आपका स्वागत है</h2>
-          <p>अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।</p>
+          <h2 data-i18n="login_welcome_title">नमस्ते! दुकानसाथी में आपका स्वागत है</h2>
+          <p data-i18n="login_welcome_sub">अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।</p>
         </div>
 
         <div id="loginSectionWrapper">
@@ -108,9 +111,9 @@
           <div id="kiranaLoginForm" class="login-role-form active">
             <div class="login-profile-card">
               <div class="profile-details">
-                <div class="profile-name">जय दुर्गा किराना स्टोर</div>
-                <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
-                <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
+                <div class="profile-name" data-i18n="login_demo_kirana_name">जय दुर्गा किराना स्टोर</div>
+                <div class="profile-owner" data-i18n="login_demo_kirana_owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
+                <div class="profile-features-chip" data-i18n="login_demo_kirana_chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
               </div>
             </div>
 
@@ -141,9 +144,9 @@
           <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
             <div class="login-profile-card">
               <div class="profile-details">
-                <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
-                <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
-                <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
+                <div class="profile-name" data-i18n="login_demo_wh_name">शर्मा ट्रेडर्स (Sharma Traders)</div>
+                <div class="profile-owner" data-i18n="login_demo_wh_owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
+                <div class="profile-features-chip" data-i18n="login_demo_wh_chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
               </div>
             </div>
 
@@ -1180,12 +1183,12 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
-  <script src="{% static 'js/translations.js' %}?v=202612012100"></script>
-  <script src="{% static 'js/seed.js' %}?v=202612012100"></script>
-  <script src="{% static 'js/parser.js' %}?v=202612012100"></script>
-  <script src="{% static 'js/api.js' %}?v=202612012100"></script>
-  <script src="{% static 'js/voice.js' %}?v=202612012100"></script>
-  <script src="{% static 'js/app.js' %}?v=202612012100"></script>
+  <script src="{% static 'js/translations.js' %}?v=202612012125"></script>
+  <script src="{% static 'js/seed.js' %}?v=202612012125"></script>
+  <script src="{% static 'js/parser.js' %}?v=202612012125"></script>
+  <script src="{% static 'js/api.js' %}?v=202612012125"></script>
+  <script src="{% static 'js/voice.js' %}?v=202612012125"></script>
+  <script src="{% static 'js/app.js' %}?v=202612012125"></script>
 </body>
 
 </html>

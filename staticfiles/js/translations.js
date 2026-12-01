@@ -326,7 +326,28 @@ const translations = {
     cat_min_order_err: "न्यूनतम ऑर्डर राशि पूरी नहीं हुई है।",
     call_modal_title: "डेमो कॉल (सिमुलेटेड)",
     call_status_demo: "डेमो कॉल कनेक्ट है — कोई असली कॉल नहीं लग रही है।",
-    call_btn_end: "कॉल समाप्त करें"
+    call_btn_end: "कॉल समाप्त करें",
+
+    // Login Page Showcase & Demo Preview Cards
+    login_hero_badge: "दुकानसाथी • DukaanSaathi",
+    login_hero_headline: "बोलकर चलाएं अपनी दुकान",
+    login_hero_tagline: "भारत के छोटे किराना दुकानदारों और थोक व्यापारियों के लिए सबसे आसान, आवाज़-आधारित व्यापार साथी।",
+    login_ben1_title: "आवाज़ से ऑर्डर बुकिंग",
+    login_ben1_desc: "माइक दबाकर बोलिए और 2 सेकंड में थोक सामान ऑर्डर करें।",
+    login_ben2_title: "उधार और खाता बुक",
+    login_ben2_desc: "ग्राहकों का खाता हिसाब और 1-क्लिक में तकादा रिमाइंडर।",
+    login_ben3_title: "स्टॉक और एक्सपायरी अलर्ट",
+    login_ben3_desc: "कम स्टॉक और जल्द खराब होने वाले सामान की तुरंत जानकारी।",
+    login_trust_strip: "✓ 100% सुरक्षित • ✓ हिंदी व इंग्लिश समर्थित • ✓ बिना टाइप किए आसान उपयोग",
+    login_card_sub: "बोलकर चलाएं अपनी किराना दुकान व थोक व्यापार",
+    login_welcome_title: "नमस्ते! दुकानसाथी में आपका स्वागत है",
+    login_welcome_sub: "अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।",
+    login_demo_kirana_name: "जय दुर्गा किराना स्टोर",
+    login_demo_kirana_owner: "दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली",
+    login_demo_kirana_chip: "✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी",
+    login_demo_wh_name: "शर्मा ट्रेडर्स",
+    login_demo_wh_owner: "मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली",
+    login_demo_wh_chip: "✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट"
   },
 
   en: {
@@ -651,6 +672,27 @@ const translations = {
     cat_min_order_err: "Order total is below the wholesaler minimum.",
     call_modal_title: "Demo Call (Simulated)",
     call_status_demo: "Simulated Demo Call active — no real phone call is placed.",
-    call_btn_end: "End Call"
+    call_btn_end: "End Call",
+
+    // Login Page Showcase & Demo Preview Cards
+    login_hero_badge: "DukaanSaathi • Voice Assistant",
+    login_hero_headline: "Run Your Kirana Store by Voice",
+    login_hero_tagline: "A simple voice-first assistant built for small Indian kirana shopkeepers and wholesale suppliers.",
+    login_ben1_title: "Voice Order Booking",
+    login_ben1_desc: "Tap the mic and place wholesale orders in seconds without typing.",
+    login_ben2_title: "Udhaar & Khata Book",
+    login_ben2_desc: "Track customer balances and send 1-click WhatsApp reminders.",
+    login_ben3_title: "Stock & Expiry Alerts",
+    login_ben3_desc: "Instant warnings for low stock and items expiring within 7 days.",
+    login_trust_strip: "✓ 100% Private • ✓ Hindi & English • ✓ Voice-First Simplicity",
+    login_card_sub: "Manage your kirana shop & wholesale orders by voice",
+    login_welcome_title: "Welcome to DukaanSaathi",
+    login_welcome_sub: "Choose your role, register a shop, or enter with 1-click demo login.",
+    login_demo_kirana_name: "Jai Durga Kirana Store",
+    login_demo_kirana_owner: "Shopkeeper: Rajesh Gupta • Karkardooma, Delhi",
+    login_demo_kirana_chip: "✓ Voice Orders • ✓ Khata Book • ✓ Stock & Expiry",
+    login_demo_wh_name: "Sharma Traders",
+    login_demo_wh_owner: "Owner: Mohan Sharma • Chawri Bazar, Delhi",
+    login_demo_wh_chip: "✓ Kirana Orders • ✓ Wholesale Catalog • ✓ Sales Report"
   }
 };
