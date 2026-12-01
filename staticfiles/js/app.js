@@ -277,6 +277,8 @@ class DukaanSaathiApp {
       if (loginSec) loginSec.style.display = 'block';
       if (regSec) regSec.style.display = 'none';
     }
+    const loginScreen = document.getElementById('loginScreen');
+    if (loginScreen) loginScreen.scrollTop = 0;
   }
 
   logout() {

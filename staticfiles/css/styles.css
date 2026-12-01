@@ -368,6 +368,7 @@ h6 {
   min-height: 100vh;
   z-index: 9999;
   display: flex;
+  align-items: flex-start;
   background-color: var(--bg-page);
   overflow-y: auto;
 }
@@ -375,7 +376,9 @@ h6 {
 /* Left Half: Brand & Benefits Showcase Panel */
 .login-brand-side {
   flex: 1;
-  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
   background-color: #2B2118;
   color: #FFFBF2;
   display: flex;
@@ -468,14 +471,15 @@ h6 {
   min-height: 100vh;
   background-color: var(--bg-page);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 40px 24px;
+  padding: 36px 24px;
 }
 
 .login-card-container {
   width: 100%;
   max-width: 440px;
+  margin: auto 0;
   background-color: var(--bg-card);
   border: 1.5px solid var(--border-card);
   border-radius: var(--radius-lg);
@@ -2002,7 +2006,10 @@ body.high-contrast .form-control {
   }
 
   .login-brand-side {
+    position: static;
+    height: auto;
     min-height: auto;
+    width: 100%;
     padding: 32px 20px 24px;
   }
 
@@ -2012,10 +2019,12 @@ body.high-contrast .form-control {
 
   .login-form-side {
     min-height: auto;
+    width: 100%;
     padding: 20px 16px 36px;
   }
 
   .login-card-container {
+    margin: 0 auto;
     padding: 24px 18px;
   }
 
