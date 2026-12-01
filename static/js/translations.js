@@ -317,7 +317,16 @@ const translations = {
     toast_marked_paid: "खाता चुकता कर दिया गया!",
     toast_stock_saved: "स्टॉक सेव हो गया!",
     toast_stock_restocked: "स्टॉक बढ़ गया!",
-    toast_stock_deleted: "सामान स्टॉक से हटाया गया।"
+    toast_stock_deleted: "सामान स्टॉक से हटाया गया।",
+
+    // Phase 5: Catalog Ordering & Demo Call Modal
+    cat_place_order: "ऑर्डर पक्का करें",
+    cat_total_label: "कुल राशि",
+    cat_select_items_err: "कृपया कम से कम 1 सामान चुनें।",
+    cat_min_order_err: "न्यूनतम ऑर्डर राशि पूरी नहीं हुई है।",
+    call_modal_title: "डेमो कॉल (सिमुलेटेड)",
+    call_status_demo: "डेमो कॉल कनेक्ट है — कोई असली कॉल नहीं लग रही है।",
+    call_btn_end: "कॉल समाप्त करें"
   },
 
   en: {
@@ -633,6 +642,15 @@ const translations = {
     toast_marked_paid: "Marked as paid!",
     toast_stock_saved: "Stock item saved!",
     toast_stock_restocked: "Stock updated!",
-    toast_stock_deleted: "Stock item deleted."
+    toast_stock_deleted: "Stock item deleted.",
+
+    // Phase 5: Catalog Ordering & Demo Call Modal
+    cat_place_order: "Place Order",
+    cat_total_label: "Total",
+    cat_select_items_err: "Please select at least 1 item.",
+    cat_min_order_err: "Order total is below the wholesaler minimum.",
+    call_modal_title: "Demo Call (Simulated)",
+    call_status_demo: "Simulated Demo Call active — no real phone call is placed.",
+    call_btn_end: "End Call"
   }
 };

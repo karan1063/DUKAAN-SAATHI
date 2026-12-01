@@ -2128,16 +2128,23 @@ class DukaanSaathiApp {
 
       container.querySelectorAll('.btn-w-order').forEach(b => {
         b.addEventListener('click', (e) => {
-          const cmd = e.currentTarget.getAttribute('data-cmd');
-          this.openVoiceModal(false);
-          this.voiceEngine.simulateCommand(cmd);
+          const card = e.currentTarget.closest('.wholesaler-website-card');
+          const wId = e.currentTarget.getAttribute('data-id') || card?.getAttribute('data-id');
+          if (wId) this.showWholesalerCatalogModal(wId);
+        });
+      });
+
+      container.querySelectorAll('.btn-w-call').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const wId = e.currentTarget.getAttribute('data-id');
+          if (wId) this.openDemoCallModal(wId);
         });
       });
 
       container.querySelectorAll('.btn-w-catalog').forEach(b => {
         b.addEventListener('click', (e) => {
           const wId = e.currentTarget.getAttribute('data-id');
-          this.showWholesalerCatalogModal(wId);
+          if (wId) this.showWholesalerCatalogModal(wId);
         });
       });
 
@@ -2146,56 +2153,234 @@ class DukaanSaathiApp {
     }
   }
 
-  async showWholesalerCatalogModal(wholesalerId) {
+  async openDemoCallModal(wholesalerId) {
     try {
       const data = await API.getWholesalerDetail(wholesalerId);
-      const w = data.wholesaler;
+      const w = data?.wholesaler;
+      if (!w) {
+        this.showToast(this.t('थोक सप्लायर नहीं मिला।', 'Wholesaler not found.'));
+        return;
+      }
+      const isHi = this.currentLang === 'hindi';
+      const nameEl = document.getElementById('callModalWholesalerName');
+      const phoneEl = document.getElementById('callModalPhoneDisplay');
+      const statusEl = document.getElementById('callModalStatusText');
+      if (nameEl) nameEl.textContent = isHi ? (w.name_hindi || w.name) : w.name;
+      if (phoneEl) phoneEl.textContent = w.phone || '+91 90000 00101';
+      if (statusEl) statusEl.textContent = this.t('call_status_demo', 'Simulated Demo Call active — no real phone call is placed.');
+      document.getElementById('callModal')?.classList.add('active');
+    } catch (e) {
+      this.showToast('Demo call unavailable: ' + e.message);
+    }
+  }
+
+  _startOrderSimulatedProgress(orderId) {
+    if (!orderId) return;
+    if (!this._orderProgressTimers) this._orderProgressTimers = {};
+    if (this._orderProgressTimers[orderId]) {
+      this._orderProgressTimers[orderId].forEach(t => clearTimeout(t));
+    }
+
+    const steps = [
+      { delay: 5000, status: 'packed', noteEn: 'Packed at wholesaler hub', noteHi: 'थोक गोदाम में पैक हो गया' },
+      { delay: 12000, status: 'out_for_delivery', noteEn: 'Dispatched & out for delivery', noteHi: 'डिलीवरी के लिए रवाना' },
+      { delay: 20000, status: 'delivered', noteEn: 'Delivered to your shop', noteHi: 'दुकान पर डिलीवर हुआ' }
+    ];
+
+    this._orderProgressTimers[orderId] = steps.map(s => setTimeout(async () => {
+      try {
+        await API.updateOrderStatus(orderId, s.status, s.noteEn, s.noteHi);
+        if (this.currentTab === 'orders') await this.loadKiranaOrders();
+        if (this.currentTab === 'dashboard') await this.loadDashboardData();
+      } catch (e) {}
+    }, s.delay));
+  }
+
+  async showWholesalerCatalogModal(wholesalerId, highlightItemName = '') {
+    try {
+      const data = await API.getWholesalerDetail(wholesalerId);
+      const w = data?.wholesaler;
+      if (!w) {
+        this.showToast(this.t('थोक सप्लायर नहीं मिला।', 'Wholesaler not found.'));
+        return;
+      }
+      this.activeWholesalerId = w.id;
       const products = data.products || [];
       const isHi = this.currentLang === 'hindi';
 
-      document.getElementById('catalogModalTitle').textContent = `${isHi ? w.name_hindi : w.name} - ${this.t('कैटलॉग', 'Catalogue')}`;
+      document.getElementById('catalogModalTitle').textContent = `${isHi ? (w.name_hindi || w.name) : w.name} - ${this.t('कैटलॉग', 'Catalogue')}`;
+      const metaEl = document.getElementById('catalogModalMeta');
+      if (metaEl) {
+        metaEl.textContent = `📍 ${isHi ? (w.location_hindi || w.location) : (w.location_hinglish || w.location)} • ${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${this.formatCurrency(w.min_order_value || 0)}`;
+      }
+
       const body = document.getElementById('catalogModalBody');
+      const qtyMap = {};
+      products.forEach(p => { qtyMap[p.id] = 0; });
+
+      const hl = String(highlightItemName || '').toLowerCase().trim();
 
       body.innerHTML = products.map(p => {
         const pName = isHi ? p.name_hindi : p.name_hinglish;
         const pUnit = isHi ? p.unit_hindi : p.unit_hinglish;
+        const isHighlighted = hl && `${p.name_hinglish} ${p.name_hindi}`.toLowerCase().includes(hl);
         return `
-          <div class="catalog-product-row">
+          <div class="catalog-product-row" data-pid="${p.id}" style="${isHighlighted ? 'border-color: var(--accent); background: #FFF7ED;' : ''}">
             <div>
-              <strong style="font-size:1.05rem; color:var(--text-primary); display:block;">${pName}</strong>
-              <div style="font-weight:700; color:var(--success); font-size:0.95rem;">
-                ${this.formatCurrency(p.price_per_unit)} / ${pUnit} 
+              <strong style="font-size:1rem; color:var(--text-primary); display:block;">${pName}</strong>
+              <div style="font-weight:700; color:var(--success); font-size:0.92rem;">
+                ${this.formatCurrency(p.price_per_unit)} / ${pUnit}
                 <span style="text-decoration:line-through; color:var(--text-secondary); font-size:0.8rem; margin-left:6px;">MRP ${this.formatCurrency(p.mrp)}</span>
               </div>
-              <div style="font-size:0.82rem; color:var(--text-secondary);">
-                ${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${p.min_order_qty} ${pUnit} | ${this.t('स्टॉक', 'Stock')}: ${p.stock_available}
+              <div style="font-size:0.8rem; color:var(--text-secondary);">
+                ${this.t('न्यूनतम ऑर्डर', 'Min')}: ${p.min_order_qty || 1} ${pUnit} | ${this.t('स्टॉक', 'Stock')}: ${p.stock_available}
               </div>
             </div>
-            <button class="btn btn-primary btn-sm btn-order-cat-prod" 
-              data-wname="${w.name}" 
-              data-pname="${p.name_hinglish}" 
-              data-moq="${p.min_order_qty}">
-              ${this.t('ऑर्डर', 'Order')}
-            </button>
+            <div class="catalog-qty-controls">
+              <button type="button" class="btn btn-secondary btn-sm btn-cat-dec" data-pid="${p.id}" aria-label="Decrease">−</button>
+              <input type="number" min="0" step="1" value="0" class="catalog-qty-input" data-pid="${p.id}" aria-label="Quantity">
+              <button type="button" class="btn btn-primary btn-sm btn-cat-inc" data-pid="${p.id}" aria-label="Increase">+</button>
+            </div>
           </div>
         `;
       }).join('');
 
-      body.querySelectorAll('.btn-order-cat-prod').forEach(b => {
-        b.addEventListener('click', (e) => {
-          const wName = e.currentTarget.getAttribute('data-wname');
-          const pName = e.currentTarget.getAttribute('data-pname');
-          const moq = e.currentTarget.getAttribute('data-moq');
-          document.getElementById('catalogModal')?.classList.remove('active');
-          const cmd = `${wName} se ${moq} packet ${pName} book karo`;
-          this.openVoiceModal(false);
-          this.voiceEngine.simulateCommand(cmd);
+      const updateFooterState = () => {
+        let total = 0;
+        let moqError = '';
+        let countSelected = 0;
+        products.forEach(p => {
+          const qty = qtyMap[p.id] || 0;
+          if (qty > 0) {
+            countSelected++;
+            total += qty * (p.price_per_unit || 0);
+            const minQty = p.min_order_qty || 1;
+            if (qty < minQty && !moqError) {
+              const pName = isHi ? p.name_hindi : p.name_hinglish;
+              moqError = this.t(
+                `${pName} की न्यूनतम मात्रा ${minQty} है।`,
+                `Minimum quantity for ${pName} is ${minQty}.`
+              );
+            }
+          }
+        });
+
+        const totalEl = document.getElementById('catalogModalTotal');
+        const valEl = document.getElementById('catalogModalValidation');
+        if (totalEl) totalEl.textContent = this.formatCurrency(total);
+
+        const minOrder = w.min_order_value || 0;
+        let errText = moqError;
+        if (!errText && countSelected > 0 && total < minOrder) {
+          errText = this.t(
+            `न्यूनतम ऑर्डर राशि ${this.formatCurrency(minOrder)} है।`,
+            `Minimum order for ${w.name} is ${this.formatCurrency(minOrder)}.`
+          );
+        }
+
+        if (valEl) {
+          if (errText) {
+            valEl.textContent = errText;
+            valEl.style.display = 'block';
+          } else {
+            valEl.textContent = '';
+            valEl.style.display = 'none';
+          }
+        }
+        return { total, countSelected, errText };
+      };
+
+      const syncInput = (pid, nextQty) => {
+        qtyMap[pid] = Math.max(0, parseInt(nextQty, 10) || 0);
+        const inp = body.querySelector(`.catalog-qty-input[data-pid="${pid}"]`);
+        if (inp) inp.value = qtyMap[pid];
+        updateFooterState();
+      };
+
+      body.querySelectorAll('.btn-cat-inc').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const pid = e.currentTarget.getAttribute('data-pid');
+          const prod = products.find(p => p.id === pid);
+          const cur = qtyMap[pid] || 0;
+          const stepNext = cur === 0 ? (prod?.min_order_qty || 1) : cur + 1;
+          syncInput(pid, stepNext);
         });
       });
 
+      body.querySelectorAll('.btn-cat-dec').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const pid = e.currentTarget.getAttribute('data-pid');
+          const prod = products.find(p => p.id === pid);
+          const cur = qtyMap[pid] || 0;
+          const moq = prod?.min_order_qty || 1;
+          const next = cur <= moq ? 0 : cur - 1;
+          syncInput(pid, next);
+        });
+      });
+
+      body.querySelectorAll('.catalog-qty-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const pid = e.currentTarget.getAttribute('data-pid');
+          qtyMap[pid] = Math.max(0, parseInt(e.target.value, 10) || 0);
+          updateFooterState();
+        });
+      });
+
+      const placeBtn = document.getElementById('btnPlaceCatalogOrder');
+      if (placeBtn) {
+        placeBtn.onclick = async () => {
+          const state = updateFooterState();
+          const valEl = document.getElementById('catalogModalValidation');
+          if (state.countSelected === 0) {
+            if (valEl) {
+              valEl.textContent = this.t('cat_select_items_err', 'Please select at least 1 item.');
+              valEl.style.display = 'block';
+            }
+            return;
+          }
+          if (state.errText) return;
+
+          const items = products
+            .filter(p => (qtyMap[p.id] || 0) > 0)
+            .map(p => ({ product_id: p.id, quantity: qtyMap[p.id] }));
+
+          const res = await API.createOrder({
+            wholesaler_id: w.id,
+            items,
+            enforce_min_order_value: true,
+            bypass_moq: false,
+            created_via: 'catalog'
+          });
+
+          if (!res.success) {
+            if (valEl) {
+              valEl.textContent = res.error || this.t('cat_min_order_err', 'Order could not be placed.');
+              valEl.style.display = 'block';
+            }
+            return;
+          }
+
+          document.getElementById('catalogModal')?.classList.remove('active');
+          this._startOrderSimulatedProgress(res.order.id);
+          const wLabel = isHi ? (w.name_hindi || w.name) : w.name;
+          const toastMsg = this.t(
+            `${wLabel} को ऑर्डर #${res.order.id} (${this.formatCurrency(res.order.total_amount)}) दर्ज हो गया!`,
+            `Order #${res.order.id} placed with ${wLabel} (${this.formatCurrency(res.order.total_amount)})!`
+          );
+          this.showToast(toastMsg);
+          const speakMsg = isHi
+            ? `${wLabel} को ऑर्डर दर्ज हो गया है।`
+            : `Order placed with ${wLabel}.`;
+          this.voiceEngine.speak(speakMsg, isHi ? 'hindi' : 'english');
+          this.switchTab('orders');
+          await this.loadDashboardData();
+        };
+      }
+
+      updateFooterState();
       document.getElementById('catalogModal')?.classList.add('active');
     } catch (e) {
-      alert("Error loading catalog: " + e.message);
+      this.showToast('Error loading catalog: ' + e.message);
     }
   }
 

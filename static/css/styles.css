@@ -1394,6 +1394,7 @@ h6 {
 #paymentModal,
 #whatsappModal,
 #dbInfoModal,
+#callModal,
 .voice-modal-overlay,
 .generic-modal {
   display: none !important;
@@ -1415,6 +1416,7 @@ h6 {
 #paymentModal.active,
 #whatsappModal.active,
 #dbInfoModal.active,
+#callModal.active,
 .voice-modal-overlay.active,
 .generic-modal.active {
   display: flex !important;
@@ -1870,6 +1872,64 @@ h6 {
   border-radius: var(--radius-sm);
   gap: 12px;
   margin-bottom: 10px;
+}
+
+#catalogModal .catalog-modal-box {
+  display: flex !important;
+  flex-direction: column !important;
+  max-width: 640px !important;
+  max-height: 90vh !important;
+  overflow: hidden !important;
+}
+
+.catalog-modal-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.catalog-modal-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-card);
+  padding-top: 12px;
+  margin-top: 10px;
+  background-color: #FFFBF2;
+}
+
+.catalog-qty-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.catalog-qty-input {
+  width: 54px;
+  height: 34px;
+  text-align: center;
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 480px) {
+  .generic-modal {
+    padding: 10px !important;
+  }
+  #catalogModal .generic-modal-box,
+  .generic-modal-box {
+    padding: 16px !important;
+    max-height: 92vh !important;
+  }
+  .catalog-product-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .catalog-qty-controls {
+    justify-content: flex-end;
+  }
 }
 
 /* ================= HIGH CONTRAST MODE ================= */
