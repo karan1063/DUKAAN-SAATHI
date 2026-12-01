@@ -876,7 +876,7 @@ class DukaanSaathiApp {
 
       const khataFeed = document.getElementById('homeKhataFeedList');
       if (khataFeed) {
-        const topDues = customers.filter(c => c.udhaar_balance > 0).slice(0, 3);
+        const topDues = customers.filter(c => c.udhaar_balance > 0).slice(0, 5);
         if (!topDues.length) {
           khataFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('सभी ग्राहकों का हिसाब चुकता है!', 'All customer accounts are clear!')}</div>`;
         } else {
@@ -918,16 +918,29 @@ class DukaanSaathiApp {
       // 3. Right Column: Home Stock Alerts Feed
       const stockFeed = document.getElementById('homeStockFeedList');
       if (stockFeed) {
-        const urgentItems = (inventory.items || []).filter(i => i.is_low_stock || i.is_expiring_soon).slice(0, 3);
+        const now = new Date();
+        const enriched = (inventory.items || []).map(i => {
+          let exp7 = !!i.is_expiring_soon;
+          if (!exp7 && i.expiry_date) {
+            const diff = Math.ceil((new Date(i.expiry_date) - now) / 86400000);
+            if (diff <= 7) exp7 = true;
+          }
+          return { ...i, _exp7: exp7 };
+        });
+        const urgentItems = enriched
+          .filter(i => i.is_low_stock || i._exp7)
+          .sort((a, b) => (a._exp7 === b._exp7 ? 0 : (a._exp7 ? -1 : 1)))
+          .slice(0, 5);
         if (!urgentItems.length) {
           stockFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('दुकान का सारा स्टॉक पर्याप्त है।', 'All inventory stock is sufficient.')}</div>`;
         } else {
           stockFeed.innerHTML = urgentItems.map(i => {
             const name = isHi ? i.name_hindi : i.name_hinglish;
             const unit = isHi ? i.unit_hindi : i.unit_hinglish;
-            const badgeClass = i.is_expiring_soon ? 'badge-danger' : 'badge-warning';
-            const badgeText = i.is_expiring_soon 
-              ? this.t('जल्द एक्सपायरी', 'Expiring Soon')
+            const expDisp = i.expiry_date ? this.formatDate(i.expiry_date, false) : '';
+            const badgeClass = i._exp7 ? 'badge-danger' : 'badge-warning';
+            const badgeText = i._exp7
+              ? `${this.t('जल्द एक्सपायरी', 'Expiring Soon')}${expDisp ? ` (${expDisp})` : ''}`
               : this.t('कम स्टॉक', 'Low Stock');
 
             return `
@@ -1354,6 +1367,43 @@ class DukaanSaathiApp {
           : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || 'Done');
         this.showToast(toastMsg);
       }
+
+      // Render informative summary/alerts right inside the voice popup on phone & desktop
+      const p = parsed.parameters || {};
+      if (actionCard && confirmBtn) {
+        if (Array.isArray(p.alert_items)) {
+          document.getElementById('actionCardTitle').textContent = isHi
+            ? (parsed.interpreted_summary_hindi || 'स्टॉक व एक्सपायरी अलर्ट')
+            : (parsed.interpreted_summary_english || 'Stock & Expiry Alerts');
+          document.getElementById('actionCardDetails').innerHTML = p.alert_items.length
+            ? p.alert_items.map(item => {
+                const iName = isHi ? (item.name_hi || item.name) : item.name;
+                const iUnit = isHi ? (item.unit_hi || item.unit || '') : (item.unit || '');
+                const tag = item.is_expiring_soon
+                  ? `🔴 ${this.formatDate(item.expiry_date, false)}`
+                  : `🟠 ${item.current_stock} ${iUnit}`;
+                return `<div class="action-details-row"><span>${iName}</span><strong>${tag}</strong></div>`;
+              }).join('')
+            : `<div class="action-details-row"><span>${this.t('कोई अलर्ट नहीं — सारा स्टॉक ठीक है।', 'No alerts — all stock healthy.')}</span></div>`;
+          confirmBtn.style.display = 'none';
+          actionCard.style.display = 'block';
+        } else if (parsed.intent === 'check_stock' && p.product_name) {
+          document.getElementById('actionCardTitle').textContent = isHi ? (parsed.interpreted_summary_hindi || '') : (parsed.interpreted_summary_english || '');
+          document.getElementById('actionCardDetails').innerHTML = `
+            <div class="action-details-row"><span>${this.t('उपलब्ध स्टॉक', 'Available')}:</span><strong>${p.current_stock} ${isHi ? (p.unit_hi || p.unit || '') : (p.unit || '')}</strong></div>
+            ${p.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry')}:</span><strong>${this.formatDate(p.expiry_date, false)}</strong></div>` : ''}
+          `;
+          confirmBtn.style.display = 'none';
+          actionCard.style.display = 'block';
+        } else if ((parsed.intent === 'check_udhaar' || parsed.intent === 'check_total_udhaar') && (p.udhaar_balance !== undefined || p.total_udhaar !== undefined)) {
+          document.getElementById('actionCardTitle').textContent = isHi ? (parsed.interpreted_summary_hindi || '') : (parsed.interpreted_summary_english || '');
+          document.getElementById('actionCardDetails').innerHTML = parsed.intent === 'check_udhaar'
+            ? `<div class="action-details-row"><span>${p.customer_name}</span><strong>${this.formatCurrency(p.udhaar_balance)}</strong></div>`
+            : `<div class="action-details-row"><span>${this.t('कुल बकाया', 'Total Pending')}:</span><strong>${this.formatCurrency(p.total_udhaar)}</strong></div>`;
+          confirmBtn.style.display = 'none';
+          actionCard.style.display = 'block';
+        }
+      }
     }
   }
 
@@ -1438,6 +1488,7 @@ class DukaanSaathiApp {
           custRes = await API.addUdhaar(action_payload.customer_id, action_payload.amount, action_payload.items || '');
         }
         const updatedBal = custRes?.customer?.udhaar_balance ?? parameters.new_balance ?? action_payload.amount;
+        const dueDisplay = custRes?.customer?.due_date ? this.formatDate(custRes.customer.due_date, false) : '';
         confirmSpeech = isHi
           ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया। कुल बकाया ${this.formatCurrency(updatedBal)}।`
           : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}. Total balance ${this.formatCurrency(updatedBal)}.`;
@@ -1445,6 +1496,7 @@ class DukaanSaathiApp {
           <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${action_payload.customer_name}${parameters.is_new_customer ? (isHi ? ' (नया)' : ' (New)') : ''}</strong></div>
           <div class="action-details-row"><span>${this.t('जोड़ा गया उधार', 'Added Udhaar')}:</span> <strong>+${this.formatCurrency(action_payload.amount)}</strong></div>
           <div class="action-details-row"><span>${this.t('कुल बकाया', 'New Balance')}:</span> <strong>${this.formatCurrency(updatedBal)}</strong></div>
+          ${dueDisplay ? `<div class="action-details-row"><span>${this.t('नियत तारीख (Pending)', 'Due Date (Pending)')}:</span> <strong>${dueDisplay}</strong></div>` : ''}
         `;
         this.showToast(confirmSpeech);
       } else if (intent === 'add_stock') {

@@ -615,15 +615,23 @@
       });
     }
 
-    // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Mohan ko 300 ka udhaar likho")
+    // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Ramesh Kumar 500 rupaye ka samaan utha leke gaya")
     const hasUdhaarTakeOrAddVerb = hasAnyKeyword(norm, [
-      'likho', 'add', 'jodo', 'dalo', 'write', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
-      'लिखो', 'जोड़ो', 'लिख', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
+      'likho', 'add', 'jodo', 'dalo', 'write', 'utha', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
+      'लिखो', 'जोड़ो', 'लिख', 'उठा', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
     ]);
-    const isUdhaarAddVerb = hasUdhaarWord && !isPaymentVerb && !isQueryVerb && (hasUdhaarTakeOrAddVerb || (firstNum && (matchedCust || extractNewCustomerName(raw))));
+    const hasMoneyCue = hasAnyKeyword(norm, ['rupaye', 'rupees', 'rupay', 'rupee', 'rs', 'inr', 'supe', 'रुपये', 'रुपए', 'रु']);
+    const hasOrderCue = hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'mangva', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) || !!matchedW;
+    const hasStockCue = hasAnyKeyword(norm, ['stock', 'bik', 'expire', 'expiry', 'स्टॉक', 'एक्सपायर', 'एक्सपायरी']);
+    const candCustName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
+    const isImplicitTakeUdhaar = !hasOrderCue && !hasStockCue && firstNum && candCustName && hasUdhaarTakeOrAddVerb && (hasMoneyCue || matchedCust || hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']));
+    const isUdhaarAddVerb = !isPaymentVerb && !isQueryVerb && !hasOrderCue && (
+      (hasUdhaarWord && (hasUdhaarTakeOrAddVerb || (firstNum && candCustName))) ||
+      isImplicitTakeUdhaar
+    );
 
     if (isUdhaarAddVerb) {
-      const custName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
+      const custName = candCustName;
       if (!custName) {
         return makeReply('missing_info', {
           raw,
@@ -652,6 +660,7 @@
           is_new_customer: !matchedCust,
           amount: firstNum,
           items: itemLabel,
+          due_date: matchedCust?.due_date || '',
           new_balance: existingBal + firstNum
         },
         action_payload: {
@@ -840,20 +849,54 @@
       }
     }
 
-    // 7. CHECK STOCK / LOW STOCK / EXPIRING SOON
-    if (hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'खराब', 'एक्सपायर', 'एक्सपायरी'])) {
-      const expItems = inventory.filter(i => i.is_expiring_soon);
-      const firstN = expItems[0] ? (expItems[0].name_hindi || expItems[0].name_hinglish) : '';
+    // 7. CHECK STOCK / LOW STOCK / EXPIRING SOON / COMBINED SHOP ALERTS
+    const wantsAlerts = hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'alert', 'alerts', 'खराब', 'एक्सपायर', 'एक्सपायरी', 'अलर्ट']);
+    if (wantsAlerts) {
+      const now = new Date();
+      const expItems = inventory.filter(i => {
+        if (i.is_expiring_soon) return true;
+        if (i.expiry_date) {
+          const diff = Math.ceil((new Date(i.expiry_date) - now) / 86400000);
+          return diff <= 7;
+        }
+        return false;
+      });
+      const lowItems = inventory.filter(i => i.is_low_stock);
+      const wantsCombined = hasAnyKeyword(norm, ['stock', 'shop', 'low', 'स्टॉक', 'दुकान', 'कम']) || hasAnyKeyword(norm, ['alert', 'alerts', 'अलर्ट']);
+      const combinedMap = new Map();
+      expItems.forEach(i => combinedMap.set(i.id, i));
+      if (wantsCombined) lowItems.forEach(i => combinedMap.set(i.id, i));
+      const alertList = [...combinedMap.values()];
+
+      const firstN = expItems[0] ? (expItems[0].name_hindi || expItems[0].name_hinglish) : (alertList[0]?.name_hindi || '');
       return makeReply('check_expiry', {
         raw,
         action: 'navigate_tab',
         target_tab: 'inventory',
-        filter: 'expiring',
-        parameters: { expiring_count: expItems.length },
-        sumHi: 'एक्सपायरी अलर्ट देखना',
-        sumEn: 'Expiring Stock Alerts',
-        hi: expItems.length ? `${expItems.length} सामान जल्द एक्सपायर होने वाले हैं, जैसे ${firstN}।` : 'कोई भी सामान जल्द एक्सपायर नहीं हो रहा है।',
-        en: expItems.length ? `${expItems.length} items are expiring soon, including ${expItems[0].name_hinglish}.` : 'No items are expiring within 7 days.'
+        filter: wantsCombined && !expItems.length && lowItems.length ? 'low' : (wantsCombined ? 'all' : 'expiring'),
+        parameters: {
+          expiring_count: expItems.length,
+          low_count: lowItems.length,
+          alert_items: alertList.slice(0, 6).map(i => ({
+            id: i.id,
+            name: i.name_hinglish,
+            name_hi: i.name_hindi,
+            current_stock: i.current_stock,
+            unit: i.unit_hinglish,
+            unit_hi: i.unit_hindi,
+            expiry_date: i.expiry_date || '',
+            is_expiring_soon: !!i.is_expiring_soon,
+            is_low_stock: !!i.is_low_stock
+          }))
+        },
+        sumHi: wantsCombined ? `स्टॉक व एक्सपायरी अलर्ट (${alertList.length})` : 'एक्सपायरी अलर्ट देखना',
+        sumEn: wantsCombined ? `Shop Stock & Expiry Alerts (${alertList.length})` : 'Expiring Stock Alerts',
+        hi: alertList.length
+          ? `${expItems.length} जल्द एक्सपायर और ${lowItems.length} कम स्टॉक सामान हैं, जैसे ${firstN}।`
+          : 'कोई भी सामान जल्द एक्सपायर या कम स्टॉक नहीं है।',
+        en: alertList.length
+          ? `${expItems.length} expiring soon and ${lowItems.length} low stock items, including ${alertList[0].name_hinglish}.`
+          : 'All shop stock is healthy with no urgent alerts.'
       });
     }
 
@@ -866,7 +909,20 @@
         action: 'navigate_tab',
         target_tab: 'inventory',
         filter: 'low',
-        parameters: { low_count: lowItems.length },
+        parameters: {
+          low_count: lowItems.length,
+          alert_items: lowItems.slice(0, 6).map(i => ({
+            id: i.id,
+            name: i.name_hinglish,
+            name_hi: i.name_hindi,
+            current_stock: i.current_stock,
+            unit: i.unit_hinglish,
+            unit_hi: i.unit_hindi,
+            expiry_date: i.expiry_date || '',
+            is_expiring_soon: !!i.is_expiring_soon,
+            is_low_stock: true
+          }))
+        },
         sumHi: 'कम स्टॉक अलर्ट देखना',
         sumEn: 'Low Stock Alerts',
         hi: lowItems.length ? `दुकान में ${lowItems.length} सामान कम स्टॉक में हैं, जैसे ${lowItems[0].name_hindi}।` : 'सभी सामान पर्याप्त मात्रा में हैं।',
@@ -883,7 +939,14 @@
           action: 'navigate_tab',
           target_tab: 'inventory',
           filter: 'all',
-          parameters: { current_stock: best.current_stock, product_name: best.name_hinglish },
+          parameters: {
+            current_stock: best.current_stock,
+            product_name: best.name_hinglish,
+            product_name_hi: best.name_hindi,
+            unit: best.unit_hinglish,
+            unit_hi: best.unit_hindi,
+            expiry_date: best.expiry_date || ''
+          },
           sumHi: `${best.name_hindi}: ${best.current_stock} ${best.unit_hindi}`,
           sumEn: `${best.name_hinglish}: ${best.current_stock} ${best.unit_hinglish}`,
           hi: `दुकान में ${best.name_hindi} के ${best.current_stock} ${best.unit_hindi} बचे हैं।`,

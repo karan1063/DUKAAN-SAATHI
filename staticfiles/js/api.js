@@ -724,6 +724,8 @@ const API = {
         item_hindi: itemsText.trim()
       });
     }
+    // Move updated customer to the top so Home dashboard immediately highlights them
+    data.passbook = [cust, ...data.passbook.filter(c => c.id !== customerId)];
     this._saveUserData(data);
     return { success: true, customer: cust };
   },
