@@ -16,9 +16,8 @@ class VoiceEngine {
     this.onError = options.onError || (() => { });
     this.onSubtitle = options.onSubtitle || (() => { });
 
-    // Kept for compatibility. The mic stream is now released right after the
-    // permission check, because Android Chrome cannot run SpeechRecognition
-    // while another getUserMedia stream holds the microphone.
+    // Kept for compatibility only. No getUserMedia stream is opened any more,
+    // because Android Chrome cannot run SpeechRecognition alongside one.
     this.activeStream = null;
     this.lastRecognizedText = '';
     this.lastInterimText = '';
@@ -189,51 +188,33 @@ class VoiceEngine {
       this.activeStream = null;
     }
 
-    // Ask for mic permission, then release the mic immediately.
-    // (Keeping this stream open makes SpeechRecognition end instantly on Android Chrome.)
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      try {
-        const permStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        permStream.getTracks().forEach(track => track.stop());
-        // Small pause so the browser fully releases the microphone.
-        await new Promise(resolve => setTimeout(resolve, 300));
-      } catch (err) {
-        console.warn("Microphone access warning:", err);
-        const isHi = this.currentLanguage === 'hindi';
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          this.onError(isHi ? 'माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में Allow करें।' : 'Microphone permission denied. Please allow microphone in browser.');
-          return;
-        }
-        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          this.onError(isHi ? 'माइक नहीं मिला।' : 'No microphone found.');
-          return;
-        }
-        // Other errors (for example NotReadableError): still try recognition below.
-      }
-    }
+    const isHi = this.currentLanguage === 'hindi';
 
     if (!this.recognition) {
-      const isHi = this.currentLanguage === 'hindi';
-      this.onError(isHi ? "इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है।" : "Live microphone not supported in this browser.");
+      this.onError(isHi ? "इस ब्राउज़र में लाइव माइक सपोर्ट नहीं है। Chrome में खोलें।" : "Live microphone is not supported in this browser. Please open in Chrome.");
       return;
     }
 
+    // IMPORTANT: start recognition straight away, inside the user's tap.
+    // Do NOT call getUserMedia first. Chrome asks for the mic permission by itself,
+    // and on Android a separate getUserMedia stream (or waiting for it) makes
+    // recognition fail or end instantly.
     const langCode = preferredLang || (this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN');
     try {
       this.recognition.lang = langCode;
       this.recognition.start();
     } catch (err) {
-      try {
-        this.recognition.stop();
-        setTimeout(() => {
-          try {
-            this.recognition.lang = langCode;
-            this.recognition.start();
-          } catch (e) { }
-        }, 300);
-      } catch (e) {
-        console.warn("Recognition restart:", e);
-      }
+      console.warn("Recognition start failed, retrying:", err);
+      try { this.recognition.stop(); } catch (e) { }
+      setTimeout(() => {
+        try {
+          this.recognition.lang = langCode;
+          this.recognition.start();
+        } catch (e) {
+          console.warn("Recognition restart failed:", e);
+          this.onError(isHi ? 'माइक शुरू नहीं हो पाया। पेज रीफ्रेश करके फिर कोशिश करें।' : 'Could not start the microphone. Refresh the page and try again.');
+        }
+      }, 300);
     }
   }
 
