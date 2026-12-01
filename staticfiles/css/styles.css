@@ -2213,6 +2213,7 @@ body.high-contrast .form-control {
 .voice-modal-box {
   width: 100% !important;
   max-width: 480px !important;
+  max-height: 92vh !important;
   background: #132B3D !important;
   border: 1.5px solid #254467 !important;
   border-radius: 20px !important;
@@ -2220,7 +2221,7 @@ body.high-contrast .form-control {
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55) !important;
   color: #FFFFFF !important;
   position: relative !important;
-  overflow: hidden !important;
+  overflow-y: auto !important;
   margin: auto !important;
 }
 

@@ -267,7 +267,14 @@ const translations = {
     login_err_phone: "कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।",
     login_err_pin_format: "कृपया 4 अंकों का पिन दर्ज करें।",
     login_err_not_found: "इस मोबाइल नंबर से कोई खाता नहीं मिला। कृपया पहले रजिस्टर करें।",
-    login_err_wrong_pin: "गलत पिन! कृपया सही 4 अंकों का पिन दर्ज करें।"
+    login_err_wrong_pin: "गलत पिन! कृपया सही 4 अंकों का पिन दर्ज करें।",
+    menu_test_mic: "माइक जांचें (Test Microphone)",
+    btn_open_in_chrome: "Chrome में खोलें (Open in Chrome)",
+    btn_try_hindi: "Try Hindi",
+    btn_try_english: "Try English",
+    voice_tap_to_speak_again: "दोबारा बोलने के लिए दबाएं",
+    voice_tap_to_answer: "जवाब देने के लिए दबाएं",
+    voice_mic_stopping: "माइक रुक रहा है..."
   },
 
   en: {
@@ -533,6 +540,13 @@ const translations = {
     login_err_phone: "Please enter a valid 10-digit phone number.",
     login_err_pin_format: "Please enter a 4-digit PIN.",
     login_err_not_found: "No account found with this phone number. Please register first.",
-    login_err_wrong_pin: "Incorrect PIN. Please check your 4-digit PIN and try again."
+    login_err_wrong_pin: "Incorrect PIN. Please check your 4-digit PIN and try again.",
+    menu_test_mic: "Test Microphone",
+    btn_open_in_chrome: "Open in Chrome",
+    btn_try_hindi: "Try Hindi",
+    btn_try_english: "Try English",
+    voice_tap_to_speak_again: "Tap to speak again",
+    voice_tap_to_answer: "Tap to answer",
+    voice_mic_stopping: "Stopping..."
   }
 };

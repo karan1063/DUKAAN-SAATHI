@@ -16,6 +16,9 @@ class DukaanSaathiApp {
     
     this.voiceEngine = null;
     this.activeVoicePayload = null;
+    this.pendingFollowUpContext = null;
+    this.isMicTestMode = false;
+    this.isDebugMode = new URLSearchParams(window.location.search).get('debug') === '1';
     this.dbStatus = null;
     this.selectedCategory = 'all';
     this.wholesalersSearchQuery = '';
@@ -35,6 +38,7 @@ class DukaanSaathiApp {
     }
     this.isLoggedIn = !!this.currentUser;
     this.initVoice();
+    this.initDebugOverlay();
     this.applyHighContrastState();
     this.bindEvents();
     this.applyLoginState();
@@ -295,11 +299,56 @@ class DukaanSaathiApp {
     this.voiceEngine = new VoiceEngine({
       language: this.currentLang,
       onStateChange: (state, msg) => this.handleVoiceState(state, msg),
-      onTranscript: (text, isFinal) => this.handleVoiceTranscript(text, isFinal),
-      onCommandRecognized: (text) => this.handleVoiceCommand(text),
-      onError: (errMsg) => this.handleVoiceError(errMsg),
-      onSubtitle: (text) => this.updateSubtitle(text)
+      onTranscript: (text, isFinal, alts) => this.handleVoiceTranscript(text, isFinal, alts),
+      onCommandRecognized: (text, alts) => this.handleVoiceCommand(text, alts),
+      onError: (errMsg, errCode) => this.handleVoiceError(errMsg, errCode),
+      onSubtitle: (text) => this.updateSubtitle(text),
+      onDebugEvent: (evt) => this.handleVoiceDebugEvent(evt)
     });
+  }
+
+  initDebugOverlay() {
+    const overlay = document.getElementById('voiceDebugOverlay');
+    if (!overlay) return;
+    if (!this.isDebugMode) {
+      overlay.style.display = 'none';
+      return;
+    }
+    overlay.style.display = 'block';
+    const summary = document.getElementById('voiceDebugSummary');
+    if (summary) {
+      const supported = this.voiceEngine && this.voiceEngine.isSupported();
+      const inApp = this.voiceEngine ? this.voiceEngine.detectInAppBrowser() : null;
+      summary.textContent = `SpeechAPI: ${supported ? 'Available' : 'UNSUPPORTED'} | Lang: ${this.currentLang}${inApp ? ' | InApp: ' + inApp : ''}`;
+    }
+    document.getElementById('btnClearVoiceDebug')?.addEventListener('click', () => {
+      const logs = document.getElementById('voiceDebugLogs');
+      if (logs) logs.innerHTML = '';
+    });
+  }
+
+  handleVoiceDebugEvent(evt) {
+    if (this.isMicTestMode) {
+      const testBox = document.getElementById('voiceTestEventsBox');
+      if (testBox) {
+        const line = document.createElement('div');
+        line.textContent = `[${evt.timestamp}] ${evt.eventName}${evt.detail ? ': ' + evt.detail : ''}${evt.hint ? ' (' + evt.hint + ')' : ''}`;
+        testBox.appendChild(line);
+        testBox.scrollTop = testBox.scrollHeight;
+      }
+    }
+    if (!this.isDebugMode) return;
+    const logs = document.getElementById('voiceDebugLogs');
+    if (logs) {
+      const line = document.createElement('div');
+      line.textContent = `[${evt.timestamp}] ${evt.eventName}${evt.detail ? ': ' + evt.detail : ''}`;
+      logs.appendChild(line);
+      logs.scrollTop = logs.scrollHeight;
+    }
+    const summary = document.getElementById('voiceDebugSummary');
+    if (summary && evt.hint) {
+      summary.textContent = `Diagnostic: ${evt.hint}`;
+    }
   }
 
   updateSubtitle(text) {
@@ -545,6 +594,10 @@ class DukaanSaathiApp {
     document.getElementById('menuBtnResetData')?.addEventListener('click', () => this.resetData());
     document.getElementById('menuBtnHighContrast')?.addEventListener('click', () => this.toggleHighContrast());
     document.getElementById('menuBtnDbStatus')?.addEventListener('click', () => this.showDbInfo());
+    document.getElementById('menuBtnTestMic')?.addEventListener('click', () => {
+      this.closeProfileDropdown();
+      this.openVoiceModal(true, { testMode: true });
+    });
     document.getElementById('menuBtnLogout')?.addEventListener('click', () => this.logout());
 
     // Subtitle Controls
@@ -555,16 +608,16 @@ class DukaanSaathiApp {
       if (this.voiceEngine) this.voiceEngine.replay();
     });
 
-    // 96px Round Mic on Home Hero
+    // 96px Round Mic on Home Hero - synchronous start inside click handler
     document.getElementById('homeBigMicBtn')?.addEventListener('click', () => {
-      this.openVoiceModal(true);
+      this.openVoiceModal(true, { testMode: false });
     });
 
     // Example Command Chips on Home Hero
     document.querySelectorAll('.command-chip').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const cmd = e.currentTarget.getAttribute('data-cmd');
-        this.openVoiceModal(false);
+        this.openVoiceModal(false, { testMode: false });
         this.voiceEngine.simulateCommand(cmd);
       });
     });
@@ -574,21 +627,46 @@ class DukaanSaathiApp {
     document.getElementById('voiceModalCancelBtn')?.addEventListener('click', () => this.closeVoiceModal());
     document.getElementById('voiceModalConfirmBtn')?.addEventListener('click', () => this.executeVoiceAction());
 
-    document.getElementById('voicePulseCircle')?.addEventListener('click', () => {
-      if (this.voiceEngine.isListening) {
+    const triggerVoiceMicTap = () => {
+      if (!this.voiceEngine) return;
+      if (this.voiceEngine.state === 'stopping') return;
+      if (this.voiceEngine.isListening || this.voiceEngine.state === 'starting') {
         this.voiceEngine.stopListening();
-        this.handleVoiceState('idle', this.t('माइक बंद है। दोबारा बोलने के लिए क्लिक करें।', 'Mic is off. Tap to speak.'));
       } else {
-        this.handleVoiceState('listening', this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!'));
         const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
+        // Synchronous start directly inside user tap handler (before any await/timer)
         this.voiceEngine.startListening(langCode);
       }
-    });
+    };
 
+    document.getElementById('voicePulseCircle')?.addEventListener('click', triggerVoiceMicTap);
     document.getElementById('btnVoiceModalRetry')?.addEventListener('click', () => {
-      this.handleVoiceState('listening', this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!'));
+      if (!this.voiceEngine || this.voiceEngine.state === 'stopping') return;
+      if (this.voiceEngine.isListening || this.voiceEngine.state === 'starting') {
+        this.voiceEngine.stopListening();
+        return;
+      }
       const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
       this.voiceEngine.startListening(langCode);
+    });
+    document.getElementById('voiceModalInlineMicBtn')?.addEventListener('click', triggerVoiceMicTap);
+
+    document.getElementById('btnTryHindi')?.addEventListener('click', () => {
+      this.applyLanguage('hindi');
+      this.updateNavbarStore();
+      this.loadCurrentTab();
+      const status = document.getElementById('voiceModalStatus');
+      if (status) status.textContent = 'भाषा हिन्दी चुनी गई। अब माइक दबाकर बोलें।';
+      this._setRetryButtonLabel('tap_again');
+    });
+
+    document.getElementById('btnTryEnglish')?.addEventListener('click', () => {
+      this.applyLanguage('english');
+      this.updateNavbarStore();
+      this.loadCurrentTab();
+      const status = document.getElementById('voiceModalStatus');
+      if (status) status.textContent = 'Switched to English. Tap mic to speak.';
+      this._setRetryButtonLabel('tap_again');
     });
 
     document.getElementById('formVoiceModalText')?.addEventListener('submit', (e) => {
@@ -601,15 +679,16 @@ class DukaanSaathiApp {
       }
     });
 
-    // Modal Suggestion Chips (when command not understood)
-    document.querySelectorAll('.suggestion-chip-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const cmd = e.currentTarget.getAttribute('data-cmd');
-        if (cmd) {
-          document.getElementById('voiceSuggestionsBox').style.display = 'none';
-          this.voiceEngine.simulateCommand(cmd);
-        }
-      });
+    // Modal Suggestion Chips (delegated so dynamic follow-up chips also work)
+    document.getElementById('voiceSuggestionsList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.suggestion-chip-btn');
+      if (!btn) return;
+      const cmd = btn.getAttribute('data-cmd');
+      if (cmd) {
+        const box = document.getElementById('voiceSuggestionsBox');
+        if (box) box.style.display = 'none';
+        this.voiceEngine.simulateCommand(cmd);
+      }
     });
 
     // Generic Modal Close
@@ -846,17 +925,92 @@ class DukaanSaathiApp {
   }
 
   // ================= VOICE MODAL & COMMANDS =================
-  openVoiceModal(startMic = false) {
+  _setRetryButtonLabel(mode = 'tap_again') {
+    const btn = document.getElementById('btnVoiceModalRetry');
+    if (!btn) return;
+    if (mode === 'answer') {
+      btn.textContent = this.t('voice_tap_to_answer', 'जवाब देने के लिए दबाएं');
+    } else {
+      btn.textContent = this.t('voice_tap_to_speak_again', 'दोबारा बोलने के लिए दबाएं');
+    }
+  }
+
+  _updateMicControlsDisabledState(state) {
+    const isBusy = state === 'starting' || state === 'listening' || state === 'stopping';
+    const isStopping = state === 'stopping';
+    const inlineBtn = document.getElementById('voiceModalInlineMicBtn');
+    const retryBtn = document.getElementById('btnVoiceModalRetry');
+    const pulseBtn = document.getElementById('voicePulseCircle');
+
+    if (inlineBtn) {
+      inlineBtn.disabled = isStopping;
+      inlineBtn.textContent = isStopping ? '⏳' : (isBusy ? '⏹️' : '🎙️');
+    }
+    if (retryBtn) {
+      retryBtn.disabled = isStopping;
+      if (isStopping) {
+        retryBtn.textContent = this.t('voice_mic_stopping', 'माइक रुक रहा है...');
+      }
+    }
+    if (pulseBtn) {
+      pulseBtn.disabled = isStopping;
+    }
+  }
+
+  openVoiceModal(startMic = false, options = {}) {
     const modal = document.getElementById('voiceModalOverlay');
     if (!modal) return;
+    this.isMicTestMode = !!options.testMode;
+    this.pendingFollowUpContext = null;
     modal.classList.add('active');
 
     this.resetVoiceModalUI();
 
-    const homeMicBtn = document.getElementById('homeBigMicBtn');
-    if (homeMicBtn) homeMicBtn.classList.add('listening');
+    // Check in-app browser & Speech API capability
+    const noticeBox = document.getElementById('voiceInAppNotice');
+    const noticeTxt = document.getElementById('voiceInAppText');
+    const chromeLink = document.getElementById('btnOpenInChrome');
+    const inApp = this.voiceEngine ? this.voiceEngine.detectInAppBrowser() : null;
+    const isSupported = this.voiceEngine ? this.voiceEngine.isSupported() : false;
 
-    if (startMic) {
+    if (noticeBox && noticeTxt) {
+      if (inApp) {
+        noticeTxt.textContent = this.t(
+          `${inApp} के अंदर माइक्रोफ़ोन ब्लॉक हो सकता है। बेहतर आवाज़ के लिए पेज को Chrome में खोलें या नीचे टाइप करें।`,
+          `Voice may be blocked inside ${inApp}. Open this page in Chrome for microphone access, or type below.`
+        );
+        if (chromeLink) {
+          chromeLink.href = this.voiceEngine.getOpenInChromeUrl();
+          chromeLink.style.display = 'inline-flex';
+        }
+        noticeBox.style.display = 'block';
+      } else if (!isSupported) {
+        noticeTxt.textContent = this.t(
+          'इस ब्राउज़र में स्पीच API उपलब्ध नहीं है। कृपया Chrome का उपयोग करें या नीचे लिखकर भेजें।',
+          'Voice recognition is unavailable in this browser. Please use Chrome or type your command below.'
+        );
+        if (chromeLink) chromeLink.style.display = 'none';
+        noticeBox.style.display = 'block';
+      } else {
+        noticeBox.style.display = 'none';
+      }
+    }
+
+    const testBox = document.getElementById('voiceTestEventsBox');
+    const headerTitle = document.getElementById('voiceModalHeaderTitle');
+    if (this.isMicTestMode) {
+      if (headerTitle) headerTitle.textContent = this.t('माइक टेस्ट मोड (सिर्फ जांच)', 'Microphone Test (Diagnostics Only)');
+      if (testBox) {
+        testBox.innerHTML = `<div>${this.t('रॉ इवेंट्स और ट्रांसक्रिप्ट यहाँ दिखेंगे (कोई दुकान कमांड नहीं चलेगा)...', 'Raw recognition events & transcript will appear here (no shop commands executed)...')}</div>`;
+        testBox.style.display = 'block';
+      }
+    } else {
+      if (headerTitle) headerTitle.textContent = this.t('voice_modal_title', 'दुकानसाथी वॉयस असिस्टेंट');
+      if (testBox) testBox.style.display = 'none';
+    }
+
+    // Start synchronously before any async work or timers!
+    if (startMic && this.voiceEngine) {
       const langCode = this.currentLang === 'english' ? 'en-IN' : 'hi-IN';
       this.voiceEngine.startListening(langCode);
     }
@@ -874,6 +1028,8 @@ class DukaanSaathiApp {
       this.voiceEngine.stopSpeaking();
     }
     this.activeVoicePayload = null;
+    this.pendingFollowUpContext = null;
+    this.isMicTestMode = false;
   }
 
   resetVoiceModalUI() {
@@ -885,8 +1041,8 @@ class DukaanSaathiApp {
     const confirmBtn = document.getElementById('voiceModalConfirmBtn');
     const suggestionsBox = document.getElementById('voiceSuggestionsBox');
 
-    if (statusText) statusText.textContent = this.t('आपकी आवाज़ सुन रहे हैं... बोलिए!', 'Listening... Speak now!');
-    if (pulseCircle) pulseCircle.className = 'pulse-circle listening';
+    if (statusText) statusText.textContent = this.t('बोलने के लिए माइक दबाएं या नीचे टाइप करें', 'Tap mic to speak or type below');
+    if (pulseCircle) pulseCircle.className = 'pulse-circle';
     if (transcriptBox) {
       transcriptBox.textContent = this.t(
         'बोलिए: "हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो" या "खाता बुक दिखाओ"...',
@@ -897,13 +1053,36 @@ class DukaanSaathiApp {
     if (spokenReplyBox) spokenReplyBox.style.display = 'none';
     if (confirmBtn) confirmBtn.style.display = 'none';
     if (suggestionsBox) suggestionsBox.style.display = 'none';
+    this._setRetryButtonLabel('tap_again');
+    this._updateMicControlsDisabledState('idle');
+    this._restoreDefaultSuggestions();
+  }
+
+  _restoreDefaultSuggestions() {
+    const titleEl = document.getElementById('voiceSuggestionsTitle');
+    const listEl = document.getElementById('voiceSuggestionsList');
+    if (titleEl) titleEl.textContent = this.t('chips_prompt', 'यह बोलकर देखें:');
+    if (!listEl) return;
+    const isHi = this.currentLang === 'hindi';
+    const items = isHi
+      ? [
+          { cmd: 'Haldiram se 2 dibbe rasgulla book karo', label: 'हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो' },
+          { cmd: 'Khata book dikhao', label: 'खाता बुक दिखाओ' },
+          { cmd: 'Stock dikhao', label: 'स्टॉक दिखाओ' }
+        ]
+      : [
+          { cmd: 'Order 2 tins of rasgulla from Haldiram', label: 'Order 2 tins of rasgulla from Haldiram' },
+          { cmd: 'Show Khata Book', label: 'Show Khata Book' },
+          { cmd: 'Show Shop Stock', label: 'Show Shop Stock' }
+        ];
+    listEl.innerHTML = items.map(s => `<button type="button" class="suggestion-chip-btn" data-cmd="${s.cmd}">${s.label}</button>`).join('');
   }
 
   handleVoiceState(state, message) {
     const statusText = document.getElementById('voiceModalStatus');
     const pulseCircle = document.getElementById('voicePulseCircle');
 
-    if (statusText) statusText.textContent = message;
+    if (statusText && message) statusText.textContent = message;
 
     if (pulseCircle) {
       pulseCircle.className = state === 'listening' ? 'pulse-circle listening' : 'pulse-circle';
@@ -913,6 +1092,8 @@ class DukaanSaathiApp {
     if (homeMic) {
       homeMic.classList.toggle('listening', state === 'listening');
     }
+
+    this._updateMicControlsDisabledState(state);
   }
 
   handleVoiceTranscript(text, isFinal) {
@@ -921,21 +1102,59 @@ class DukaanSaathiApp {
       transcriptBox.textContent = text || '...';
       transcriptBox.style.color = isFinal ? '#F9FAFB' : '#D1D5DB';
     }
-  }
-
-  async handleVoiceCommand(transcript) {
-    try {
-      this.handleVoiceState('processing', this.t('आपका निर्देश समझ रहे हैं...', 'Processing command...'));
-      
-      const langCode = this.currentLang === 'english' ? 'english' : 'hindi';
-      const parsed = await API.processVoice(transcript, langCode);
-      this.displayVoiceResult(parsed);
-    } catch (err) {
-      this.handleVoiceError(this.t('सर्वर से संपर्क नहीं हो सका।', 'Server error.'));
+    if (isFinal && text) {
+      const inputBox = document.getElementById('voiceModalTextInput');
+      if (inputBox) {
+        // Allow user to edit or replace the transcript before submitting
+        inputBox.value = text;
+      }
     }
   }
 
-  displayVoiceResult(parsed) {
+  async handleVoiceCommand(topTranscript, alternatives = []) {
+    if (this.isMicTestMode) {
+      const statusText = document.getElementById('voiceModalStatus');
+      const isHi = this.currentLang === 'hindi';
+      if (statusText) {
+        statusText.textContent = isHi
+          ? `टेस्ट सफल — सुना: "${topTranscript}"`
+          : `Test complete — Heard: "${topTranscript}"`;
+      }
+      this._setRetryButtonLabel('tap_again');
+      return;
+    }
+
+    try {
+      this.handleVoiceState('processing', this.t('जांच रहे हैं...', 'Checking command...'));
+      const langCode = this.currentLang === 'english' ? 'english' : 'hindi';
+
+      const alts = (alternatives && alternatives.length)
+        ? alternatives
+        : [{ transcript: topTranscript, confidence: 1.0 }];
+
+      let bestParsed = null;
+      let matchedTranscript = topTranscript;
+
+      // Pass alternatives in confidence order; use the first that matches a supported intent
+      for (const alt of alts) {
+        const candidate = await API.processVoice(alt.transcript, langCode, this.pendingFollowUpContext);
+        if (!bestParsed) bestParsed = candidate;
+        if (candidate && candidate.intent && candidate.intent !== 'not_understood' && candidate.intent !== 'unknown') {
+          bestParsed = candidate;
+          matchedTranscript = alt.transcript;
+          break;
+        }
+      }
+
+      if (bestParsed) {
+        this.displayVoiceResult(bestParsed, matchedTranscript);
+      }
+    } catch (err) {
+      this.handleVoiceError(this.t('सर्वर से संपर्क नहीं हो सका।', 'Could not process command.'));
+    }
+  }
+
+  displayVoiceResult(parsed, originalTranscript = '') {
     const pulseCircle = document.getElementById('voicePulseCircle');
     const actionCard = document.getElementById('voiceActionCard');
     const spokenReplyBox = document.getElementById('voiceSpokenReplyBox');
@@ -943,83 +1162,156 @@ class DukaanSaathiApp {
     const confirmBtn = document.getElementById('voiceModalConfirmBtn');
     const statusText = document.getElementById('voiceModalStatus');
     const suggestionsBox = document.getElementById('voiceSuggestionsBox');
+    const suggestionsList = document.getElementById('voiceSuggestionsList');
+    const suggestionsTitle = document.getElementById('voiceSuggestionsTitle');
 
     if (pulseCircle) pulseCircle.className = 'pulse-circle';
-    if (statusText) statusText.textContent = this.t('निर्देश समझ लिया गया!', 'Understood!');
+    if (actionCard) actionCard.style.display = 'none';
+    if (confirmBtn) confirmBtn.style.display = 'none';
+    if (suggestionsBox) suggestionsBox.style.display = 'none';
 
     const isHi = this.currentLang === 'hindi';
-    const reply = isHi 
-      ? (parsed.reply_hindi || parsed.reply_hinglish || "काम हो गया।") 
-      : (parsed.reply_english || parsed.reply_hinglish || "Action completed.");
+    const reply = isHi
+      ? (parsed.reply_hindi || parsed.reply_hinglish || 'फिर से बोलिए।')
+      : (parsed.reply_english || parsed.reply_hinglish || 'Please say that again.');
+
     if (spokenReplyBox && spokenReplyText) {
       spokenReplyText.textContent = reply;
       spokenReplyBox.style.display = 'flex';
     }
 
-    this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
-
-    // Unrecognized intent handling: Show 3 tappable suggestions
-    if (parsed.intent === 'not_understood' || parsed.intent === 'unknown') {
-      if (statusText) statusText.textContent = isHi ? 'फिर से बोलिए' : 'Please speak again';
+    // Unrecognized intent: NEVER claim "Understood!"
+    if (!parsed.intent || parsed.intent === 'not_understood' || parsed.intent === 'unknown') {
+      this.pendingFollowUpContext = null;
+      if (statusText) statusText.textContent = isHi ? 'फिर से बोलिए' : 'Please say that again';
+      this._restoreDefaultSuggestions();
       if (suggestionsBox) suggestionsBox.style.display = 'block';
+      this._setRetryButtonLabel('tap_again');
+      this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
       return;
     }
 
-    // Confirmation required (Orders, Payments)
+    // Missing required information (follow-up question)
+    if (parsed.intent === 'missing_info') {
+      this.pendingFollowUpContext = parsed.follow_up_context || null;
+      if (statusText) statusText.textContent = reply;
+      if (parsed.suggestions && parsed.suggestions.length && suggestionsBox && suggestionsList) {
+        if (suggestionsTitle) {
+          suggestionsTitle.textContent = isHi ? 'इनमें से चुनें या बोलें:' : 'Choose one or tap to answer:';
+        }
+        suggestionsList.innerHTML = parsed.suggestions
+          .slice(0, 3)
+          .map(s => `<button type="button" class="suggestion-chip-btn" data-cmd="${s.cmd}">${s.text}</button>`)
+          .join('');
+        suggestionsBox.style.display = 'block';
+      }
+      this._setRetryButtonLabel('answer');
+      this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
+      return;
+    }
+
+    // Supported intent matched!
+    this.pendingFollowUpContext = null;
+    if (statusText) statusText.textContent = this.t('निर्देश समझ लिया गया!', 'Understood!');
+    this._setRetryButtonLabel('tap_again');
+    this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
+
+    // Clear input box only when command was understood and didn't need edits
+    const inputBox = document.getElementById('voiceModalTextInput');
+    if (inputBox && parsed.requires_confirmation !== true) {
+      inputBox.value = '';
+    }
+
+    // Demo Call intent from voice (Phase 3 #9)
+    if (parsed.action === 'demo_call' && parsed.parameters?.wholesaler_id) {
+      this.openDemoCallModal(parsed.parameters.wholesaler_id);
+      return;
+    }
+
+    // WhatsApp reminder preview from voice
+    if (parsed.action === 'preview_whatsapp_reminder' && parsed.parameters?.customer_id) {
+      this.sendWhatsAppReminderDirect(
+        parsed.parameters.customer_name,
+        '',
+        parsed.parameters.udhaar_balance,
+        parsed.parameters.due_date || ''
+      );
+      return;
+    }
+
+    // Confirmation required (Orders, Khata udhaar/payment, Stock add)
     if (parsed.requires_confirmation) {
       this.activeVoicePayload = parsed;
       if (actionCard) {
         actionCard.style.display = 'block';
-        const summary = isHi 
+        const summary = isHi
           ? (parsed.interpreted_summary_hindi || parsed.interpreted_summary_hinglish)
-          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || "Order Details");
+          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || 'Confirm Action');
         document.getElementById('actionCardTitle').textContent = summary;
-        
+
         let detailsHtml = '';
+        const p = parsed.parameters || {};
         if (parsed.intent === 'draft_order') {
-          const p = parsed.parameters;
           detailsHtml = `
             <div class="action-details-row">
-              <span>${this.t('थोक सप्लायर', 'Wholesaler')}:</span> 
+              <span>${this.t('थोक सप्लायर', 'Wholesaler')}:</span>
               <strong>${isHi ? (p.wholesaler_name_hindi || p.wholesaler_name) : p.wholesaler_name}</strong>
             </div>
             <div class="action-details-row">
-              <span>${this.t('सामान', 'Product')}:</span> 
+              <span>${this.t('सामान', 'Product')}:</span>
               <strong>${isHi ? (p.product_name_hindi || p.product_name) : p.product_name}</strong>
             </div>
             <div class="action-details-row">
-              <span>${this.t('मात्रा', 'Quantity')}:</span> 
+              <span>${this.t('मात्रा', 'Quantity')}:</span>
               <strong>${p.quantity} ${isHi ? (p.unit_hindi || p.unit) : p.unit}</strong>
             </div>
             <div class="action-details-row">
-              <span>${this.t('कुल अनुमानित राशि', 'Estimated Total')}:</span> 
+              <span>${this.t('कुल अनुमानित राशि', 'Estimated Total')}:</span>
               <strong style="color:#10B981; font-size:1.15rem;">${this.formatCurrency(p.total_amount)}</strong>
             </div>
           `;
-          confirmBtn.textContent = this.t('हाँ, पक्का करें (Confirm Order)', 'Confirm Order');
+          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Order');
         } else if (parsed.intent === 'record_payment') {
-          const p = parsed.parameters;
           detailsHtml = `
-            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${p.customer_name}</strong></div>
+            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${isHi ? (p.customer_name_hindi || p.customer_name) : p.customer_name}</strong></div>
             <div class="action-details-row"><span>${this.t('जमा राशि', 'Amount Paid')}:</span> <strong>${this.formatCurrency(p.amount_paid)}</strong></div>
             <div class="action-details-row"><span>${this.t('शेष बकाया उधार', 'Remaining Balance')}:</span> <strong>${this.formatCurrency(p.remaining_balance)}</strong></div>
           `;
-          confirmBtn.textContent = this.t('हाँ, जमा दर्ज करें (Record Payment)', 'Record Payment');
+          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Payment');
+        } else if (parsed.intent === 'add_udhaar') {
+          detailsHtml = `
+            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${p.customer_name}${p.is_new_customer ? (isHi ? ' (नया ग्राहक)' : ' (New)') : ''}</strong></div>
+            <div class="action-details-row"><span>${this.t('उधार राशि', 'Udhaar Amount')}:</span> <strong>${this.formatCurrency(p.amount)}</strong></div>
+            <div class="action-details-row"><span>${this.t('नया कुल उधार', 'New Balance')}:</span> <strong>${this.formatCurrency(p.new_balance)}</strong></div>
+          `;
+          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Udhaar');
+        } else if (parsed.intent === 'add_stock') {
+          detailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${p.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('मात्रा', 'Quantity')}:</span> <strong>+${p.quantity} ${p.unit}</strong></div>
+            ${p.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong>${this.formatDate(p.expiry_date, false)}</strong></div>` : ''}
+          `;
+          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Stock');
         }
         document.getElementById('actionCardDetails').innerHTML = detailsHtml;
       }
       if (confirmBtn) confirmBtn.style.display = 'inline-flex';
     } else {
-      // Direct navigation
+      // Direct navigation or query - NEVER close voice modal automatically
+      if (parsed.filter) {
+        if (parsed.target_tab === 'inventory') {
+          this.inventoryFilter = parsed.filter;
+          document.querySelectorAll('.filter-tab-btn').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-filter') === parsed.filter);
+          });
+        }
+      }
       if (parsed.target_tab) {
         this.switchTab(parsed.target_tab);
-        const toastMsg = isHi 
-          ? (parsed.interpreted_summary_hindi || "नेविगेशन सफल") 
-          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || "Navigation completed");
+        const toastMsg = isHi
+          ? (parsed.interpreted_summary_hindi || 'नेविगेशन सफल')
+          : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || 'Done');
         this.showToast(toastMsg);
-        setTimeout(() => {
-          this.closeVoiceModal();
-        }, 1200);
       }
     }
   }
@@ -1027,52 +1319,110 @@ class DukaanSaathiApp {
   async executeVoiceAction() {
     if (!this.activeVoicePayload) return;
     const { intent, action_payload, parameters } = this.activeVoicePayload;
+    const isHi = this.currentLang === 'hindi';
 
     try {
+      let confirmSpeech = '';
       if (intent === 'draft_order') {
-        const res = await API.createOrder(action_payload);
+        const res = await API.createOrder({ ...action_payload, bypass_moq: true, created_via: 'voice' });
         if (res.success) {
-          const isHi = this.currentLang === 'hindi';
           const prodName = isHi ? (parameters.product_name_hindi || parameters.product_name || 'सामान') : (parameters.product_name || 'product');
           const qty = parameters.quantity || 1;
           const unit = isHi ? (parameters.unit_hindi || parameters.unit || 'पैकेट') : (parameters.unit || 'units');
           const wName = isHi ? (parameters.wholesaler_name_hindi || parameters.wholesaler_name || 'सप्लायर') : (parameters.wholesaler_name || 'supplier');
-          
-          const confirmSpeech = isHi 
+          confirmSpeech = isHi
             ? `${prodName} के ${qty} ${unit} ${wName} को बुक हो गए।`
             : `Booked ${qty} ${unit} of ${prodName} from ${wName}.`;
-          this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
-
+          this._startOrderSimulatedProgress(res.order.id);
           this.showToast(this.t(`ऑर्डर #${res.order.id} दर्ज हुआ!`, `Order #${res.order.id} placed!`));
-          this.closeVoiceModal();
           this.switchTab('orders');
         } else {
-          alert(res.error || "Order placing failed");
+          this.showToast(res.error || 'Order placing failed');
+          return;
         }
       } else if (intent === 'record_payment') {
         const res = await API.recordPayment(action_payload.customer_id, action_payload.amount, action_payload.note);
         if (res.success) {
-          const isHi = this.currentLang === 'hindi';
-          const confirmSpeech = isHi 
-            ? `रुपये ${action_payload.amount} का भुगतान खाता में जमा हो गया।`
-            : `Payment of ${this.formatCurrency(action_payload.amount)} recorded into khata.`;
-          this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
-
-          this.showToast(this.t(`भुगतान ${this.formatCurrency(action_payload.amount)} जमा हुआ।`, `Payment recorded.`));
-          this.closeVoiceModal();
+          confirmSpeech = isHi
+            ? `${parameters.customer_name_hindi || parameters.customer_name} के ₹${action_payload.amount} जमा हो गए।`
+            : `Recorded ₹${action_payload.amount} payment from ${parameters.customer_name}.`;
+          this.showToast(confirmSpeech);
           this.switchTab('passbook');
         }
+      } else if (intent === 'add_udhaar') {
+        let custId = action_payload.customer_id;
+        if (!custId) {
+          const created = await API.addCustomer({
+            name: action_payload.customer_name,
+            phone: '9000000099',
+            amount: action_payload.amount,
+            items: action_payload.items || ''
+          });
+          custId = created.customer?.id;
+        } else {
+          await API.addUdhaar(custId, action_payload.amount, action_payload.items || '');
+        }
+        confirmSpeech = isHi
+          ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया।`
+          : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}.`;
+        this.showToast(confirmSpeech);
+        this.switchTab('passbook');
+      } else if (intent === 'add_stock') {
+        if (action_payload.existing_item_id) {
+          await API.restockInventoryItem(action_payload.existing_item_id, action_payload.quantity);
+          if (action_payload.expiry_date) {
+            await API.updateInventoryItem(action_payload.existing_item_id, { expiryDate: action_payload.expiry_date });
+          }
+        } else {
+          await API.addInventoryItem({
+            name: action_payload.name,
+            nameHi: action_payload.name_hi || action_payload.name,
+            quantity: action_payload.quantity,
+            unit: action_payload.unit,
+            unitHi: action_payload.unit_hi || action_payload.unit,
+            price: 50,
+            lowStockLimit: 5,
+            expiryDate: action_payload.expiry_date || ''
+          });
+        }
+        confirmSpeech = isHi
+          ? `${action_payload.name} के ${action_payload.quantity} ${action_payload.unit_hi || action_payload.unit} स्टॉक में जुड़ गए।`
+          : `Added ${action_payload.quantity} ${action_payload.unit} of ${action_payload.name} to stock.`;
+        this.showToast(confirmSpeech);
+        this.switchTab('inventory');
       }
+
+      if (confirmSpeech) {
+        const spokenBox = document.getElementById('voiceSpokenReplyBox');
+        const spokenText = document.getElementById('voiceSpokenReplyText');
+        const actionCard = document.getElementById('voiceActionCard');
+        const confirmBtn = document.getElementById('voiceModalConfirmBtn');
+        if (actionCard) actionCard.style.display = 'none';
+        if (confirmBtn) confirmBtn.style.display = 'none';
+        if (spokenBox && spokenText) {
+          spokenText.textContent = confirmSpeech;
+          spokenBox.style.display = 'flex';
+        }
+        this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
+      }
+      this.activeVoicePayload = null;
+      await this.loadDashboardData();
     } catch (e) {
-      alert("Error executing action: " + e.message);
+      this.showToast('Error executing action: ' + e.message);
     }
   }
 
-  handleVoiceError(errMsg) {
+  handleVoiceError(errMsg, errCode = '') {
     const statusText = document.getElementById('voiceModalStatus');
     const pulseCircle = document.getElementById('voicePulseCircle');
+    const suggestionsBox = document.getElementById('voiceSuggestionsBox');
     if (statusText) statusText.textContent = errMsg;
     if (pulseCircle) pulseCircle.className = 'pulse-circle';
+    this._updateMicControlsDisabledState('idle');
+    this._setRetryButtonLabel('tap_again');
+    if (errCode === 'no-speech' || errCode === 'network' || errCode === 'aborted' || errCode === 'unsupported') {
+      if (suggestionsBox) suggestionsBox.style.display = 'block';
+    }
     this.showToast(errMsg);
   }
 

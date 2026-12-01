@@ -331,6 +331,15 @@
                 </svg>
                 <span id="menuTextDb">डेटाबेस स्थिति</span>
               </button>
+              <button class="dropdown-item" id="menuBtnTestMic" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" x2="12" y1="19" y2="22"></line>
+                </svg>
+                <span id="menuTextTestMic" data-i18n="menu_test_mic">माइक जांचें (Test Microphone)</span>
+              </button>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item logout-item" id="menuBtnLogout" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -776,22 +785,32 @@
       </div>
 
       <div class="voice-modal-body">
+        <!-- In-App Browser Notice (WhatsApp / Instagram / Facebook) -->
+        <div id="voiceInAppNotice" style="display:none; background:#1E3A56; border:1px solid #62B6CB; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.86rem; color:#E0F2FE;">
+          <div id="voiceInAppText" style="margin-bottom:8px;"></div>
+          <a id="btnOpenInChrome" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="display:inline-flex; min-height:32px; padding:4px 12px; font-size:0.82rem;" data-i18n="btn_open_in_chrome">
+            Chrome में खोलें (Open in Chrome)
+          </a>
+        </div>
+
         <!-- Pulse Stage -->
         <div class="mic-pulse-stage">
-          <div id="voicePulseCircle" class="pulse-circle listening">
+          <button type="button" id="voicePulseCircle" class="pulse-circle" aria-label="Tap to Speak">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
               <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
               <line x1="12" x2="12" y1="19" y2="22"></line>
             </svg>
-          </div>
+          </button>
           <div id="voiceModalStatus" class="voice-status-text" data-i18n="voice_listening">
             आपकी आवाज़ सुन रहे हैं... बोलिए!
           </div>
-          <button id="btnVoiceModalRetry" class="btn btn-secondary btn-sm" style="margin-top: 10px;">
-            दोबारा बोलें
-          </button>
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px;">
+            <button type="button" id="btnVoiceModalRetry" class="btn btn-secondary btn-sm">
+              दोबारा बोलने के लिए दबाएं
+            </button>
+          </div>
         </div>
 
         <!-- Live Transcript Display -->
@@ -805,10 +824,16 @@
           <div id="voiceSpokenReplyText" style="flex:1;">...</div>
         </div>
 
-        <!-- Unrecognized Suggestions Box (3 Tappable Suggestions) -->
+        <!-- Unrecognized Suggestions & Follow-Up / Language Try Controls -->
         <div id="voiceSuggestionsBox" class="voice-suggestions-box" style="display:none;">
-          <div class="voice-suggestions-title" data-i18n="chips_prompt">यह बोलकर देखें:</div>
-          <div class="voice-suggestions-list">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <div class="voice-suggestions-title" id="voiceSuggestionsTitle" style="margin-bottom:0 !important;" data-i18n="chips_prompt">यह बोलकर देखें:</div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btnTryHindi" class="suggestion-chip-btn" data-i18n="btn_try_hindi">Try Hindi</button>
+              <button type="button" id="btnTryEnglish" class="suggestion-chip-btn" data-i18n="btn_try_english">Try English</button>
+            </div>
+          </div>
+          <div id="voiceSuggestionsList" class="voice-suggestions-list">
             <button type="button" class="suggestion-chip-btn" id="voiceSugg1" data-i18n="voice_sugg_1" data-cmd="Haldiram se 2 dibbe rasgulla book karo">
               हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो
             </button>
@@ -819,6 +844,10 @@
               स्टॉक दिखाओ
             </button>
           </div>
+        </div>
+
+        <!-- Mic Test Mode Raw Events Box (Never runs shop commands) -->
+        <div id="voiceTestEventsBox" style="display:none; background:#07111B; border:1px solid #254467; border-radius:10px; padding:10px 12px; margin:10px 0; max-height:150px; overflow-y:auto; font-family:monospace; font-size:0.78rem; color:#BEE9E8;">
         </div>
 
         <!-- Interpreted Action Confirmation Card -->
@@ -842,14 +871,17 @@
           </button>
         </div>
 
-        <!-- Fail-safe: In-Modal Typing Bar -->
+        <!-- Fail-safe: In-Modal Typing Bar + Inline Bot Mic -->
         <div class="voice-modal-type-box">
           <div class="voice-modal-type-label" data-i18n="voice_text_fallback_title">
             माइक काम न करे तो लिखकर भेजें:
           </div>
-          <form id="formVoiceModalText" style="display: flex; gap: 8px;">
+          <form id="formVoiceModalText" style="display: flex; gap: 8px; align-items:center;">
             <input type="text" id="voiceModalTextInput" class="form-control"
               placeholder="जैसे: 10 किलो आटा बुक कर दो..." data-i18n-placeholder="voice_text_placeholder">
+            <button type="button" id="voiceModalInlineMicBtn" class="btn btn-secondary btn-sm" title="Speak" aria-label="Speak command" style="min-width:42px; height:40px; padding:0 10px;">
+              🎙️
+            </button>
             <button type="submit" id="voiceModalSubmitBtn" class="btn btn-primary btn-sm" style="white-space: nowrap; padding:0 18px;" data-i18n="btn_send">
               भेजें
             </button>
@@ -953,6 +985,16 @@
         <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_close">बंद करें</button>
       </div>
     </div>
+  </div>
+
+  <!-- Debug Overlay (Shown ONLY when URL contains ?debug=1) -->
+  <div id="voiceDebugOverlay" style="display:none; position:fixed; bottom:12px; right:12px; width:min(360px, 94vw); max-height:260px; background:#07111B; color:#E0F2FE; border:1.5px solid #62B6CB; border-radius:12px; padding:12px; z-index:2000; font-family:monospace; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,0.45); overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #254467; padding-bottom:4px;">
+      <strong>🎙️ Voice Debug (?debug=1)</strong>
+      <button type="button" id="btnClearVoiceDebug" style="color:#62B6CB; font-size:11px; cursor:pointer;">Clear</button>
+    </div>
+    <div id="voiceDebugSummary" style="color:#FCD34D; margin-bottom:6px;"></div>
+    <div id="voiceDebugLogs" style="display:flex; flex-direction:column; gap:3px;"></div>
   </div>
 
   <!-- Toast Notification Container -->
