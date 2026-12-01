@@ -86,6 +86,10 @@
     let s = String(raw || '').trim().toLowerCase();
     // Convert Devanagari numerals
     s = s.replace(/[०-९]/g, ch => DEVANAGARI_DIGITS[ch] || ch);
+    // Join Indian/Western digit grouping commas: "₹5,000" -> "₹5000", "1,25,000" -> "125000"
+    while (/(\d),(\d)/.test(s)) {
+      s = s.replace(/(\d),(\d)/g, '$1$2');
+    }
     // Replace punctuation except spaces, letters/digits, and Devanagari
     s = s.replace(/[^\w\s\u0900-\u097F/-]/g, ' ');
     s = s.replace(/\s+/g, ' ').trim();
@@ -114,6 +118,7 @@
   const STOPWORDS = new Set([
     'hai', 'hain', 'kya', 'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'me', 'mein', 'par', 'pe', 'to', 'bhi',
     'karo', 'kar', 'dikhao', 'batao', 'kholo', 'de', 'do', 'dena', 'lena', 'mere', 'mera', 'meri',
+    'liye', 'liya', 'diye', 'diya', 'kiye', 'gaya', 'gayi', 'gaye',
     'aap', 'the', 'and', 'for', 'are', 'you', 'how', 'much', 'left', 'what', 'where', 'this', 'that',
     'book', 'kam', 'low', 'add', 'call', 'show', 'open', 'khata', 'khatabook', 'passbook', 'stock', 'order'
   ]);
@@ -297,7 +302,9 @@
   }
 
   function extractBorrowedItemsPhrase(rawText, custName) {
-    let s = String(rawText || '').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let s = String(rawText || '');
+    while (/(\d),(\d)/.test(s)) s = s.replace(/(\d),(\d)/g, '$1$2');
+    s = s.replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (custName) {
       const esc = custName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       s = s.replace(new RegExp('^' + esc + '(?:\\s+(?:ko|ne|ka|ke|ki|को|ने|का))?\\s+', 'i'), '');
@@ -307,6 +314,7 @@
     s = s.replace(/^\d+\s+(?:rupaye|rupees|rupay|rupee|supe|रुपये|रुपए|रु)\s*(?:ka|ke|ki|का|के|की)?\s*/i, '');
     s = s.replace(/\b(?:utha|leke|lekar|le\s+gaya|le\s+gayi|le\s+gaye|lekar\s+gaye|le\s+ke\s+gaya|gaya|gayi|gaye|liya|liye|udhaar|udhar|likho|karo|hai|mein|मे|उठा|लेकर|ले|गया|गई|गए|लिया|उधार|लिखो|है)\b/gi, ' ');
     s = s.replace(/\s+/g, ' ').trim();
+    if (/^\d+$/.test(s)) return '';
     return s;
   }
 
@@ -772,7 +780,8 @@
     const isKhataContext = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
     const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट']);
     const isClearPaidVerb = hasAnyKeyword(norm, ['clear', 'chukta', 'chuka', 'zero', 'नील', 'चुकता', 'साफ']) && !firstNum;
-    const isPaymentVerb = hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
+    const isUdhaarLiye = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'उधार']) && hasAnyKeyword(norm, ['liye', 'liya', 'लिए', 'लिया']);
+    const isPaymentVerb = !isUdhaarLiye && hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
     const isQueryVerb = hasAnyKeyword(norm, ['kitna', 'kitni', 'baki', 'baaki', 'owe', 'check', 'dikhao', 'batao', 'कितना', 'कितनी', 'बाकी', 'दिखाओ', 'बताओ']);
     const hasUdhaarWord = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'credit', 'उधार', 'उधारी']);
 
@@ -902,11 +911,20 @@
       const rupeeAmount = (!firstNum || (unit && !hasMoneyCue && !hasUdhaarWord)) ? 0 : firstNum;
 
       if (!custName) {
+        const cleanItem = (itemPhrase && itemPhrase !== String(rupeeAmount)) ? itemPhrase : (prodTerm || '');
         return makeReply('missing_info', {
           raw,
-          follow_up_context: { type: 'add_udhaar_customer', items: itemPhrase || prodTerm || 'किराना सामान', amount: rupeeAmount },
-          hi: 'यह सामान कौन ले गया? ग्राहक का नाम बताएं।',
-          en: 'Who took these items? Please say the customer name.'
+          follow_up_context: { type: 'add_udhaar_customer', items: cleanItem, amount: rupeeAmount },
+          hi: rupeeAmount > 0
+            ? `किस ग्राहक का ₹${rupeeAmount.toLocaleString('en-IN')} उधार लिखना है? नाम बोलें।`
+            : 'यह सामान कौन ले गया? ग्राहक का नाम बताएं।',
+          en: rupeeAmount > 0
+            ? `Who took ₹${rupeeAmount.toLocaleString('en-IN')} udhaar? Say the customer name.`
+            : 'Who took these items? Please say the customer name.',
+          suggestions: passbook.slice(0, 3).map(c => ({
+            text: c.customer_name_hindi || c.customer_name,
+            cmd: rupeeAmount > 0 ? `${c.customer_name} ne ${rupeeAmount} udhaar liye` : `${c.customer_name}`
+          }))
         });
       }
       if (!rupeeAmount && !itemPhrase && !prodTerm) {

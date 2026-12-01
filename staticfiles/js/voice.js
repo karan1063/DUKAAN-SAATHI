@@ -89,16 +89,20 @@ class VoiceEngine {
 
       this.recognition.onstart = () => {
         const isHi = this.currentLanguage === 'hindi';
-        this.state = 'listening';
+        this.state = 'starting';
         this.isListening = true;
         this.hasReceivedSpeech = false;
         this.hasReceivedResult = false;
         this._logDebug('onstart', `lang=${this.recognition.lang}`);
-        this.onStateChange('listening', isHi ? 'सुन रहे हैं...' : 'Listening...');
+        this.onStateChange('starting', isHi ? 'माइक चालू हो रहा है... अब बोलिए' : 'Mic warming up... ready in a moment');
       };
 
       this.recognition.onaudiostart = () => {
-        this._logDebug('onaudiostart', 'Audio capture started');
+        const isHi = this.currentLanguage === 'hindi';
+        this.state = 'listening';
+        this.isListening = true;
+        this._logDebug('onaudiostart', 'Audio capture started (mic live)');
+        this.onStateChange('listening', isHi ? 'अब बोलिए! (माइक सुन रहा है...)' : 'Speak now! (Listening...)');
       };
 
       this.recognition.onsoundstart = () => {
@@ -323,6 +327,8 @@ class VoiceEngine {
 
     const langCode = preferredLang || (this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN');
     try {
+      const isHiStart = this.currentLanguage === 'hindi';
+      this.onStateChange('starting', isHiStart ? 'माइक चालू हो रहा है...' : 'Starting mic...');
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
       this.recognition.maxAlternatives = 5;
