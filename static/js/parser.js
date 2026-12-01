@@ -319,17 +319,18 @@
     // Specific phrase / keyword matches in order of specificity
     const specificTerms = [
       'ratlami sev', 'gulab jamun', 'aloo bhujia', 'moong dal', 'toor dal', 'arhar dal', 'chana dal',
-      'kaju katli', 'soan papdi', 'garam masala', 'parle g', 'good day', 'tata tea', 'tata salt',
+      'kaju katli', 'soan papdi', 'garam masala', 'parle g', 'parle ji', 'parle-g', 'paldeji', 'parleji', 'good day', 'tata tea', 'tata salt',
       'cold drink', 'coca cola', 'thums up', 'mustard oil', 'refined oil', 'desi ghee',
       'rasgulla', 'rasgula', 'sev', 'bhujia', 'haldi', 'mirchi', 'dhaniya', 'jeera', 'masala',
       'atta', 'aata', 'maida', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
       'chawal', 'rice', 'basmati', 'poha', 'dal', 'daal', 'rajma', 'oil', 'tel', 'ghee',
       'dudh', 'doodh', 'milk', 'paneer', 'butter', 'dahi', 'cheese', 'bread', 'rusk',
-      'biscuit', 'maggi', 'noodles', 'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
-      'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'lays',
+      'parle', 'biscuit', 'maggi', 'noodles', 'kurkure', 'oreo', 'marie', 'bourbon', 'bournvita', 'horlicks',
+      'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
+      'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'pepsi', 'slice', 'maaza', 'lays',
       'आटा', 'मैदा', 'बेसन', 'सूजी', 'चीनी', 'नमक', 'चावल', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'दही', 'ब्रेड', 'रस्क',
       'हल्दी', 'मिर्च', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
-      'बिस्कुट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
+      'पारले जी', 'पारले', 'बिस्कुट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
     ];
 
     for (const term of specificTerms) {
@@ -1013,6 +1014,70 @@
             : `Reduced ${firstNum} ${chosenUnitEn} from ${existingInv.name_hinglish}. ${nextQty} left.`
         });
       }
+    }
+
+    // 6D. Mark / Add Item as Expiring Soon ("paldeji ka packet expire hone wala hai", "bread expire hone wala hai")
+    const hasExpCue = hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'खराब', 'एक्सपायर', 'एक्सपायरी']);
+    const isExpQuestion = hasAnyKeyword(norm, [
+      'kya', 'kaun', 'kaunse', 'kab', 'what', 'which', 'when', 'dikhao', 'batao', 'show', 'check', 'alert', 'alerts', 'list',
+      'क्या', 'कौन', 'कब', 'दिखाओ', 'बताओ', 'अलर्ट'
+    ]);
+    let expCustomPhrase = '';
+    if (!prodTerm && hasExpCue && !isExpQuestion) {
+      const mExp = String(raw || '').replace(/[,.;:!?]+/g, ' ').trim().match(/^(.+?)\s+(?:ka|ke|ki|is|are|about|expire|expiring|expiry|एक्सपायर|एक्सपायरी)\b/i);
+      if (mExp) {
+        expCustomPhrase = mExp[1].replace(/\b(?:the|a|an|my|shop|meri|dukaan|packet|packets|pkt)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+      }
+    }
+    const expTerm = prodTerm || expCustomPhrase;
+    if (hasExpCue && !isExpQuestion && expTerm && !matchedW) {
+      const relDate = new Date(Date.now() + 3 * 86400000);
+      const defaultNearExpiry = `${relDate.getFullYear()}-${String(relDate.getMonth() + 1).padStart(2, '0')}-${String(relDate.getDate()).padStart(2, '0')}`;
+      const targetExpiry = expiryDate || defaultNearExpiry;
+
+      const isParle = ['paldeji', 'parleji', 'parle ji', 'parle g', 'parle-g', 'parle', 'पारले जी', 'पारले'].includes(String(expTerm).toLowerCase());
+      const existingInv = findMatchingInventory(isParle ? 'parle' : expTerm, inventory)[0] || null;
+      const niceEn = existingInv
+        ? existingInv.name_hinglish
+        : (isParle ? 'Parle-G Biscuit' : expTerm.charAt(0).toUpperCase() + expTerm.slice(1));
+      const niceHi = existingInv
+        ? existingInv.name_hindi
+        : (isParle ? 'पारले-जी बिस्कुट' : expTerm);
+      const qtyVal = firstNum || (existingInv ? existingInv.current_stock : 1);
+      const uEn = unit ? unit.en : (existingInv?.unit_hinglish || 'packets');
+      const uHi = unit ? unit.hi : (existingInv?.unit_hindi || 'पैकेट');
+
+      return makeReply('mark_expiring', {
+        raw,
+        action: 'execute_mark_expiring',
+        target_tab: 'inventory',
+        filter: 'expiring',
+        auto_execute: true,
+        requires_confirmation: false,
+        parameters: {
+          existing_item_id: existingInv ? existingInv.id : null,
+          name: niceEn,
+          name_hi: niceHi,
+          quantity: qtyVal,
+          unit: uEn,
+          unit_hi: uHi,
+          expiry_date: targetExpiry
+        },
+        action_payload: {
+          existing_item_id: existingInv ? existingInv.id : null,
+          name: niceEn,
+          name_hi: niceHi,
+          quantity: qtyVal,
+          quantity_specified: !!firstNum,
+          unit: uEn,
+          unit_hi: uHi,
+          expiry_date: targetExpiry
+        },
+        sumHi: `एक्सपायर अलर्ट जोड़ा: ${niceHi} (${targetExpiry})`,
+        sumEn: `Marked Expiring Soon: ${niceEn} (${targetExpiry})`,
+        hi: `${niceHi} को 'जल्द एक्सपायर होने वाले सामान' (${targetExpiry}) में जोड़ दिया गया है।`,
+        en: `Added ${niceEn} to Expiring Soon inventory (${targetExpiry}).`
+      });
     }
 
     // 7. CHECK STOCK / LOW STOCK / EXPIRING SOON / COMBINED SHOP ALERTS

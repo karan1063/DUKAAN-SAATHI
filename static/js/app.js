@@ -1561,6 +1561,43 @@ class DukaanSaathiApp {
           ${action_payload.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong>${this.formatDate(action_payload.expiry_date, false)}</strong></div>` : ''}
         `;
         this.showToast(confirmSpeech);
+      } else if (intent === 'mark_expiring') {
+        let expRes = null;
+        if (action_payload.existing_item_id) {
+          const updates = { expiryDate: action_payload.expiry_date };
+          if (action_payload.quantity_specified) updates.quantity = action_payload.quantity;
+          expRes = await API.updateInventoryItem(action_payload.existing_item_id, updates);
+        } else {
+          expRes = await API.addInventoryItem({
+            name: action_payload.name,
+            nameHi: action_payload.name_hi || action_payload.name,
+            quantity: action_payload.quantity || 1,
+            unit: action_payload.unit || 'packets',
+            unitHi: action_payload.unit_hi || action_payload.unit || 'पैकेट',
+            price: 10,
+            lowStockLimit: 5,
+            expiryDate: action_payload.expiry_date
+          });
+        }
+        const savedItem = expRes?.item;
+        const expDisp = this.formatDate(savedItem?.expiry_date || action_payload.expiry_date, false);
+        const itemLabel = isHi ? (action_payload.name_hi || action_payload.name) : action_payload.name;
+        const qtyDisp = savedItem?.current_stock ?? action_payload.quantity ?? 1;
+        const unitDisp = isHi ? (action_payload.unit_hi || action_payload.unit) : action_payload.unit;
+
+        confirmSpeech = isHi
+          ? `${itemLabel} को 'जल्द एक्सपायरी' (${expDisp}) में जोड़ दिया गया है।`
+          : `Added ${itemLabel} to Expiring Soon (expires ${expDisp}).`;
+        summaryDetailsHtml = `
+          <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${itemLabel}</strong></div>
+          <div class="action-details-row"><span>${this.t('मात्रा', 'Stock')}:</span> <strong>${qtyDisp} ${unitDisp}</strong></div>
+          <div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong style="color:#EF4444;">🔴 ${expDisp}</strong></div>
+        `;
+        this.inventoryFilter = 'expiring';
+        document.querySelectorAll('.filter-tab-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-filter') === 'expiring');
+        });
+        this.showToast(confirmSpeech);
       } else if (intent === 'update_expiry') {
         const res = await API.updateInventoryItem(action_payload.item_id, { expiryDate: action_payload.expiry_date });
         if (res.success) {
