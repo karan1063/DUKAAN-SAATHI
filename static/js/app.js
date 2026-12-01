@@ -1644,6 +1644,12 @@ class DukaanSaathiApp {
         const cardDetails = document.getElementById('actionCardDetails');
 
         if (fromAutoExecute && summaryDetailsHtml && actionCard && cardTitle && cardDetails) {
+          const headingSpan = document.getElementById('voiceCardHeadingSpan');
+          if (headingSpan) {
+            headingSpan.textContent = (intent === 'add_udhaar' || intent === 'record_payment' || intent === 'mark_paid' || intent === 'remove_customer')
+              ? this.t('खाता अपडेट', 'Khata Update')
+              : this.t('स्टॉक व एक्सपायरी', 'Stock & Expiry');
+          }
           cardTitle.textContent = isHi
             ? (payload.interpreted_summary_hindi || payload.interpreted_summary_hinglish)
             : (payload.interpreted_summary_english || payload.interpreted_summary_hinglish || 'Done');

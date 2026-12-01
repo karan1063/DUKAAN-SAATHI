@@ -356,6 +356,64 @@
     return null;
   }
 
+  function suggestClosestItems(unknownPhrase, inventory = [], products = [], maxResults = 3) {
+    const qWords = normalizeText(unknownPhrase).split(' ').filter(w => w.length >= 3 && !STOPWORDS.has(w));
+    if (!qWords.length) return [];
+    const basePool = [
+      { key: 'maida', label: 'Maida', labelHi: 'मैदा' },
+      { key: 'atta', label: 'Atta', labelHi: 'आटा' },
+      { key: 'daal', label: 'Daal', labelHi: 'दाल' },
+      { key: 'dalia', label: 'Dalia', labelHi: 'दलिया' },
+      { key: 'dahi', label: 'Dahi', labelHi: 'दही' },
+      { key: 'dudh', label: 'Milk (Dudh)', labelHi: 'दूध' },
+      { key: 'cheeni', label: 'Sugar (Cheeni)', labelHi: 'चीनी' },
+      { key: 'chawal', label: 'Rice (Chawal)', labelHi: 'चावल' },
+      { key: 'besan', label: 'Besan', labelHi: 'बेसन' },
+      { key: 'suji', label: 'Suji', labelHi: 'सूजी' },
+      { key: 'poha', label: 'Poha', labelHi: 'पोहा' },
+      { key: 'namak', label: 'Salt (Namak)', labelHi: 'नमक' },
+      { key: 'bread', label: 'Bread', labelHi: 'ब्रेड' },
+      { key: 'maggi', label: 'Maggi', labelHi: 'मैगी' },
+      { key: 'parle-g', label: 'Parle-G Biscuit', labelHi: 'पारले-जी बिस्कुट' },
+      { key: 'haldi', label: 'Haldi', labelHi: 'हल्दी' },
+      { key: 'oil', label: 'Oil', labelHi: 'तेल' },
+      { key: 'ghee', label: 'Ghee', labelHi: 'घी' },
+      { key: 'paneer', label: 'Paneer', labelHi: 'पनीर' },
+      { key: 'chai', label: 'Tea (Chai)', labelHi: 'चाय' }
+    ];
+    for (const inv of (inventory || [])) {
+      const first = normalizeText(inv.name_hinglish).split(' ')[0];
+      if (first && !basePool.some(x => x.key === first)) {
+        basePool.push({ key: first, label: inv.name_hinglish, labelHi: inv.name_hindi || inv.name_hinglish });
+      }
+    }
+    const scored = [];
+    for (const q of qWords) {
+      for (const item of basePool) {
+        const dist = levenshtein(q, item.key);
+        const maxAllowed = Math.max(2, Math.floor(Math.max(q.length, item.key.length) * 0.5));
+        if (dist <= maxAllowed) {
+          let score = dist;
+          if (q.slice(-2) === item.key.slice(-2)) score -= 0.4;
+          if (q[0] === item.key[0]) score -= 0.25;
+          scored.push({ ...item, score });
+        }
+      }
+    }
+    scored.sort((a, b) => a.score - b.score);
+    const unique = [];
+    for (const s of scored) {
+      if (!unique.some(u => u.key === s.key)) unique.push(s);
+      if (unique.length >= maxResults) break;
+    }
+    if (!unique.length && (inventory || []).length) {
+      for (const inv of inventory.slice(0, maxResults)) {
+        unique.push({ key: inv.name_hinglish, label: inv.name_hinglish, labelHi: inv.name_hindi || inv.name_hinglish });
+      }
+    }
+    return unique;
+  }
+
   function findMatchingProducts(productTerm, products) {
     if (!productTerm || !products || !products.length) return [];
     const q = productTerm.toLowerCase();
@@ -381,19 +439,46 @@
     return scored.map(x => x.product);
   }
 
+  const INVENTORY_TRANSLATIONS = [
+    ['atta', 'aata', 'wheat flour', 'आटा'],
+    ['maida', 'refined flour', 'मैदा'],
+    ['besan', 'gram flour', 'बेसन'],
+    ['suji', 'sooji', 'rava', 'सूजी'],
+    ['cheeni', 'chini', 'sugar', 'चीनी'],
+    ['namak', 'salt', 'नमक'],
+    ['chawal', 'rice', 'basmati', 'चावल'],
+    ['dal', 'daal', 'toor', 'arhar', 'moong', 'chana', 'दाल'],
+    ['oil', 'tel', 'sarson', 'mustard oil', 'refined oil', 'तेल'],
+    ['ghee', 'घी'],
+    ['dudh', 'doodh', 'milk', 'दूध'],
+    ['dahi', 'curd', 'दही'],
+    ['paneer', 'पनीर'],
+    ['bread', 'ब्रेड'],
+    ['maggi', 'noodles', 'मैगी'],
+    ['parle', 'parle g', 'parle-g', 'paldeji', 'parleji', 'पारले'],
+    ['haldi', 'turmeric', 'हल्दी'],
+    ['mirch', 'mirchi', 'chilli', 'मिर्च'],
+    ['chai', 'tea', 'चाय'],
+    ['sabun', 'soap', 'dettol', 'lifebuoy', 'साबुन'],
+    ['rasgulla', 'rasgula', 'रसगुल्ला']
+  ];
+
   function findMatchingInventory(productTerm, inventory) {
     if (!productTerm || !inventory || !inventory.length) return [];
     const q = productTerm.toLowerCase();
-    let catSyns = [q];
-    for (const syns of Object.values(PRODUCT_SYNONYMS)) {
-      if (syns.includes(q)) {
-        catSyns = [...new Set([q, ...syns])];
+    const direct = inventory.filter(i => `${i.name_hinglish} ${i.name_hindi}`.toLowerCase().includes(q));
+    if (direct.length) return direct;
+
+    let transSyns = [q];
+    for (const grp of INVENTORY_TRANSLATIONS) {
+      if (grp.includes(q)) {
+        transSyns = grp;
         break;
       }
     }
     return inventory.filter(i => {
-      const hay = `${i.name_hinglish} ${i.name_hindi} ${i.category || ''}`.toLowerCase();
-      return hay.includes(q) || catSyns.some(s => hay.includes(s));
+      const hay = `${i.name_hinglish} ${i.name_hindi}`.toLowerCase();
+      return transSyns.some(s => hay.includes(s));
     });
   }
 
@@ -558,6 +643,34 @@
           sumEn: `Added ₹${amt} udhaar for ${cName}`,
           hi: `${cName} के खाते में ₹${amt} उधार जुड़ गया। नया कुल उधार ₹${existingBal + amt}।`,
           en: `Added ₹${amt} udhaar for ${cName}. New balance ₹${existingBal + amt}.`
+        });
+      }
+    }
+
+    if (followUpContext && followUpContext.type === 'mark_expiring_confirm') {
+      const isYes = hasAnyKeyword(norm, ['haan', 'han', 'yes', 'ok', 'okay', 'theek', 'thik', 'karo', 'haa', 'हाँ', 'हां', 'जी', 'ठीक']);
+      const matchedTerm = detectProductQuery(norm, inventory);
+      const chosen = matchedTerm
+        ? { key: matchedTerm, label: matchedTerm.charAt(0).toUpperCase() + matchedTerm.slice(1), labelHi: matchedTerm }
+        : (isYes && followUpContext.candidates?.length ? followUpContext.candidates[0] : null);
+      if (chosen) {
+        const existingInv = findMatchingInventory(chosen.key, inventory)[0] || null;
+        const niceEn = existingInv ? existingInv.name_hinglish : chosen.label;
+        const niceHi = existingInv ? existingInv.name_hindi : chosen.labelHi;
+        const expDate = followUpContext.expiry_date;
+        return makeReply('mark_expiring', {
+          raw,
+          action: 'execute_mark_expiring',
+          target_tab: 'inventory',
+          filter: 'expiring',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: { existing_item_id: existingInv ? existingInv.id : null, name: niceEn, name_hi: niceHi, quantity: existingInv?.current_stock || 1, unit: existingInv?.unit_hinglish || 'packets', unit_hi: existingInv?.unit_hindi || 'पैकेट', expiry_date: expDate },
+          action_payload: { existing_item_id: existingInv ? existingInv.id : null, name: niceEn, name_hi: niceHi, quantity: existingInv?.current_stock || 1, quantity_specified: false, unit: existingInv?.unit_hinglish || 'packets', unit_hi: existingInv?.unit_hindi || 'पैकेट', expiry_date: expDate },
+          sumHi: `एक्सपायर अलर्ट जोड़ा: ${niceHi} (${expDate})`,
+          sumEn: `Marked Expiring Soon: ${niceEn} (${expDate})`,
+          hi: `${niceHi} को 'जल्द एक्सपायर होने वाले सामान' (${expDate}) में जोड़ दिया गया है।`,
+          en: `Added ${niceEn} to Expiring Soon inventory (${expDate}).`
         });
       }
     }
@@ -1029,20 +1142,45 @@
         expCustomPhrase = mExp[1].replace(/\b(?:the|a|an|my|shop|meri|dukaan|packet|packets|pkt)\b/gi, ' ').replace(/\s+/g, ' ').trim();
       }
     }
-    const expTerm = prodTerm || expCustomPhrase;
-    if (hasExpCue && !isExpQuestion && expTerm && !matchedW) {
+    if (hasExpCue && !isExpQuestion && (prodTerm || expCustomPhrase) && !matchedW) {
       const relDate = new Date(Date.now() + 3 * 86400000);
       const defaultNearExpiry = `${relDate.getFullYear()}-${String(relDate.getMonth() + 1).padStart(2, '0')}-${String(relDate.getDate()).padStart(2, '0')}`;
       const targetExpiry = expiryDate || defaultNearExpiry;
 
-      const isParle = ['paldeji', 'parleji', 'parle ji', 'parle g', 'parle-g', 'parle', 'पारले जी', 'पारले'].includes(String(expTerm).toLowerCase());
-      const existingInv = findMatchingInventory(isParle ? 'parle' : expTerm, inventory)[0] || null;
+      // Verify item exists in known kirana terms, shop inventory, or wholesaler catalogs
+      const matchedCatalog = !prodTerm && expCustomPhrase ? findMatchingProducts(expCustomPhrase, products) : [];
+      const matchedInvByPhrase = !prodTerm && expCustomPhrase ? findMatchingInventory(expCustomPhrase, inventory) : [];
+      const knownItem = prodTerm || matchedInvByPhrase[0]?.name_hinglish || matchedCatalog[0]?.name_hinglish || null;
+
+      if (!knownItem) {
+        // Unknown / non-existent item (e.g. "Noida expire hone wala"): do NOT add silently; suggest closest match ("Maida")
+        const candidates = suggestClosestItems(expCustomPhrase, inventory, products, 3);
+        const topEn = candidates[0]?.label;
+        const topHi = candidates[0]?.labelHi || topEn;
+        return makeReply('missing_info', {
+          raw,
+          follow_up_context: { type: 'mark_expiring_confirm', expiry_date: targetExpiry, candidates },
+          hi: topHi
+            ? `"${expCustomPhrase}" दुकान में नहीं मिला (doesn't exist)। क्या आपका मतलब "${topHi}" था?`
+            : `"${expCustomPhrase}" दुकान के स्टॉक या कैटलॉग में नहीं मिला।`,
+          en: topEn
+            ? `"${expCustomPhrase}" doesn't exist in your shop. Did you mean ${topEn}?`
+            : `"${expCustomPhrase}" doesn't exist in your shop stock or catalog.`,
+          suggestions: candidates.map(c => ({
+            text: `${c.labelHi && c.labelHi !== c.label ? `${c.label} (${c.labelHi})` : c.label}`,
+            cmd: `${c.label} expire hone wala hai`
+          }))
+        });
+      }
+
+      const isParle = ['paldeji', 'parleji', 'parle ji', 'parle g', 'parle-g', 'parle', 'पारले जी', 'पारले'].includes(String(knownItem).toLowerCase());
+      const existingInv = findMatchingInventory(isParle ? 'parle' : knownItem, inventory)[0] || null;
       const niceEn = existingInv
         ? existingInv.name_hinglish
-        : (isParle ? 'Parle-G Biscuit' : expTerm.charAt(0).toUpperCase() + expTerm.slice(1));
+        : (isParle ? 'Parle-G Biscuit' : knownItem.charAt(0).toUpperCase() + knownItem.slice(1));
       const niceHi = existingInv
         ? existingInv.name_hindi
-        : (isParle ? 'पारले-जी बिस्कुट' : expTerm);
+        : (isParle ? 'पारले-जी बिस्कुट' : knownItem);
       const qtyVal = firstNum || (existingInv ? existingInv.current_stock : 1);
       const uEn = unit ? unit.en : (existingInv?.unit_hinglish || 'packets');
       const uHi = unit ? unit.hi : (existingInv?.unit_hindi || 'पैकेट');
