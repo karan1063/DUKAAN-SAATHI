@@ -284,7 +284,7 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
         if entry:
             balance = entry.get("udhaar_balance", 1200)
-            phone = entry.get("phone", "+91 97112 34567")
+            phone = entry.get("phone", "+91 90000 00012")
             template = entry.get("whatsapp_reminder_template", {})
             msg_en = template.get("message_hinglish", f"Namaste {c_name} ji, reminder from Jai Durga Kirana: balance ₹{balance} is pending. Please clear. Thank you.")
             msg_hi = template.get("message_hindi", f"नमस्ते {c_name_hi} जी, जय दुर्गा किराना स्टोर से आपका ₹{balance} उधार बाकी है। कृपया भुगतान कर दें। धन्यवाद।")

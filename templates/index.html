@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612012030">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
@@ -91,80 +91,145 @@
           <p>अपनी भूमिका चुनें और सीधे 1-क्लिक में वेबसाइट में प्रवेश करें।</p>
         </div>
 
-        <!-- Role Tabs for Login -->
-        <div class="login-role-tabs">
-          <button id="loginTabKirana" class="login-role-tab active" type="button">
-            छोटा दुकानदार (किराना)
-          </button>
-          <button id="loginTabWholesaler" class="login-role-tab" type="button">
-            थोक व्यापारी (सप्लायर)
-          </button>
-        </div>
-
-        <!-- Kirana Store Login View -->
-        <div id="kiranaLoginForm" class="login-role-form active">
-          <div class="login-profile-card">
-            <div class="profile-details">
-              <div class="profile-name">जय दुर्गा किराना स्टोर</div>
-              <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
-              <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
-            </div>
+        <div id="loginSectionWrapper">
+          <!-- Role Tabs for Login -->
+          <div class="login-role-tabs">
+            <button id="loginTabKirana" class="login-role-tab active" type="button" data-i18n="login_tab_kirana">
+              छोटा दुकानदार (किराना)
+            </button>
+            <button id="loginTabWholesaler" class="login-role-tab" type="button" data-i18n="login_tab_wholesaler">
+              थोक व्यापारी (सप्लायर)
+            </button>
           </div>
 
-          <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.login('kirana');">
-            <div class="form-group" style="margin-bottom: 14px;">
-              <label class="form-label">मोबाइल नंबर</label>
-              <input type="text" id="kiranaPhoneInput" class="form-control" value="98101 23456" readonly>
-            </div>
-            <div class="form-group" style="margin-bottom: 18px;">
-              <label class="form-label">सुरक्षा पिन</label>
-              <input type="password" id="kiranaPinInput" class="form-control" value="1234" readonly
-                style="letter-spacing: 6px;">
+          <div id="loginErrorMsg" class="badge-danger" style="display:none; width:100%; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:0.9rem; white-space:normal;"></div>
+
+          <!-- Kirana Store Login View -->
+          <div id="kiranaLoginForm" class="login-role-form active">
+            <div class="login-profile-card">
+              <div class="profile-details">
+                <div class="profile-name">जय दुर्गा किराना स्टोर</div>
+                <div class="profile-owner">दुकानदार: राजेश गुप्ता • कड़कड़डूमा, दिल्ली</div>
+                <div class="profile-features-chip">✓ आवाज़ से थोक बुकिंग • ✓ खाता बुक (उधार) • ✓ स्टॉक व एक्सपायरी</div>
+              </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
-              दुकानदार के रूप में लॉगिन करें
-            </button>
+            <form id="formKiranaLoginSubmit" onsubmit="event.preventDefault(); app.handleLoginSubmit('kirana');">
+              <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" data-i18n="login_phone_label">मोबाइल नंबर (10 अंक)</label>
+                <input type="text" id="kiranaPhoneInput" class="form-control" value="9000000001"
+                  inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9000000001" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label class="form-label" data-i18n="login_pin_label">सुरक्षा पिन (4 अंक)</label>
+                <input type="password" id="kiranaPinInput" class="form-control" value="1234"
+                  inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234"
+                  style="letter-spacing: 6px;" required>
+              </div>
 
-            <button type="button" class="btn btn-secondary btn-block" onclick="app.login('kirana');">
-              1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
-            </button>
-          </form>
-        </div>
+              <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;" data-i18n="login_btn_kirana">
+                दुकानदार के रूप में लॉगिन करें
+              </button>
 
-        <!-- Wholesaler Login View -->
-        <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
-          <div class="login-profile-card">
-            <div class="profile-details">
-              <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
-              <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
-              <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
-            </div>
+              <button type="button" class="btn btn-secondary btn-block" onclick="app.loginDemo('kirana');" data-i18n="login_btn_demo_kirana">
+                1-क्लिक डायरेक्ट डेमो लॉगिन (जय दुर्गा किराना)
+              </button>
+            </form>
           </div>
 
-          <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.login('wholesaler');">
-            <div class="form-group" style="margin-bottom: 14px;">
-              <label class="form-label">मोबाइल नंबर</label>
-              <input type="text" id="wholesalerPhoneInput" class="form-control" value="98202 34567" readonly>
-            </div>
-            <div class="form-group" style="margin-bottom: 18px;">
-              <label class="form-label">सुरक्षा पिन</label>
-              <input type="password" id="wholesalerPinInput" class="form-control" value="1234" readonly
-                style="letter-spacing: 6px;">
+          <!-- Wholesaler Login View -->
+          <div id="wholesalerLoginForm" class="login-role-form" style="display:none;">
+            <div class="login-profile-card">
+              <div class="profile-details">
+                <div class="profile-name">शर्मा ट्रेडर्स (Sharma Traders)</div>
+                <div class="profile-owner">मालिक: मोहन शर्मा • चावड़ी बाजार, दिल्ली</div>
+                <div class="profile-features-chip">✓ किराना स्टोर ऑर्डर्स • ✓ थोक कैटलॉग • ✓ बिक्री रिपोर्ट</div>
+              </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;">
-              थोक व्यापारी के रूप में लॉगिन करें
+            <form id="formWholesalerLoginSubmit" onsubmit="event.preventDefault(); app.handleLoginSubmit('wholesaler');">
+              <div class="form-group" style="margin-bottom: 14px;">
+                <label class="form-label" data-i18n="login_phone_label">मोबाइल नंबर (10 अंक)</label>
+                <input type="text" id="wholesalerPhoneInput" class="form-control" value="9000000002"
+                  inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9000000002" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label class="form-label" data-i18n="login_pin_label">सुरक्षा पिन (4 अंक)</label>
+                <input type="password" id="wholesalerPinInput" class="form-control" value="1234"
+                  inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234"
+                  style="letter-spacing: 6px;" required>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;" data-i18n="login_btn_wholesaler">
+                थोक व्यापारी के रूप में लॉगिन करें
+              </button>
+
+              <button type="button" class="btn btn-secondary btn-block" onclick="app.loginDemo('wholesaler');" data-i18n="login_btn_demo_wholesaler">
+                1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+              </button>
+            </form>
+          </div>
+
+          <div style="text-align:center; margin-top:14px;">
+            <button type="button" id="btnShowRegister" class="text-accent" style="font-weight:700; font-size:0.95rem; text-decoration:underline;" data-i18n="login_new_register">
+              नए यूज़र हैं? नया खाता बनाएं (New here? Register)
             </button>
+          </div>
+        </div>
 
-            <button type="button" class="btn btn-secondary btn-block" onclick="app.login('wholesaler');">
-              1-क्लिक डायरेक्ट डेमो लॉगिन (शर्मा ट्रेडर्स)
+        <!-- Register View (Inside existing Login Card) -->
+        <div id="registerSectionWrapper" style="display:none;">
+          <div id="registerErrorMsg" class="badge-danger" style="display:none; width:100%; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:0.9rem; white-space:normal;"></div>
+
+          <form id="formRegisterSubmit" onsubmit="event.preventDefault(); app.handleRegisterSubmit();">
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" data-i18n="reg_shop_name">दुकान का नाम (Shop Name)</label>
+              <input type="text" id="regShopName" class="form-control" placeholder="जैसे: श्री गणेश किराना स्टोर" data-i18n-placeholder="reg_shop_placeholder" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" data-i18n="reg_owner_name">मालिक का नाम (Owner Name)</label>
+              <input type="text" id="regOwnerName" class="form-control" placeholder="जैसे: अमित वर्मा" data-i18n-placeholder="reg_owner_placeholder" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" data-i18n="reg_location">पता / शहर (Location)</label>
+              <input type="text" id="regLocation" class="form-control" placeholder="जैसे: मेन मार्केट, दिल्ली" data-i18n-placeholder="reg_location_placeholder">
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" data-i18n="login_phone_label">मोबाइल नंबर (10 अंक)</label>
+              <input type="text" id="regPhone" class="form-control" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9000000010" required>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" data-i18n="reg_pin">4 अंक पिन (PIN)</label>
+                <input type="password" id="regPin" class="form-control" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" data-i18n="reg_confirm_pin">पिन दोहराएं (Confirm)</label>
+                <input type="password" id="regConfirmPin" class="form-control" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label class="form-label" data-i18n="reg_role">भूमिका चुनें (Role)</label>
+              <select id="regRole" class="form-control">
+                <option value="kirana" data-i18n="reg_role_shopkeeper">दुकानदार (Shopkeeper)</option>
+                <option value="wholesaler" data-i18n="reg_role_wholesaler">थोक व्यापारी (Wholesaler)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:10px;" data-i18n="reg_btn_submit">
+              खाता बनाएं और लॉगिन करें
             </button>
           </form>
+
+          <div style="text-align:center; margin-top:12px;">
+            <button type="button" id="btnShowLogin" class="text-accent" style="font-weight:700; font-size:0.95rem; text-decoration:underline;" data-i18n="reg_back_login">
+              पहले से खाता है? लॉगिन करें (Back to Login)
+            </button>
+          </div>
         </div>
 
         <div class="login-footer-info">
-          <span>परीक्षक डेमो मोड: किसी पासवर्ड की आवश्यकता नहीं, 1-क्लिक से सीधे अंदर जाएं।</span>
+          <span data-i18n="login_demo_notice">परीक्षक डेमो मोड: किसी पासवर्ड की आवश्यकता नहीं, 1-क्लिक से सीधे अंदर जाएं।</span>
         </div>
       </div>
     </div>
@@ -888,17 +953,17 @@
         <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_close">बंद करें</button>
       </div>
     </div>
-    </div>
   </div>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
-  <script src="{% static 'js/translations.js' %}"></script>
-  <script src="{% static 'js/api.js' %}"></script>
-  <script src="{% static 'js/voice.js' %}"></script>
-  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'js/translations.js' %}?v=202612012030"></script>
+  <script src="{% static 'js/seed.js' %}?v=202612012030"></script>
+  <script src="{% static 'js/api.js' %}?v=202612012030"></script>
+  <script src="{% static 'js/voice.js' %}?v=202612012030"></script>
+  <script src="{% static 'js/app.js' %}?v=202612012030"></script>
 </body>
 
 </html>

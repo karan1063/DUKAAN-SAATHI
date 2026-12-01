@@ -6,12 +6,13 @@
 
 class DukaanSaathiApp {
   constructor() {
-    this.isLoggedIn = sessionStorage.getItem('dukaan_logged_in') === 'true';
-    this.currentRole = sessionStorage.getItem('dukaan_role') || 'kirana'; // 'kirana' | 'wholesaler'
+    this.currentUser = API.getCurrentUser();
+    this.isLoggedIn = !!this.currentUser || sessionStorage.getItem('dukaan_logged_in') === 'true';
+    this.currentRole = this.currentUser?.role || sessionStorage.getItem('dukaan_role') || 'kirana';
     this.currentLang = localStorage.getItem('dukaan_lang') || 'hindi'; // Default to pure Hindi (Devanagari)
     this.isHighContrast = localStorage.getItem('dukaan_high_contrast') === 'true';
     this.currentTab = 'dashboard';
-    this.activeWholesalerId = 'wholesaler_sharma';
+    this.activeWholesalerId = null;
     
     this.voiceEngine = null;
     this.activeVoicePayload = null;
@@ -25,6 +26,14 @@ class DukaanSaathiApp {
   }
 
   async init() {
+    await API.ensureInitialized();
+    this.currentUser = API.getCurrentUser();
+    if (this.isLoggedIn && !this.currentUser) {
+      // Restore demo account if legacy sessionStorage flag existed without user object
+      const res = await API.loginDemo(this.currentRole);
+      if (res.success) this.currentUser = res.user;
+    }
+    this.isLoggedIn = !!this.currentUser;
     this.initVoice();
     this.applyHighContrastState();
     this.bindEvents();
@@ -131,35 +140,145 @@ class DukaanSaathiApp {
 
   updateNavbarStore() {
     const isHi = this.currentLang === 'hindi';
-    const storeName = isHi ? 'जय दुर्गा किराना' : 'Jai Durga Kirana';
-    const storeSub = isHi ? 'राजेश गुप्ता • कड़कड़डूमा, दिल्ली' : 'Rajesh Gupta • Karkardooma, Delhi';
+    const u = this.currentUser;
+    let storeName, fullTitle, storeSub;
+
+    if (u) {
+      storeName = isHi ? (u.shopNameHi || u.shopName) : u.shopName;
+      fullTitle = storeName;
+      const owner = isHi ? (u.ownerNameHi || u.ownerName) : u.ownerName;
+      const loc = isHi ? (u.locationHi || u.location) : u.location;
+      storeSub = `${owner}${loc ? ' • ' + loc : ''}`;
+    } else {
+      storeName = isHi ? 'जय दुर्गा किराना' : 'Jai Durga Kirana';
+      fullTitle = isHi ? 'जय दुर्गा किराना स्टोर' : 'Jai Durga Kirana Store';
+      storeSub = isHi ? 'राजेश गुप्ता • कड़कड़डूमा, दिल्ली' : 'Rajesh Gupta • Karkardooma, Delhi';
+    }
 
     const navStoreEl = document.getElementById('navStoreName');
     if (navStoreEl) navStoreEl.textContent = storeName;
 
     const titleEl = document.getElementById('dropdownStoreTitle');
-    if (titleEl) titleEl.textContent = isHi ? 'जय दुर्गा किराना स्टोर' : 'Jai Durga Kirana Store';
+    if (titleEl) titleEl.textContent = fullTitle;
 
     const subEl = document.getElementById('dropdownStoreSub');
     if (subEl) subEl.textContent = storeSub;
   }
 
-  login(role) {
-    this.isLoggedIn = true;
-    this.currentRole = role;
-    sessionStorage.setItem('dukaan_logged_in', 'true');
-    sessionStorage.setItem('dukaan_role', role);
+  _showAuthError(elementId, message) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (message) {
+      el.textContent = message;
+      el.style.display = 'block';
+    } else {
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+  }
 
+  async handleLoginSubmit(role) {
+    this._showAuthError('loginErrorMsg', '');
+    const phoneInput = document.getElementById(role === 'wholesaler' ? 'wholesalerPhoneInput' : 'kiranaPhoneInput');
+    const pinInput = document.getElementById(role === 'wholesaler' ? 'wholesalerPinInput' : 'kiranaPinInput');
+    const phone = phoneInput ? phoneInput.value.trim() : '';
+    const pin = pinInput ? pinInput.value.trim() : '';
+
+    const res = await API.loginWithCredentials(phone, pin);
+    if (!res.success) {
+      const msg = this.t(res.errorKey, 'Invalid phone or PIN.');
+      this._showAuthError('loginErrorMsg', msg);
+      this.showToast(msg);
+      return;
+    }
+
+    this._completeLogin(res.user);
+  }
+
+  async loginDemo(role = 'kirana') {
+    this._showAuthError('loginErrorMsg', '');
+    const res = await API.loginDemo(role);
+    if (res.success) {
+      this._completeLogin(res.user);
+    }
+  }
+
+  async login(role = 'kirana') {
+    return this.loginDemo(role);
+  }
+
+  async handleRegisterSubmit() {
+    this._showAuthError('registerErrorMsg', '');
+    const shopName = document.getElementById('regShopName')?.value.trim() || '';
+    const ownerName = document.getElementById('regOwnerName')?.value.trim() || '';
+    const location = document.getElementById('regLocation')?.value.trim() || '';
+    const phone = document.getElementById('regPhone')?.value.trim() || '';
+    const pin = document.getElementById('regPin')?.value.trim() || '';
+    const confirmPin = document.getElementById('regConfirmPin')?.value.trim() || '';
+    const role = document.getElementById('regRole')?.value || 'kirana';
+
+    if (!shopName) {
+      this._showAuthError('registerErrorMsg', this.t('reg_err_shop', 'Please enter your shop name.'));
+      return;
+    }
+    if (!ownerName) {
+      this._showAuthError('registerErrorMsg', this.t('reg_err_owner', 'Please enter the owner name.'));
+      return;
+    }
+    if (!/^\d{10}$/.test(phone.replace(/\D/g, ''))) {
+      this._showAuthError('registerErrorMsg', this.t('reg_err_phone', 'Please enter a valid 10-digit phone number.'));
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      this._showAuthError('registerErrorMsg', this.t('reg_err_pin', 'Please enter a 4-digit PIN.'));
+      return;
+    }
+    if (pin !== confirmPin) {
+      this._showAuthError('registerErrorMsg', this.t('reg_err_pin_match', 'PIN and Confirm PIN do not match.'));
+      return;
+    }
+
+    const res = await API.registerUser({ shopName, ownerName, location, phone, pin, role });
+    if (!res.success) {
+      this._showAuthError('registerErrorMsg', this.t(res.errorKey, 'Registration failed.'));
+      return;
+    }
+
+    document.getElementById('formRegisterSubmit')?.reset();
+    this._toggleAuthView('login');
+    this._completeLogin(res.user);
+  }
+
+  _completeLogin(user) {
+    this.currentUser = user;
+    this.isLoggedIn = true;
+    this.currentRole = user.role || 'kirana';
     this.applyLoginState();
     this.switchTab('dashboard');
+    this.checkDbStatus();
+    const isHi = this.currentLang === 'hindi';
+    const shop = isHi ? (user.shopNameHi || user.shopName) : user.shopName;
+    this.showToast(isHi ? `${shop} में आपका स्वागत है!` : `Welcome to ${shop}!`);
+  }
 
-    const welcomeMsg = this.t('जय दुर्गा किराना स्टोर में आपका स्वागत है!', 'Welcome to Jai Durga Kirana Store!');
-    this.showToast(welcomeMsg);
+  _toggleAuthView(view) {
+    const loginSec = document.getElementById('loginSectionWrapper');
+    const regSec = document.getElementById('registerSectionWrapper');
+    this._showAuthError('loginErrorMsg', '');
+    this._showAuthError('registerErrorMsg', '');
+    if (view === 'register') {
+      if (loginSec) loginSec.style.display = 'none';
+      if (regSec) regSec.style.display = 'block';
+    } else {
+      if (loginSec) loginSec.style.display = 'block';
+      if (regSec) regSec.style.display = 'none';
+    }
   }
 
   logout() {
     this.isLoggedIn = false;
-    sessionStorage.removeItem('dukaan_logged_in');
+    this.currentUser = null;
+    API.logoutUser();
     
     if (this.voiceEngine) {
       this.voiceEngine.stopListening();
@@ -269,9 +388,7 @@ class DukaanSaathiApp {
     setTxt('navLinkOrders', this.t('nav_orders', 'मेरे ऑर्डर'));
 
     // Dropdown Items
-    setTxt('navStoreName', this.t('store_profile_name', 'जय दुर्गा किराना'));
-    setTxt('dropdownStoreTitle', this.t('dropdown_store_title', 'जय दुर्गा किराना स्टोर'));
-    setTxt('dropdownStoreSub', this.t('dropdown_store_sub', 'राजेश गुप्ता • कड़कड़डूमा, दिल्ली'));
+    this.updateNavbarStore();
     setTxt('menuTextReset', this.t('menu_reset_data', 'डेमो डेटा रीसेट करें'));
     setTxt('menuTextContrast', this.t('menu_contrast', 'हाई कंट्रास्ट मोड'));
     setTxt('menuTextDb', this.t('menu_db_status', 'डेटाबेस स्थिति'));
@@ -535,18 +652,30 @@ class DukaanSaathiApp {
       this.loadWholesalers();
     });
 
-    // Login Tabs
+    // Login Tabs & Register Toggle
     document.getElementById('loginTabKirana')?.addEventListener('click', () => {
       document.getElementById('loginTabKirana').classList.add('active');
       document.getElementById('loginTabWholesaler').classList.remove('active');
       document.getElementById('kiranaLoginForm').style.display = 'block';
       document.getElementById('wholesalerLoginForm').style.display = 'none';
+      this._showAuthError('loginErrorMsg', '');
     });
     document.getElementById('loginTabWholesaler')?.addEventListener('click', () => {
       document.getElementById('loginTabKirana').classList.remove('active');
       document.getElementById('loginTabWholesaler').classList.add('active');
       document.getElementById('kiranaLoginForm').style.display = 'none';
       document.getElementById('wholesalerLoginForm').style.display = 'block';
+      this._showAuthError('loginErrorMsg', '');
+    });
+    document.getElementById('btnShowRegister')?.addEventListener('click', () => this._toggleAuthView('register'));
+    document.getElementById('btnShowLogin')?.addEventListener('click', () => this._toggleAuthView('login'));
+
+    // Enforce numeric-only typing up to maxlength for phone and PIN inputs
+    ['kiranaPhoneInput', 'wholesalerPhoneInput', 'regPhone', 'kiranaPinInput', 'wholesalerPinInput', 'regPin', 'regConfirmPin'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', (e) => {
+        const max = parseInt(e.target.getAttribute('maxlength') || '10', 10);
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, max);
+      });
     });
   }
 
@@ -1044,28 +1173,31 @@ class DukaanSaathiApp {
 
   sendWhatsAppReminderDirect(cName, phone, amount, due) {
     const isHi = this.currentLang === 'hindi';
-    const cleanPhone = phone.replace(/[^0-9]/g, '');
     const formattedAmt = this.formatCurrency(amount);
+    const shopName = this.currentUser
+      ? (isHi ? (this.currentUser.shopNameHi || this.currentUser.shopName) : this.currentUser.shopName)
+      : (isHi ? 'जय दुर्गा किराना स्टोर' : 'Jai Durga Kirana Store');
 
     const message = isHi
-      ? `नमस्ते ${cName} जी, जय दुर्गा किराना स्टोर से आपका ${formattedAmt} का उधार बाकी है। कृपया ${due} तक भुगतान कर दें। धन्यवाद।`
-      : `Namaste ${cName} ji, reminder from Jai Durga Kirana: balance ${formattedAmt} is due by ${due}. Please clear the payment. Thank you.`;
+      ? `नमस्ते ${cName} जी, ${shopName} से आपका ${formattedAmt} का उधार बाकी है। कृपया ${due} तक भुगतान कर दें। धन्यवाद।`
+      : `Namaste ${cName} ji, reminder from ${shopName}: balance ${formattedAmt} is due by ${due}. Please clear the payment. Thank you.`;
 
-    const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+    // Never pass stored customer phone numbers to WhatsApp URL; let user pick the contact in WhatsApp
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     
     const modal = document.getElementById('whatsappModal');
     if (modal) {
       document.getElementById('waCustomerName').textContent = cName;
-      document.getElementById('waCustomerPhone').textContent = phone;
+      document.getElementById('waCustomerPhone').textContent = phone || '+91 90000 00000';
       document.getElementById('waMessagePreview').textContent = message;
       document.getElementById('btnSendWhatsAppSimulated').onclick = () => {
         modal.classList.remove('active');
-        window.open(waUrl, '_blank');
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
         this.showToast(this.t('व्हाट्सएप संदेश खोला गया!', 'Opening WhatsApp...'));
       };
       modal.classList.add('active');
     } else {
-      window.open(waUrl, '_blank');
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
     }
   }
 
@@ -1246,7 +1378,7 @@ class DukaanSaathiApp {
         const desc = isHi ? w.description_hindi : w.description_hinglish;
         const isExpress = w.supplier_type === 'express_delivery';
         const badge = isExpress ? (w.delivery_type_badge || '⚡ एक्सप्रेस 40 मिनट') : `★ ${w.rating} (${w.badge || 'Verified Mandi'})`;
-        const phone = w.phone || '+91 98101 23456';
+        const phone = w.phone || '+91 90000 00101';
 
         let sampleCmd = `${w.name} से 2 डिब्बे रसगुल्ला बुक करो`;
         if (w.id === 'supplier_bikanervala') sampleCmd = "Bikanervala se 5 packet ratlami sev mangao";
@@ -1286,9 +1418,9 @@ class DukaanSaathiApp {
               <button class="btn btn-primary btn-w-order" data-cmd="${sampleCmd}" style="flex:1;">
                 🛒 ${this.t('ऑर्डर बुक करें', 'Order')}
               </button>
-              <a href="tel:${phone.replace(/\s+/g, '')}" class="btn btn-call" style="text-decoration:none;">
+              <button type="button" class="btn btn-call btn-w-call" data-id="${w.id}" data-phone="${phone}">
                 📞 ${this.t('कॉल करें', 'Call')}
-              </a>
+              </button>
               <button class="btn btn-secondary btn-w-catalog" data-id="${w.id}">
                 📋 ${this.t('कैटलॉग', 'Catalog')}
               </button>
