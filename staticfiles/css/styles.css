@@ -2126,14 +2126,14 @@ body.high-contrast .form-control {
 }
 
 .btn-lang-toggle {
-  background-color: rgba(190, 233, 232, 0.18) !important;
-  border: 1.5px solid #BEE9E8 !important;
+  background-color: #111827 !important;
+  border: 1.5px solid #374151 !important;
   color: #FFFFFF !important;
 }
 
 .btn-lang-toggle:hover {
-  background-color: #62B6CB !important;
-  color: #1B4965 !important;
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
   border-color: #62B6CB !important;
 }
 
