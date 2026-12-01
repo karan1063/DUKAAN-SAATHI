@@ -1174,6 +1174,15 @@ class DukaanSaathiApp {
       this.handleVoiceState('processing', this.t('जांच रहे हैं...', 'Checking command...'));
       const langCode = this.currentLang === 'english' ? 'english' : 'hindi';
 
+      // Allow voice confirmation ("haan", "yes", "confirm", "pakka") for a pending draft order
+      if (this.activeVoicePayload && this.activeVoicePayload.intent === 'draft_order') {
+        const cleanAck = String(topTranscript || '').trim().toLowerCase();
+        if (/^(haan|han|yes|ok|okay|confirm|pakka|pakka karo|theek hai|thik hai|book karo|हाँ|हां|जी|पक्का|ठीक है|कर दो)$/.test(cleanAck)) {
+          await this.executeVoiceAction();
+          return;
+        }
+      }
+
       const alts = (alternatives && alternatives.length)
         ? alternatives
         : [{ transcript: topTranscript, confidence: 1.0 }];
@@ -1193,14 +1202,14 @@ class DukaanSaathiApp {
       }
 
       if (bestParsed) {
-        this.displayVoiceResult(bestParsed, matchedTranscript);
+        await this.displayVoiceResult(bestParsed, matchedTranscript);
       }
     } catch (err) {
       this.handleVoiceError(this.t('सर्वर से संपर्क नहीं हो सका।', 'Could not process command.'));
     }
   }
 
-  displayVoiceResult(parsed, originalTranscript = '') {
+  async displayVoiceResult(parsed, originalTranscript = '') {
     const pulseCircle = document.getElementById('voicePulseCircle');
     const actionCard = document.getElementById('voiceActionCard');
     const spokenReplyBox = document.getElementById('voiceSpokenReplyBox');
@@ -1285,7 +1294,14 @@ class DukaanSaathiApp {
       return;
     }
 
-    // Confirmation required (Orders, Khata udhaar/payment, Stock add)
+    // Auto-execute Khata & Stock voice commands immediately (no manual page visit or confirm click needed)
+    if (parsed.auto_execute) {
+      this.activeVoicePayload = null;
+      await this.executeVoicePayload(parsed, true);
+      return;
+    }
+
+    // Confirmation required (Wholesaler purchase order draft)
     if (parsed.requires_confirmation) {
       this.activeVoicePayload = parsed;
       if (actionCard) {
@@ -1317,27 +1333,6 @@ class DukaanSaathiApp {
             </div>
           `;
           confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Order');
-        } else if (parsed.intent === 'record_payment') {
-          detailsHtml = `
-            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${isHi ? (p.customer_name_hindi || p.customer_name) : p.customer_name}</strong></div>
-            <div class="action-details-row"><span>${this.t('जमा राशि', 'Amount Paid')}:</span> <strong>${this.formatCurrency(p.amount_paid)}</strong></div>
-            <div class="action-details-row"><span>${this.t('शेष बकाया उधार', 'Remaining Balance')}:</span> <strong>${this.formatCurrency(p.remaining_balance)}</strong></div>
-          `;
-          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Payment');
-        } else if (parsed.intent === 'add_udhaar') {
-          detailsHtml = `
-            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${p.customer_name}${p.is_new_customer ? (isHi ? ' (नया ग्राहक)' : ' (New)') : ''}</strong></div>
-            <div class="action-details-row"><span>${this.t('उधार राशि', 'Udhaar Amount')}:</span> <strong>${this.formatCurrency(p.amount)}</strong></div>
-            <div class="action-details-row"><span>${this.t('नया कुल उधार', 'New Balance')}:</span> <strong>${this.formatCurrency(p.new_balance)}</strong></div>
-          `;
-          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Udhaar');
-        } else if (parsed.intent === 'add_stock') {
-          detailsHtml = `
-            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${p.name}</strong></div>
-            <div class="action-details-row"><span>${this.t('मात्रा', 'Quantity')}:</span> <strong>+${p.quantity} ${p.unit}</strong></div>
-            ${p.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong>${this.formatDate(p.expiry_date, false)}</strong></div>` : ''}
-          `;
-          confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Stock');
         }
         document.getElementById('actionCardDetails').innerHTML = detailsHtml;
       }
@@ -1364,11 +1359,18 @@ class DukaanSaathiApp {
 
   async executeVoiceAction() {
     if (!this.activeVoicePayload) return;
-    const { intent, action_payload, parameters } = this.activeVoicePayload;
+    await this.executeVoicePayload(this.activeVoicePayload, false);
+  }
+
+  async executeVoicePayload(payload, fromAutoExecute = false) {
+    if (!payload) return;
+    const { intent, action_payload, parameters } = payload;
     const isHi = this.currentLang === 'hindi';
 
     try {
       let confirmSpeech = '';
+      let summaryDetailsHtml = '';
+
       if (intent === 'draft_order') {
         const res = await API.createOrder({ ...action_payload, bypass_moq: true, created_via: 'voice' });
         if (res.success) {
@@ -1389,38 +1391,71 @@ class DukaanSaathiApp {
       } else if (intent === 'record_payment') {
         const res = await API.recordPayment(action_payload.customer_id, action_payload.amount, action_payload.note);
         if (res.success) {
+          const newBal = res.customer?.udhaar_balance ?? parameters.remaining_balance ?? 0;
           confirmSpeech = isHi
-            ? `${parameters.customer_name_hindi || parameters.customer_name} के ₹${action_payload.amount} जमा हो गए।`
-            : `Recorded ₹${action_payload.amount} payment from ${parameters.customer_name}.`;
+            ? `${parameters.customer_name_hindi || parameters.customer_name} के ₹${action_payload.amount} जमा हो गए। शेष उधार ${this.formatCurrency(newBal)}।`
+            : `Recorded ₹${action_payload.amount} payment from ${parameters.customer_name}. Remaining ${this.formatCurrency(newBal)}.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${isHi ? (parameters.customer_name_hindi || parameters.customer_name) : parameters.customer_name}</strong></div>
+            <div class="action-details-row"><span>${this.t('जमा राशि', 'Paid')}:</span> <strong>${this.formatCurrency(action_payload.amount)}</strong></div>
+            <div class="action-details-row"><span>${this.t('शेष बकाया', 'Balance')}:</span> <strong>${this.formatCurrency(newBal)}</strong></div>
+          `;
           this.showToast(confirmSpeech);
-          this.switchTab('passbook');
+        }
+      } else if (intent === 'mark_paid') {
+        const res = await API.markCustomerPaid(action_payload.customer_id);
+        if (res.success) {
+          confirmSpeech = isHi
+            ? `${parameters.customer_name_hindi || parameters.customer_name} का खाता चुकता कर दिया गया।`
+            : `Marked ${parameters.customer_name}'s Khata as ₹0 paid.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${isHi ? (parameters.customer_name_hindi || parameters.customer_name) : parameters.customer_name}</strong></div>
+            <div class="action-details-row"><span>${this.t('स्थिति', 'Status')}:</span> <strong style="color:#10B981;">✓ ${this.t('चुकता (₹0)', 'Cleared (₹0)')}</strong></div>
+          `;
+          this.showToast(confirmSpeech);
+        }
+      } else if (intent === 'remove_customer') {
+        const res = await API.deleteCustomer(action_payload.customer_id);
+        if (res.success) {
+          confirmSpeech = isHi
+            ? `${parameters.customer_name_hindi || parameters.customer_name} को खाता बुक से हटा दिया गया।`
+            : `Removed ${parameters.customer_name} from Khata Book.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('हटाया गया ग्राहक', 'Removed Customer')}:</span> <strong>${isHi ? (parameters.customer_name_hindi || parameters.customer_name) : parameters.customer_name}</strong></div>
+          `;
+          this.showToast(confirmSpeech);
         }
       } else if (intent === 'add_udhaar') {
-        let custId = action_payload.customer_id;
-        if (!custId) {
-          const created = await API.addCustomer({
+        let custRes = null;
+        if (!action_payload.customer_id) {
+          custRes = await API.addCustomer({
             name: action_payload.customer_name,
             phone: '9000000099',
             amount: action_payload.amount,
             items: action_payload.items || ''
           });
-          custId = created.customer?.id;
         } else {
-          await API.addUdhaar(custId, action_payload.amount, action_payload.items || '');
+          custRes = await API.addUdhaar(action_payload.customer_id, action_payload.amount, action_payload.items || '');
         }
+        const updatedBal = custRes?.customer?.udhaar_balance ?? parameters.new_balance ?? action_payload.amount;
         confirmSpeech = isHi
-          ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया।`
-          : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}.`;
+          ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया। कुल बकाया ${this.formatCurrency(updatedBal)}।`
+          : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}. Total balance ${this.formatCurrency(updatedBal)}.`;
+        summaryDetailsHtml = `
+          <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${action_payload.customer_name}${parameters.is_new_customer ? (isHi ? ' (नया)' : ' (New)') : ''}</strong></div>
+          <div class="action-details-row"><span>${this.t('जोड़ा गया उधार', 'Added Udhaar')}:</span> <strong>+${this.formatCurrency(action_payload.amount)}</strong></div>
+          <div class="action-details-row"><span>${this.t('कुल बकाया', 'New Balance')}:</span> <strong>${this.formatCurrency(updatedBal)}</strong></div>
+        `;
         this.showToast(confirmSpeech);
-        this.switchTab('passbook');
       } else if (intent === 'add_stock') {
+        let stockRes = null;
         if (action_payload.existing_item_id) {
-          await API.restockInventoryItem(action_payload.existing_item_id, action_payload.quantity);
+          stockRes = await API.restockInventoryItem(action_payload.existing_item_id, action_payload.quantity);
           if (action_payload.expiry_date) {
-            await API.updateInventoryItem(action_payload.existing_item_id, { expiryDate: action_payload.expiry_date });
+            stockRes = await API.updateInventoryItem(action_payload.existing_item_id, { expiryDate: action_payload.expiry_date });
           }
         } else {
-          await API.addInventoryItem({
+          stockRes = await API.addInventoryItem({
             name: action_payload.name,
             nameHi: action_payload.name_hi || action_payload.name,
             quantity: action_payload.quantity,
@@ -1431,11 +1466,52 @@ class DukaanSaathiApp {
             expiryDate: action_payload.expiry_date || ''
           });
         }
+        const newTotalQty = stockRes?.item?.current_stock ?? action_payload.quantity;
         confirmSpeech = isHi
-          ? `${action_payload.name} के ${action_payload.quantity} ${action_payload.unit_hi || action_payload.unit} स्टॉक में जुड़ गए।`
-          : `Added ${action_payload.quantity} ${action_payload.unit} of ${action_payload.name} to stock.`;
+          ? `${action_payload.name_hi || action_payload.name} के ${action_payload.quantity} ${action_payload.unit_hi || action_payload.unit} स्टॉक में जुड़ गए। कुल ${newTotalQty}।`
+          : `Added ${action_payload.quantity} ${action_payload.unit} of ${action_payload.name} to stock. Total ${newTotalQty}.`;
+        summaryDetailsHtml = `
+          <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (action_payload.name_hi || action_payload.name) : action_payload.name}</strong></div>
+          <div class="action-details-row"><span>${this.t('जोड़ा गया', 'Added')}:</span> <strong>+${action_payload.quantity} ${isHi ? (action_payload.unit_hi || action_payload.unit) : action_payload.unit}</strong></div>
+          <div class="action-details-row"><span>${this.t('नया कुल स्टॉक', 'New Stock')}:</span> <strong>${newTotalQty} ${isHi ? (action_payload.unit_hi || action_payload.unit) : action_payload.unit}</strong></div>
+          ${action_payload.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong>${this.formatDate(action_payload.expiry_date, false)}</strong></div>` : ''}
+        `;
         this.showToast(confirmSpeech);
-        this.switchTab('inventory');
+      } else if (intent === 'update_expiry') {
+        const res = await API.updateInventoryItem(action_payload.item_id, { expiryDate: action_payload.expiry_date });
+        if (res.success) {
+          const expDisp = this.formatDate(action_payload.expiry_date, false);
+          confirmSpeech = isHi
+            ? `${parameters.name_hi || parameters.name} की एक्सपायरी तारीख ${expDisp} सेट कर दी गई।`
+            : `Updated expiry date for ${parameters.name} to ${expDisp}.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('नई एक्सपायरी तारीख', 'New Expiry')}:</span> <strong>${expDisp}</strong></div>
+          `;
+          this.showToast(confirmSpeech);
+        }
+      } else if (intent === 'remove_stock') {
+        if (action_payload.mode === 'delete') {
+          await API.deleteInventoryItem(action_payload.item_id);
+          confirmSpeech = isHi
+            ? `${parameters.name_hi || parameters.name} को स्टॉक से हटा दिया गया।`
+            : `Deleted ${parameters.name} from stock.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('हटाया गया सामान', 'Removed Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
+          `;
+        } else {
+          const res = await API.updateInventoryItem(action_payload.item_id, { quantity: action_payload.new_quantity });
+          const leftQty = res?.item?.current_stock ?? action_payload.new_quantity;
+          confirmSpeech = isHi
+            ? `${parameters.name_hi || parameters.name} से ${action_payload.quantity} ${parameters.unit_hi || parameters.unit} कम हो गए। अब ${leftQty} बचे हैं।`
+            : `Reduced ${action_payload.quantity} ${parameters.unit} of ${parameters.name}. ${leftQty} left.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('कम किया गया', 'Removed')}:</span> <strong>-${action_payload.quantity} ${isHi ? (parameters.unit_hi || parameters.unit) : parameters.unit}</strong></div>
+            <div class="action-details-row"><span>${this.t('बचा स्टॉक', 'Remaining Stock')}:</span> <strong>${leftQty} ${isHi ? (parameters.unit_hi || parameters.unit) : parameters.unit}</strong></div>
+          `;
+        }
+        this.showToast(confirmSpeech);
       }
 
       if (confirmSpeech) {
@@ -1443,16 +1519,33 @@ class DukaanSaathiApp {
         const spokenText = document.getElementById('voiceSpokenReplyText');
         const actionCard = document.getElementById('voiceActionCard');
         const confirmBtn = document.getElementById('voiceModalConfirmBtn');
-        if (actionCard) actionCard.style.display = 'none';
+        const cardTitle = document.getElementById('actionCardTitle');
+        const cardDetails = document.getElementById('actionCardDetails');
+
+        if (fromAutoExecute && summaryDetailsHtml && actionCard && cardTitle && cardDetails) {
+          cardTitle.textContent = isHi
+            ? (payload.interpreted_summary_hindi || payload.interpreted_summary_hinglish)
+            : (payload.interpreted_summary_english || payload.interpreted_summary_hinglish || 'Done');
+          cardDetails.innerHTML = summaryDetailsHtml;
+          actionCard.style.display = 'block';
+        } else if (actionCard) {
+          actionCard.style.display = 'none';
+        }
         if (confirmBtn) confirmBtn.style.display = 'none';
         if (spokenBox && spokenText) {
           spokenText.textContent = confirmSpeech;
           spokenBox.style.display = 'flex';
         }
-        this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
+        if (!fromAutoExecute) {
+          this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
+        }
       }
+
       this.activeVoicePayload = null;
       await this.loadDashboardData();
+      if (this.currentTab === 'passbook') await this.loadPassbook();
+      if (this.currentTab === 'inventory') await this.loadInventory();
+      if (this.currentTab === 'orders') await this.loadKiranaOrders();
     } catch (e) {
       this.showToast('Error executing action: ' + e.message);
     }
@@ -1511,45 +1604,49 @@ class DukaanSaathiApp {
 
         return `
           <tr id="customer_${c.id}">
-            <td>
+            <td data-label="${this.t('th_customer_name', 'Customer')}">
               <strong>${name}</strong>
               <div style="font-size:0.82rem; color:var(--text-secondary);">${c.address || ''}</div>
             </td>
-            <td>📞 ${c.phone}</td>
-            <td>
+            <td data-label="${this.t('th_phone', 'Phone')}">📞 ${c.phone}</td>
+            <td data-label="${this.t('th_amount', 'Balance')}">
               <span class="${isCleared ? 'text-success' : 'text-danger'}" style="font-weight:800; font-size:1.1rem;">
                 ${this.formatCurrency(c.udhaar_balance)}
               </span>
               <div style="font-size:0.78rem;">${isCleared ? this.t('✓ चुकता', 'Cleared') : this.t('उधार बाकी', 'Pending')}</div>
             </td>
-            <td>📅 ${dueDate}</td>
-            <td>${borrowedList}</td>
-            <td style="text-align: right;">
-              <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-                <button class="btn btn-whatsapp btn-sm btn-table-wa" 
-                  data-name="${name}" 
-                  data-phone="${c.phone}" 
-                  data-amount="${c.udhaar_balance}" 
-                  data-due="${dueDate}">
-                  ${this.t('btn_wa_reminder', 'WhatsApp Reminder')}
-                </button>
-                <button class="btn btn-secondary btn-sm btn-table-pay" 
-                  data-id="${c.id}" 
-                  data-name="${name}">
-                  ${this.t('btn_record_payment', 'Record Payment')}
-                </button>
-                ${!isCleared ? `
-                <button class="btn btn-primary btn-sm btn-table-paid"
-                  data-id="${c.id}"
-                  data-name="${name}">
-                  ✓ ${this.t('btn_mark_paid', 'Mark Paid')}
-                </button>` : ''}
-                <button class="btn btn-secondary btn-sm btn-table-edit" data-id="${c.id}">
-                  ✏️ ${this.t('btn_edit', 'Edit')}
-                </button>
-                <button class="btn btn-danger btn-sm btn-table-delete" data-id="${c.id}">
-                  🗑️ ${this.t('btn_delete', 'Delete')}
-                </button>
+            <td data-label="${this.t('th_due_date', 'Due Date')}">📅 ${dueDate}</td>
+            <td data-label="${this.t('th_items', 'Items')}">${borrowedList}</td>
+            <td>
+              <div class="khata-actions-grid">
+                <div class="khata-actions-row">
+                  <button class="btn btn-whatsapp btn-sm btn-table-wa" 
+                    data-name="${name}" 
+                    data-phone="${c.phone}" 
+                    data-amount="${c.udhaar_balance}" 
+                    data-due="${dueDate}">
+                    ${this.t('btn_wa_reminder', 'WhatsApp Reminder')}
+                  </button>
+                  <button class="btn btn-secondary btn-sm btn-table-pay" 
+                    data-id="${c.id}" 
+                    data-name="${name}">
+                    ${this.t('btn_record_payment', 'Record Payment')}
+                  </button>
+                  ${!isCleared ? `
+                  <button class="btn btn-primary btn-sm btn-table-paid"
+                    data-id="${c.id}"
+                    data-name="${name}">
+                    ✓ ${this.t('btn_mark_paid', 'Mark Paid')}
+                  </button>` : ''}
+                </div>
+                <div class="khata-actions-row">
+                  <button class="btn btn-secondary btn-sm btn-table-edit" data-id="${c.id}">
+                    ✏️ ${this.t('btn_edit', 'Edit')}
+                  </button>
+                  <button class="btn btn-danger btn-sm btn-table-delete" data-id="${c.id}">
+                    🗑️ ${this.t('btn_delete', 'Delete')}
+                  </button>
+                </div>
               </div>
             </td>
           </tr>

@@ -259,11 +259,17 @@
   }
 
   function extractNewCustomerName(rawText) {
-    // e.g. "Mohan ko 500 ka udhaar likho" or "Add 300 udhaar to Mohan"
+    // e.g. "Mohan ko 500 ka udhaar likho", "Ramesh ₹500 ka udhaar samaan leke gaya hai", "Add 300 udhaar to Mohan"
     const m1 = rawText.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|ka|ke|ki|को|ने|का)\s+/i);
     if (m1) {
       const cand = m1[1].trim();
       const skip = ['main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call'];
+      if (!skip.includes(cand.toLowerCase())) return cand;
+    }
+    const mNum = rawText.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:₹|rs\.?|rupaye|rupees)?\s*\d+/i);
+    if (mNum) {
+      const cand = mNum[1].trim();
+      const skip = ['main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call', 'udhaar', 'udhar', 'उधार'];
       if (!skip.includes(cand.toLowerCase())) return cand;
     }
     const m2 = rawText.match(/\b(?:for|to|from)\s+([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)$/i);
@@ -271,7 +277,7 @@
     return null;
   }
 
-  function detectProductQuery(norm) {
+  function detectProductQuery(norm, inventory = []) {
     // Strip wholesaler names so "Haldiram" does not match "haldi"
     const stripped = norm.replace(/\b(haldiram|haldirams|bikanervala|bikaner|sharma|gupta|everest|bharat|laxmi|royal|dairyfresh|kisan|quickbite)\b/g, ' ')
       .replace(/हल्दीराम|बीकानेरवाला|शर्मा|गुप्ता|एवरेस्ट|भारत|लक्ष्मी/g, ' ');
@@ -286,11 +292,11 @@
       'atta', 'aata', 'maida', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
       'chawal', 'rice', 'basmati', 'poha', 'dal', 'daal', 'rajma', 'oil', 'tel', 'ghee',
       'dudh', 'doodh', 'milk', 'paneer', 'butter', 'dahi', 'cheese', 'bread', 'rusk',
-      'biscuit', 'maggi', 'noodles', 'tea', 'chai', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
+      'biscuit', 'maggi', 'noodles', 'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
       'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'lays',
       'आटा', 'मैदा', 'बेसन', 'सूजी', 'चीनी', 'नमक', 'चावल', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'दही', 'ब्रेड', 'रस्क',
       'हल्दी', 'मिर्च', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
-      'बिस्कुट', 'मैगी', 'चाय', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
+      'बिस्कुट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
     ];
 
     for (const term of specificTerms) {
@@ -300,6 +306,16 @@
         if (tokens.includes(term)) return term;
         if (/^[a-z]+$/.test(term) && term.length >= 4 && tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, term))) {
           return term;
+        }
+      }
+    }
+
+    // Dynamic fallback: match any custom item already in the shop's inventory
+    for (const inv of (inventory || [])) {
+      const candWords = normalizeText(`${inv.name_hinglish} ${inv.name_hindi}`).split(' ').filter(w => w.length >= 3 && !STOPWORDS.has(w));
+      for (const cw of candWords) {
+        if (tokens.includes(cw) || (cw.length >= 4 && tokens.some(t => fuzzyWordMatch(t, cw)))) {
+          return cw;
         }
       }
     }
@@ -354,6 +370,7 @@
       action: extra.action || null,
       target_tab: extra.target_tab || null,
       filter: extra.filter || null,
+      auto_execute: !!extra.auto_execute,
       requires_confirmation: !!extra.requires_confirmation,
       parameters: extra.parameters || {},
       action_payload: extra.action_payload || {},
@@ -388,7 +405,7 @@
     // Handle multi-turn follow-up context first if user is answering "Kis wholesaler se?" or "Kitna chahiye?"
     if (followUpContext && followUpContext.type === 'draft_order') {
       const w = followUpContext.wholesaler || matchWholesaler(norm, wholesalers);
-      const pTerm = followUpContext.productTerm || detectProductQuery(norm);
+      const pTerm = followUpContext.productTerm || detectProductQuery(norm, inventory);
       const nums = extractNumbers(norm);
       const qty = followUpContext.quantity || (nums.length ? nums[0] : null);
 
@@ -402,7 +419,7 @@
     const nums = extractNumbers(norm);
     const firstNum = nums.length ? nums[0] : null;
     const unit = extractUnit(norm);
-    const prodTerm = detectProductQuery(norm);
+    const prodTerm = detectProductQuery(norm, inventory);
     const expiryDate = extractExpiryDate(norm);
 
     // 1. CALL WHOLESALER (Demo Call Modal)
@@ -490,11 +507,70 @@
       });
     }
 
-    // 4. ADD KHATA ENTRY (Udhaar OR Payment/Jama)
+    // 4. KHATA MUTATIONS (Auto-execute directly by voice: Udhaar add, Payment, Mark Paid, Remove Customer)
+    const isKhataContext = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
+    const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट']);
+    const isClearPaidVerb = hasAnyKeyword(norm, ['clear', 'chukta', 'chuka', 'zero', 'नील', 'चुकता', 'साफ']) && !firstNum;
     const isPaymentVerb = hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
-    const isUdhaarAddVerb = hasAnyKeyword(norm, ['likho', 'add', 'jodo', 'dalo', 'write', 'लिखो', 'जोड़ो', 'लिख']) &&
-      hasAnyKeyword(norm, ['udhaar', 'udhar', 'khata', 'credit', 'उधार', 'खाता']) && !isPaymentVerb;
+    const isQueryVerb = hasAnyKeyword(norm, ['kitna', 'kitni', 'baki', 'baaki', 'owe', 'check', 'dikhao', 'batao', 'कितना', 'कितनी', 'बाकी', 'दिखाओ', 'बताओ']);
+    const hasUdhaarWord = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'credit', 'उधार', 'उधारी']);
 
+    // 4A. Remove customer from Khata ("Ramesh ko khata se hatao", "Delete Mohan from khata")
+    if (isRemoveVerb && (matchedCust || (isKhataContext && !prodTerm)) && !hasAnyKeyword(norm, ['stock', 'स्टॉक'])) {
+      if (!matchedCust) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'किस ग्राहक को खाता बुक से हटाना है?',
+          en: 'Which customer should be removed from Khata Book?',
+          suggestions: passbook.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko khata se hatao` }))
+        });
+      }
+      return makeReply('remove_customer', {
+        raw,
+        action: 'execute_remove_customer',
+        target_tab: 'passbook',
+        auto_execute: true,
+        requires_confirmation: false,
+        parameters: {
+          customer_id: matchedCust.id,
+          customer_name: matchedCust.customer_name,
+          customer_name_hindi: matchedCust.customer_name_hindi || matchedCust.customer_name
+        },
+        action_payload: {
+          customer_id: matchedCust.id,
+          customer_name: matchedCust.customer_name
+        },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} को खाता से हटाना`,
+        sumEn: `Remove ${matchedCust.customer_name} from Khata`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} को खाता बुक से हटा दिया गया।`,
+        en: `Removed ${matchedCust.customer_name} from Khata Book.`
+      });
+    }
+
+    // 4B. Mark customer completely paid ("Ramesh ka hisab clear karo", "Ramesh chukta")
+    if (matchedCust && isClearPaidVerb && (isKhataContext || hasAnyKeyword(norm, ['account', 'balance', 'paid', 'उधार', 'हिसाब', 'खाता']))) {
+      return makeReply('mark_paid', {
+        raw,
+        action: 'execute_mark_paid',
+        target_tab: 'passbook',
+        auto_execute: true,
+        requires_confirmation: false,
+        parameters: {
+          customer_id: matchedCust.id,
+          customer_name: matchedCust.customer_name,
+          customer_name_hindi: matchedCust.customer_name_hindi || matchedCust.customer_name
+        },
+        action_payload: {
+          customer_id: matchedCust.id
+        },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का हिसाब चुकता`,
+        sumEn: `Mark ${matchedCust.customer_name} paid`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का खाता चुकता कर दिया गया।`,
+        en: `Marked ${matchedCust.customer_name}'s balance as ₹0.`
+      });
+    }
+
+    // 4C. Record Payment ("Ramesh ne 200 jama kiye")
     if (isPaymentVerb && (matchedCust || firstNum)) {
       if (!matchedCust) {
         return makeReply('missing_info', {
@@ -515,9 +591,10 @@
       const remBal = Math.max(0, prevBal - firstNum);
       return makeReply('record_payment', {
         raw,
-        action: 'confirm_payment',
+        action: 'execute_payment',
         target_tab: 'passbook',
-        requires_confirmation: true,
+        auto_execute: true,
+        requires_confirmation: false,
         parameters: {
           customer_id: matchedCust.id,
           customer_name: matchedCust.customer_name,
@@ -532,11 +609,18 @@
           note: `Voice payment ₹${firstNum}`
         },
         sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} से ₹${firstNum} जमा`,
-        sumEn: `Record ₹${firstNum} payment from ${matchedCust.customer_name}`,
-        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} से ₹${firstNum} जमा करने की पुष्टि करें।`,
-        en: `Confirm recording ₹${firstNum} payment from ${matchedCust.customer_name}.`
+        sumEn: `Recorded ₹${firstNum} payment from ${matchedCust.customer_name}`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} के ₹${firstNum} जमा हो गए। शेष ₹${remBal}।`,
+        en: `Recorded ₹${firstNum} payment from ${matchedCust.customer_name}. Remaining ₹${remBal}.`
       });
     }
+
+    // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Mohan ko 300 ka udhaar likho")
+    const hasUdhaarTakeOrAddVerb = hasAnyKeyword(norm, [
+      'likho', 'add', 'jodo', 'dalo', 'write', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
+      'लिखो', 'जोड़ो', 'लिख', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
+    ]);
+    const isUdhaarAddVerb = hasUdhaarWord && !isPaymentVerb && !isQueryVerb && (hasUdhaarTakeOrAddVerb || (firstNum && (matchedCust || extractNewCustomerName(raw))));
 
     if (isUdhaarAddVerb) {
       const custName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
@@ -555,28 +639,31 @@
         });
       }
       const existingBal = matchedCust ? Number(matchedCust.udhaar_balance || 0) : 0;
+      const itemLabel = prodTerm || (hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']) ? 'किराना सामान' : '');
       return makeReply('add_udhaar', {
         raw,
-        action: 'confirm_add_udhaar',
+        action: 'execute_add_udhaar',
         target_tab: 'passbook',
-        requires_confirmation: true,
+        auto_execute: true,
+        requires_confirmation: false,
         parameters: {
           customer_id: matchedCust ? matchedCust.id : null,
           customer_name: custName,
           is_new_customer: !matchedCust,
           amount: firstNum,
+          items: itemLabel,
           new_balance: existingBal + firstNum
         },
         action_payload: {
           customer_id: matchedCust ? matchedCust.id : null,
           customer_name: custName,
           amount: firstNum,
-          items: prodTerm || ''
+          items: itemLabel
         },
-        sumHi: `${custName} को ₹${firstNum} उधार लिखना`,
-        sumEn: `Add ₹${firstNum} udhaar for ${custName}`,
-        hi: `${custName} के खाते में ₹${firstNum} उधार जोड़ने की पुष्टि करें।`,
-        en: `Confirm adding ₹${firstNum} udhaar for ${custName}.`
+        sumHi: `${custName}: +₹${firstNum} उधार जोड़ा गया`,
+        sumEn: `Added ₹${firstNum} udhaar for ${custName}`,
+        hi: `${custName} के खाते में ₹${firstNum} उधार अपने आप जुड़ गया। नया कुल उधार ₹${existingBal + firstNum}।`,
+        en: `Added ₹${firstNum} udhaar for ${custName}. New balance ₹${existingBal + firstNum}.`
       });
     }
 
@@ -609,8 +696,9 @@
       });
     }
 
-    // 6. ADD STOCK ("10 kilo atta stock mein jodo expiry 15 march", "dudh 20 packet add karo")
-    const isAddStock = hasAnyKeyword(norm, ['add', 'jodo', 'jod', 'dalo', 'dal', 'stock mein', 'जोड़ो', 'डालो', 'स्टॉक में']) &&
+    // 6. STOCK MUTATIONS (Auto-execute: Add Stock, Update Expiry, Remove/Reduce Stock)
+    const hasAddStockVerb = hasAnyKeyword(norm, ['add', 'jodo', 'jod', 'dalo', 'dal', 'badhao', 'stock mein', 'जोड़ो', 'डालो', 'बढ़ाओ', 'स्टॉक में']);
+    const isAddStock = hasAddStockVerb &&
       !hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) &&
       (prodTerm || hasAnyKeyword(norm, ['stock', 'स्टॉक']));
     if (isAddStock && (prodTerm || firstNum)) {
@@ -636,9 +724,10 @@
 
       return makeReply('add_stock', {
         raw,
-        action: 'confirm_add_stock',
+        action: 'execute_add_stock',
         target_tab: 'inventory',
-        requires_confirmation: true,
+        auto_execute: true,
+        requires_confirmation: false,
         parameters: {
           existing_item_id: existingInv ? existingInv.id : null,
           name: itemName,
@@ -657,11 +746,98 @@
           unit_hi: chosenUnitHi,
           expiry_date: expiryDate
         },
-        sumHi: `स्टॉक जोड़ना: ${firstNum} ${chosenUnitHi} ${itemNameHi}`,
-        sumEn: `Add Stock: ${firstNum} ${chosenUnitEn} ${itemName}`,
-        hi: `${itemNameHi} के ${firstNum} ${chosenUnitHi} स्टॉक में जोड़ने की पुष्टि करें।`,
-        en: `Confirm adding ${firstNum} ${chosenUnitEn} of ${itemName} to stock.`
+        sumHi: `स्टॉक जोड़ा गया: +${firstNum} ${chosenUnitHi} ${itemNameHi}`,
+        sumEn: `Added Stock: +${firstNum} ${chosenUnitEn} ${itemName}`,
+        hi: `${itemNameHi} के ${firstNum} ${chosenUnitHi} स्टॉक में जुड़ गए।`,
+        en: `Added ${firstNum} ${chosenUnitEn} of ${itemName} to stock.`
       });
+    }
+
+    // 6B. Update Expiry Date ("Atta ki expiry 20 december kar do", "Set milk expiry to 15/12/2026")
+    if (expiryDate && prodTerm && !isQueryVerb) {
+      const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
+      if (existingInv) {
+        return makeReply('update_expiry', {
+          raw,
+          action: 'execute_update_expiry',
+          target_tab: 'inventory',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            item_id: existingInv.id,
+            name: existingInv.name_hinglish,
+            name_hi: existingInv.name_hindi,
+            expiry_date: expiryDate
+          },
+          action_payload: {
+            item_id: existingInv.id,
+            expiry_date: expiryDate
+          },
+          sumHi: `${existingInv.name_hindi} की एक्सपायरी: ${expiryDate}`,
+          sumEn: `Updated ${existingInv.name_hinglish} expiry: ${expiryDate}`,
+          hi: `${existingInv.name_hindi} की एक्सपायरी तारीख अपडेट कर दी गई।`,
+          en: `Updated expiry date for ${existingInv.name_hinglish}.`
+        });
+      }
+    }
+
+    // 6C. Remove or Reduce Stock ("2 kilo atta kam karo", "5 packet maggi bik gaya", "Maggi ko stock se hatao")
+    const hasStockRemoveVerb = hasAnyKeyword(norm, [
+      'remove', 'delete', 'hatao', 'nikalo', 'reduce', 'minus', 'bik', 'sold', 'used', 'ghatao', 'kam',
+      'हटाओ', 'निकालो', 'डिलीट', 'बिक', 'कम', 'घटाओ'
+    ]);
+    const hasExplicitDeleteStock = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'हटाओ', 'निकालो', 'डिलीट']);
+    if (prodTerm && hasStockRemoveVerb && !matchedW && !isQueryVerb) {
+      const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
+      if (!existingInv) {
+        return makeReply('remove_stock', {
+          raw,
+          target_tab: 'inventory',
+          hi: `${prodTerm} स्टॉक में नहीं मिला।`,
+          en: `${prodTerm} was not found in your stock.`
+        });
+      }
+      const mode = (!firstNum && hasExplicitDeleteStock) ? 'delete' : (firstNum ? 'reduce' : null);
+      if (mode) {
+        const chosenUnitEn = unit ? unit.en : (existingInv.unit_hinglish || 'packets');
+        const chosenUnitHi = unit ? unit.hi : (existingInv.unit_hindi || 'पैकेट');
+        const nextQty = mode === 'delete' ? 0 : Math.max(0, Number(existingInv.current_stock || 0) - firstNum);
+        return makeReply('remove_stock', {
+          raw,
+          action: 'execute_remove_stock',
+          target_tab: 'inventory',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            item_id: existingInv.id,
+            mode,
+            name: existingInv.name_hinglish,
+            name_hi: existingInv.name_hindi,
+            quantity: firstNum || existingInv.current_stock,
+            unit: chosenUnitEn,
+            unit_hi: chosenUnitHi,
+            new_quantity: nextQty
+          },
+          action_payload: {
+            item_id: existingInv.id,
+            mode,
+            quantity: firstNum || 0,
+            new_quantity: nextQty
+          },
+          sumHi: mode === 'delete'
+            ? `${existingInv.name_hindi} स्टॉक से हटाया गया`
+            : `${existingInv.name_hindi} से ${firstNum} ${chosenUnitHi} घटाया गया (बाकी ${nextQty})`,
+          sumEn: mode === 'delete'
+            ? `Removed ${existingInv.name_hinglish} from stock`
+            : `Reduced ${firstNum} ${chosenUnitEn} of ${existingInv.name_hinglish} (${nextQty} left)`,
+          hi: mode === 'delete'
+            ? `${existingInv.name_hindi} को स्टॉक से हटा दिया गया।`
+            : `${existingInv.name_hindi} में ${firstNum} ${chosenUnitHi} कम कर दिए गए। अब ${nextQty} ${chosenUnitHi} बचे हैं।`,
+          en: mode === 'delete'
+            ? `Deleted ${existingInv.name_hinglish} from stock.`
+            : `Reduced ${firstNum} ${chosenUnitEn} from ${existingInv.name_hinglish}. ${nextQty} left.`
+        });
+      }
     }
 
     // 7. CHECK STOCK / LOW STOCK / EXPIRING SOON
@@ -698,7 +874,7 @@
       });
     }
 
-    if (prodTerm && hasAnyKeyword(norm, ['kitna', 'kitni', 'kitne', 'bacha', 'bache', 'bachi', 'left', 'remaining', 'कितना', 'कितनी', 'कितने', 'बचा', 'बची', 'बचे'])) {
+    if (prodTerm && hasAnyKeyword(norm, ['kitna', 'kitni', 'kitne', 'bacha', 'bache', 'bachi', 'left', 'remaining', 'stock', 'available', 'check', 'batao', 'कितना', 'कितनी', 'कितने', 'बचा', 'बची', 'बचे', 'स्टॉक', 'बताओ']) && !matchedW) {
       const invMatches = findMatchingInventory(prodTerm, inventory);
       if (invMatches.length) {
         const best = invMatches[0];

@@ -2095,6 +2095,108 @@ body.high-contrast .form-control {
   white-space: nowrap !important;
 }
 
+#khataDesktopTable td {
+  vertical-align: middle !important;
+}
+
+#khataDesktopTable th:last-child,
+#khataDesktopTable td:last-child {
+  text-align: right !important;
+  width: 1%;
+  white-space: nowrap !important;
+}
+
+.khata-actions-grid {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.khata-actions-row {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#khataDesktopTable .khata-actions-row .btn {
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  min-height: 32px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 768px) {
+  #khataDesktopTable,
+  #khataDesktopTable tbody,
+  #khataDesktopTable tr,
+  #khataDesktopTable td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
+
+  #khataDesktopTable thead {
+    display: none !important;
+  }
+
+  #khataDesktopTable tr {
+    background: #FFFFFF;
+    border: 1.5px solid var(--border-card);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  #khataDesktopTable td {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 !important;
+    border-bottom: 1px dashed var(--border-subtle) !important;
+    text-align: right !important;
+  }
+
+  #khataDesktopTable td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  #khataDesktopTable td:last-child {
+    border-bottom: none !important;
+    padding-top: 10px !important;
+    display: block !important;
+  }
+
+  #khataDesktopTable td:last-child::before {
+    display: none;
+  }
+
+  .khata-actions-grid {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .khata-actions-row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  #khataDesktopTable .khata-actions-row .btn {
+    flex: 1 1 auto;
+  }
+}
+
 
 /* ==========================================================================
    OCEANIC LIGHT BLUE THEME OVERRIDES & VOICE MODAL POLISH (MATCHING IMAGE 4)
@@ -2601,4 +2703,106 @@ body.high-contrast .form-control {
 #khataDesktopTable td span.text-success,
 #khataDesktopTable td .home-feed-value {
   white-space: nowrap !important;
+}
+
+#khataDesktopTable td {
+  vertical-align: middle !important;
+}
+
+#khataDesktopTable th:last-child,
+#khataDesktopTable td:last-child {
+  text-align: right !important;
+  width: 1%;
+  white-space: nowrap !important;
+}
+
+.khata-actions-grid {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.khata-actions-row {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#khataDesktopTable .khata-actions-row .btn {
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  min-height: 32px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 768px) {
+  #khataDesktopTable,
+  #khataDesktopTable tbody,
+  #khataDesktopTable tr,
+  #khataDesktopTable td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
+
+  #khataDesktopTable thead {
+    display: none !important;
+  }
+
+  #khataDesktopTable tr {
+    background: #FFFFFF;
+    border: 1.5px solid var(--border-card);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  #khataDesktopTable td {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 !important;
+    border-bottom: 1px dashed var(--border-subtle) !important;
+    text-align: right !important;
+  }
+
+  #khataDesktopTable td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  #khataDesktopTable td:last-child {
+    border-bottom: none !important;
+    padding-top: 10px !important;
+    display: block !important;
+  }
+
+  #khataDesktopTable td:last-child::before {
+    display: none;
+  }
+
+  .khata-actions-grid {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .khata-actions-row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  #khataDesktopTable .khata-actions-row .btn {
+    flex: 1 1 auto;
+  }
 }
