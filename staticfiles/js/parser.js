@@ -1,0 +1,931 @@
+/**
+ * DukaanSaathi - Client-Side Voice & Text Command Parser (Hindi, Hinglish, English)
+ * Rules:
+ * - Never defaults wholesaler, product, or quantity.
+ * - Never drafts an order unless supplier, product, and quantity all matched.
+ * - Supports fuzzy name matching (1-2 char tolerance), Hindi number words, unit mapping,
+ *   all 9 Kirana intents, and multi-turn follow-up prompts.
+ */
+
+(function (global) {
+  const DEVANAGARI_DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
+
+  const NUMBER_WORDS = {
+    'ek': 1, 'एक': 1, 'one': 1,
+    'do': 2, 'दो': 2, 'two': 2,
+    'teen': 3, 'तीन': 3, 'three': 3,
+    'char': 4, 'chaar': 4, 'चार': 4, 'four': 4,
+    'panch': 5, 'paanch': 5, 'पांच': 5, 'पाँच': 5, 'five': 5,
+    'chhah': 6, 'cheh': 6, 'che': 6, 'छह': 6, 'six': 6,
+    'saat': 7, 'sat': 7, 'सात': 7, 'seven': 7,
+    'aath': 8, 'ath': 8, 'आठ': 8, 'eight': 8,
+    'nau': 9, 'नौ': 9, 'nine': 9,
+    'das': 10, 'दस': 10, 'ten': 10,
+    'gyarah': 11, 'ग्यारह': 11, 'eleven': 11,
+    'barah': 12, 'बारह': 12, 'twelve': 12,
+    'pandrah': 15, 'पंद्रह': 15, 'fifteen': 15,
+    'bees': 20, 'बीस': 20, 'twenty': 20,
+    'pachees': 25, 'पच्चीस': 25, 'twenty five': 25,
+    'tees': 30, 'तीस': 30, 'thirty': 30,
+    'chalees': 40, 'चालीस': 40, 'forty': 40,
+    'pachaas': 50, 'pachas': 50, 'पचास': 50, 'fifty': 50,
+    'sau': 100, 'सौ': 100, 'hundred': 100,
+    'do sau': 200, 'दो सौ': 200,
+    'teen sau': 300, 'तीन सौ': 300,
+    'char sau': 400, 'चार सौ': 400,
+    'paanch sau': 500, 'panch sau': 500, 'पांच सौ': 500, 'पाँच सौ': 500,
+    'hazaar': 1000, 'hazar': 1000, 'हज़ार': 1000, 'हजार': 1000
+  };
+
+  const UNIT_MAP = [
+    { patterns: ['kilo', 'kg', 'kilogram', 'kilograms', 'किलो', 'किग्रा'], en: 'kg', hi: 'किग्रा' },
+    { patterns: ['packet', 'packets', 'pack', 'packs', 'pkt', 'पैकेट'], en: 'packets', hi: 'पैकेट' },
+    { patterns: ['dibba', 'dibbe', 'tin', 'tins', 'डिब्बा', 'डिब्बे', 'टिन'], en: 'tins', hi: 'डिब्बे' },
+    { patterns: ['bori', 'bag', 'bags', 'sack', 'sacks', 'katta', 'बोरी', 'कट्टा'], en: 'bags', hi: 'बोरी' },
+    { patterns: ['crate', 'crates', 'क्रेट'], en: 'crates', hi: 'क्रेट' },
+    { patterns: ['litre', 'litres', 'liter', 'liters', 'ltr', 'लीटर'], en: 'litres', hi: 'लीटर' },
+    { patterns: ['carton', 'cartons', 'कार्टन'], en: 'cartons', hi: 'कार्टन' },
+    { patterns: ['box', 'boxes', 'बॉक्स'], en: 'boxes', hi: 'बॉक्स' },
+    { patterns: ['bottle', 'bottles', 'botal', 'बोतल', 'बोतलें'], en: 'bottles', hi: 'बोतल' }
+  ];
+
+  const PRODUCT_SYNONYMS = {
+    atta: ['atta', 'aata', 'gehu', 'wheat', 'flour', 'chakki', 'आटा', 'गेहूं', 'maida', 'मैदा', 'besan', 'बेसन', 'sooji', 'suji', 'सूजी'],
+    sugar: ['cheeni', 'chini', 'sugar', 'shakkar', 'चीनी', 'शक्कर', 'salt', 'namak', 'नमक'],
+    oil: ['oil', 'tel', 'sarson', 'mustard', 'refined', 'sunflower', 'तेल', 'सरसों', 'ghee', 'घी', 'dalda'],
+    rice: ['rice', 'chawal', 'basmati', 'चावल', 'poha', 'पोहा'],
+    dal: ['dal', 'daal', 'toor', 'arhar', 'moong', 'chana', 'masoor', 'rajma', 'pulses', 'दाल', 'तूर', 'अरहर', 'मूंग'],
+    milk: ['milk', 'dudh', 'doodh', 'amul', 'dairy', 'paneer', 'butter', 'dahi', 'cheese', 'दूध', 'पनीर', 'मक्खन', 'दही'],
+    bread: ['bread', 'loaf', 'ब्रेड', 'rusk', 'रस्क', 'toast'],
+    soap: ['soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate', 'harpic', 'detergent', 'साबुन', 'सर्फ', 'डिटर्जेंट'],
+    spices: ['haldi', 'turmeric', 'mirchi', 'chilli', 'masala', 'dhaniya', 'jeera', 'हल्दी', 'मिर्च', 'मिर्ची', 'मसाले', 'धनिया', 'जीरा'],
+    namkeen: ['namkeen', 'sev', 'ratlami', 'bhujia', 'bhujiya', 'mixture', 'lays', 'chips', 'नमकीन', 'सेव', 'भुजिया'],
+    sweets: ['rasgulla', 'rasgula', 'gulab jamun', 'kaju katli', 'soan papdi', 'mithai', 'sweet', 'sweets', 'रसगुल्ला', 'गुलाब जामुन', 'मिठाई'],
+    biscuits: ['biscuit', 'biscuits', 'parle', 'parle-g', 'good day', 'marie', 'bourbon', 'krackjack', 'बिस्कुट', 'बिस्किट'],
+    packaged: ['maggi', 'noodles', 'tea', 'chai', 'tata tea', 'मैगी', 'नूडल्स', 'चाय'],
+    vegetables: ['aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'sabzi', 'आलू', 'प्याज', 'टमाटर', 'सब्जी'],
+    beverages: ['cold drink', 'coca cola', 'coke', 'thums up', 'frooti', 'juice', 'कोल्ड ड्रिंक', 'कोका कोला', 'फ्रूटी']
+  };
+
+  const MONTHS = {
+    jan: 1, january: 1, जनवरी: 1,
+    feb: 2, february: 2, फरवरी: 2,
+    mar: 3, march: 3, मार्च: 3,
+    apr: 4, april: 4, अप्रैल: 4,
+    may: 5, मई: 5,
+    jun: 6, june: 6, जून: 6,
+    jul: 7, july: 7, जुलाई: 7,
+    aug: 8, august: 8, अगस्त: 8,
+    sep: 9, sept: 9, september: 9, सितंबर: 9,
+    oct: 10, october: 10, अक्टूबर: 10,
+    nov: 11, november: 11, नवंबर: 11,
+    dec: 12, december: 12, दिसंबर: 12
+  };
+
+  function normalizeText(raw) {
+    let s = String(raw || '').trim().toLowerCase();
+    // Convert Devanagari numerals
+    s = s.replace(/[०-९]/g, ch => DEVANAGARI_DIGITS[ch] || ch);
+    // Replace punctuation except spaces, letters/digits, and Devanagari
+    s = s.replace(/[^\w\s\u0900-\u097F/-]/g, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    const al = a.length, bl = b.length;
+    if (!al) return bl;
+    if (!bl) return al;
+    const dp = Array.from({ length: al + 1 }, (_, i) => i);
+    for (let j = 1; j <= bl; j++) {
+      let prev = dp[0];
+      dp[0] = j;
+      for (let i = 1; i <= al; i++) {
+        const tmp = dp[i];
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i] = Math.min(dp[i] + 1, dp[i - 1] + 1, prev + cost);
+        prev = tmp;
+      }
+    }
+    return dp[al];
+  }
+
+  const STOPWORDS = new Set([
+    'hai', 'hain', 'kya', 'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'me', 'mein', 'par', 'pe', 'to', 'bhi',
+    'karo', 'kar', 'dikhao', 'batao', 'kholo', 'de', 'do', 'dena', 'lena', 'mere', 'mera', 'meri',
+    'aap', 'the', 'and', 'for', 'are', 'you', 'how', 'much', 'left', 'what', 'where', 'this', 'that',
+    'book', 'kam', 'low', 'add', 'call', 'show', 'open', 'khata', 'khatabook', 'passbook', 'stock', 'order'
+  ]);
+
+  function fuzzyWordMatch(token, candidate) {
+    if (!token || !candidate) return false;
+    if (token === candidate) return true;
+    if (STOPWORDS.has(token) || STOPWORDS.has(candidate)) return false;
+    if (token.length < 4 || candidate.length < 4) return false;
+    const minLen = Math.min(token.length, candidate.length);
+    const maxDist = minLen >= 6 ? 2 : 1;
+    if (Math.abs(token.length - candidate.length) > maxDist) return false;
+    return levenshtein(token, candidate) <= maxDist;
+  }
+
+  function hasAnyKeyword(norm, keywords) {
+    const tokens = norm.split(' ');
+    for (const kw of keywords) {
+      if (kw.includes(' ')) {
+        if (norm.includes(kw)) return true;
+      } else {
+        if (tokens.includes(kw)) return true;
+        if (/^[a-z]+$/.test(kw) && kw.length >= 4) {
+          if (tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, kw))) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function extractNumbers(norm) {
+    // Check composite Hindi number words first
+    const found = [];
+    for (const phrase of ['paanch sau', 'panch sau', 'पांच सौ', 'पाँच सौ', 'do sau', 'दो सौ', 'teen sau', 'तीन सौ', 'char sau', 'चार सौ']) {
+      if (norm.includes(phrase)) found.push(NUMBER_WORDS[phrase]);
+    }
+    // Check numeric digits (skip 4-digit years like 2026/2027)
+    const digitMatches = norm.match(/\b\d+\b/g) || [];
+    for (const dm of digitMatches) {
+      const val = parseInt(dm, 10);
+      if (val > 0 && val < 2020) found.push(val);
+      else if (val >= 2035) found.push(val);
+    }
+    // Single number words
+    if (!found.length) {
+      const tokens = norm.split(' ');
+      for (const tok of tokens) {
+        if (NUMBER_WORDS[tok] !== undefined) {
+          found.push(NUMBER_WORDS[tok]);
+        }
+      }
+    }
+    return found;
+  }
+
+  function extractUnit(norm) {
+    const tokens = norm.split(' ');
+    for (const u of UNIT_MAP) {
+      if (u.patterns.some(p => tokens.includes(p) || norm.includes(p))) {
+        return { en: u.en, hi: u.hi };
+      }
+    }
+    return null;
+  }
+
+  function extractExpiryDate(norm) {
+    // Match "expiry 15 march" / "15 march" / "15/03/2027"
+    const slash = norm.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/);
+    if (slash) {
+      const dd = slash[1].padStart(2, '0');
+      const mm = slash[2].padStart(2, '0');
+      let yyyy = slash[3];
+      if (yyyy.length === 2) yyyy = `20${yyyy}`;
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    const monthNames = Object.keys(MONTHS).join('|');
+    const dm = norm.match(new RegExp(`\\b(\\d{1,2})\\s+(${monthNames})(?:\\s+(\\d{4}))?`));
+    if (dm) {
+      const dd = parseInt(dm[1], 10);
+      const mm = MONTHS[dm[2]];
+      const now = new Date();
+      let yyyy = dm[3] ? parseInt(dm[3], 10) : now.getFullYear();
+      const cand = new Date(yyyy, mm - 1, dd);
+      if (!dm[3] && cand < now) yyyy += 1;
+      return `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    }
+    return null;
+  }
+
+  function matchWholesaler(norm, wholesalers) {
+    const aliasMap = [
+      { id: 'wholesaler_sharma', keys: ['sharma', 'शर्मा'] },
+      { id: 'wholesaler_gupta', keys: ['gupta', 'गुप्ता'] },
+      { id: 'wholesaler_bharat', keys: ['bharat', 'भारत', 'bhushan'] },
+      { id: 'wholesaler_laxmi', keys: ['laxmi', 'lakshmi', 'लक्ष्मी', 'fmcg'] },
+      { id: 'supplier_haldiram', keys: ['haldiram', 'haldirams', 'हल्दीराम'] },
+      { id: 'supplier_bikaner', keys: ['bikaner', 'bikanervala', 'बीकानेर', 'बीकानेरवाला'] },
+      { id: 'wholesaler_everest', keys: ['everest', 'mdh', 'एवरेस्ट'] },
+      { id: 'wholesaler_royal_rice', keys: ['royal', 'रॉयल'] },
+      { id: 'supplier_dairyfresh', keys: ['dairyfresh', 'dairy', 'डेयरी', 'डेयरीफ्रेश'] },
+      { id: 'wholesaler_biscuit', keys: ['parle', 'britannia', 'पारले', 'ब्रिटानिया'] },
+      { id: 'supplier_kisan_mandi', keys: ['kisan', 'किसान', 'ghazipur'] },
+      { id: 'supplier_quickbite', keys: ['quickbite', 'quick', 'क्विकबाइट'] }
+    ];
+
+    const tokens = norm.split(' ');
+    for (const entry of aliasMap) {
+      const w = (wholesalers || []).find(x => x.id === entry.id);
+      if (!w) continue;
+      for (const k of entry.keys) {
+        if (norm.includes(k)) return w;
+        if (/^[a-z]+$/.test(k) && k.length >= 4 && tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, k))) {
+          return w;
+        }
+      }
+    }
+
+    // Also match dynamic/custom wholesaler names
+    for (const w of (wholesalers || [])) {
+      const nameTokens = normalizeText(`${w.name} ${w.name_hindi || ''}`).split(' ').filter(t => t.length >= 4);
+      for (const nt of nameTokens) {
+        if (['traders', 'wholesale', 'express', 'direct', 'mandi', 'hub', 'agency'].includes(nt)) continue;
+        if (tokens.some(t => fuzzyWordMatch(t, nt))) return w;
+      }
+    }
+    return null;
+  }
+
+  function matchCustomer(norm, passbook) {
+    const tokens = norm.split(' ');
+    for (const c of (passbook || [])) {
+      const fullNorm = normalizeText(`${c.customer_name} ${c.customer_name_hindi || ''}`);
+      const nameParts = fullNorm.split(' ').filter(Boolean);
+      const firstPart = nameParts[0];
+      if (firstPart && (tokens.includes(firstPart) || norm.includes(fullNorm))) {
+        return c;
+      }
+      if (firstPart && firstPart.length >= 4 && tokens.some(t => fuzzyWordMatch(t, firstPart))) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  function extractNewCustomerName(rawText) {
+    // e.g. "Mohan ko 500 ka udhaar likho" or "Add 300 udhaar to Mohan"
+    const m1 = rawText.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|ka|ke|ki|को|ने|का)\s+/i);
+    if (m1) {
+      const cand = m1[1].trim();
+      const skip = ['main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call'];
+      if (!skip.includes(cand.toLowerCase())) return cand;
+    }
+    const m2 = rawText.match(/\b(?:for|to|from)\s+([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)$/i);
+    if (m2) return m2[1].trim();
+    return null;
+  }
+
+  function detectProductQuery(norm) {
+    // Strip wholesaler names so "Haldiram" does not match "haldi"
+    const stripped = norm.replace(/\b(haldiram|haldirams|bikanervala|bikaner|sharma|gupta|everest|bharat|laxmi|royal|dairyfresh|kisan|quickbite)\b/g, ' ')
+      .replace(/हल्दीराम|बीकानेरवाला|शर्मा|गुप्ता|एवरेस्ट|भारत|लक्ष्मी/g, ' ');
+    const tokens = stripped.split(' ').filter(Boolean);
+
+    // Specific phrase / keyword matches in order of specificity
+    const specificTerms = [
+      'ratlami sev', 'gulab jamun', 'aloo bhujia', 'moong dal', 'toor dal', 'arhar dal', 'chana dal',
+      'kaju katli', 'soan papdi', 'garam masala', 'parle g', 'good day', 'tata tea', 'tata salt',
+      'cold drink', 'coca cola', 'thums up', 'mustard oil', 'refined oil', 'desi ghee',
+      'rasgulla', 'rasgula', 'sev', 'bhujia', 'haldi', 'mirchi', 'dhaniya', 'jeera', 'masala',
+      'atta', 'aata', 'maida', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
+      'chawal', 'rice', 'basmati', 'poha', 'dal', 'daal', 'rajma', 'oil', 'tel', 'ghee',
+      'dudh', 'doodh', 'milk', 'paneer', 'butter', 'dahi', 'cheese', 'bread', 'rusk',
+      'biscuit', 'maggi', 'noodles', 'tea', 'chai', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
+      'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'lays',
+      'आटा', 'मैदा', 'बेसन', 'सूजी', 'चीनी', 'नमक', 'चावल', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'दही', 'ब्रेड', 'रस्क',
+      'हल्दी', 'मिर्च', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
+      'बिस्कुट', 'मैगी', 'चाय', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
+    ];
+
+    for (const term of specificTerms) {
+      if (term.includes(' ')) {
+        if (stripped.includes(term)) return term;
+      } else {
+        if (tokens.includes(term)) return term;
+        if (/^[a-z]+$/.test(term) && term.length >= 4 && tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, term))) {
+          return term;
+        }
+      }
+    }
+    return null;
+  }
+
+  function findMatchingProducts(productTerm, products) {
+    if (!productTerm || !products || !products.length) return [];
+    const q = productTerm.toLowerCase();
+    // Map term to synonyms if present
+    let catSyns = [q];
+    for (const syns of Object.values(PRODUCT_SYNONYMS)) {
+      if (syns.includes(q)) {
+        catSyns = [...new Set([q, ...syns])];
+        break;
+      }
+    }
+
+    // Score products: direct keyword/name hit scores higher than category synonym hit
+    const scored = [];
+    for (const p of products) {
+      const hay = `${p.name_hinglish} ${p.name_hindi} ${(p.keywords || []).join(' ')}`.toLowerCase();
+      let score = 0;
+      if (hay.includes(q)) score += 10;
+      else if (catSyns.some(s => hay.includes(s))) score += 4;
+      if (score > 0) scored.push({ product: p, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(x => x.product);
+  }
+
+  function findMatchingInventory(productTerm, inventory) {
+    if (!productTerm || !inventory || !inventory.length) return [];
+    const q = productTerm.toLowerCase();
+    let catSyns = [q];
+    for (const syns of Object.values(PRODUCT_SYNONYMS)) {
+      if (syns.includes(q)) {
+        catSyns = [...new Set([q, ...syns])];
+        break;
+      }
+    }
+    return inventory.filter(i => {
+      const hay = `${i.name_hinglish} ${i.name_hindi} ${i.category || ''}`.toLowerCase();
+      return hay.includes(q) || catSyns.some(s => hay.includes(s));
+    });
+  }
+
+  function makeReply(intent, extra = {}) {
+    return {
+      raw_transcript: extra.raw || '',
+      intent,
+      action: extra.action || null,
+      target_tab: extra.target_tab || null,
+      filter: extra.filter || null,
+      requires_confirmation: !!extra.requires_confirmation,
+      parameters: extra.parameters || {},
+      action_payload: extra.action_payload || {},
+      follow_up_context: extra.follow_up_context || null,
+      interpreted_summary_hindi: extra.sumHi || '',
+      interpreted_summary_hinglish: extra.sumEn || '',
+      interpreted_summary_english: extra.sumEn || '',
+      reply_hindi: extra.hi || '',
+      reply_hinglish: extra.en || '',
+      reply_english: extra.en || '',
+      suggestions: extra.suggestions || []
+    };
+  }
+
+  function parse(rawTranscript, userData, language = 'auto', followUpContext = null) {
+    const raw = String(rawTranscript || '').trim();
+    const norm = normalizeText(raw);
+    const wholesalers = userData?.wholesalers || [];
+    const products = userData?.products || [];
+    const inventory = userData?.inventory || [];
+    const passbook = userData?.passbook || [];
+    const orders = userData?.orders || [];
+
+    if (!norm) {
+      return makeReply('not_understood', {
+        raw,
+        hi: 'फिर से बोलिए।',
+        en: 'Please say that again.'
+      });
+    }
+
+    // Handle multi-turn follow-up context first if user is answering "Kis wholesaler se?" or "Kitna chahiye?"
+    if (followUpContext && followUpContext.type === 'draft_order') {
+      const w = followUpContext.wholesaler || matchWholesaler(norm, wholesalers);
+      const pTerm = followUpContext.productTerm || detectProductQuery(norm);
+      const nums = extractNumbers(norm);
+      const qty = followUpContext.quantity || (nums.length ? nums[0] : null);
+
+      if (w && pTerm && qty) {
+        return buildOrderDraft(raw, w, pTerm, qty, products, wholesalers);
+      }
+    }
+
+    const matchedW = matchWholesaler(norm, wholesalers);
+    const matchedCust = matchCustomer(norm, passbook);
+    const nums = extractNumbers(norm);
+    const firstNum = nums.length ? nums[0] : null;
+    const unit = extractUnit(norm);
+    const prodTerm = detectProductQuery(norm);
+    const expiryDate = extractExpiryDate(norm);
+
+    // 1. CALL WHOLESALER (Demo Call Modal)
+    if (hasAnyKeyword(norm, ['call', 'phone', 'ring', 'कॉल', 'फोन']) && (matchedW || hasAnyKeyword(norm, ['wholesaler', 'supplier', 'व्यापारी', 'सप्लायर']))) {
+      const targetW = matchedW;
+      if (!targetW) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'किस थोक विक्रेता को कॉल करना है?',
+          en: 'Which wholesaler do you want to call?',
+          follow_up_context: { type: 'call' },
+          suggestions: wholesalers.slice(0, 3).map(w => ({ text: w.name_hindi || w.name, cmd: `${w.name} ko call karo` }))
+        });
+      }
+      return makeReply('call_wholesaler', {
+        raw,
+        action: 'demo_call',
+        target_tab: 'wholesalers',
+        parameters: {
+          wholesaler_id: targetW.id,
+          wholesaler_name: targetW.name,
+          wholesaler_name_hindi: targetW.name_hindi,
+          phone: targetW.phone
+        },
+        sumHi: `${targetW.name_hindi} को डेमो कॉल`,
+        sumEn: `Demo call to ${targetW.name}`,
+        hi: `${targetW.name_hindi} को डेमो कॉल शुरू हो रही है।`,
+        en: `Starting demo call to ${targetW.name}.`
+      });
+    }
+
+    // 2. TRACK ORDERS ("mera order kahan hai", "where is my order")
+    const isOrderTrack = hasAnyKeyword(norm, ['kahan', 'where', 'track', 'tracking', 'status', 'कहाँ', 'कहां', 'ट्रैक', 'स्थिति']) &&
+      hasAnyKeyword(norm, ['order', 'orders', 'delivery', 'ऑर्डर', 'डिलीवरी']);
+    if (isOrderTrack) {
+      const latest = orders[0];
+      if (latest) {
+        const stMapHi = { placed: 'ऑर्डर दर्ज है', packed: 'पैक हो गया है', out_for_delivery: 'रास्ते में है', delivered: 'डिलीवर हो चुका है' };
+        const stMapEn = { placed: 'Placed', packed: 'Packed', out_for_delivery: 'Out for delivery', delivered: 'Delivered' };
+        return makeReply('track_orders', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'orders',
+          sumHi: 'ऑर्डर ट्रैकिंग खोलना',
+          sumEn: 'Tracking Orders',
+          hi: `आपका ताज़ा ऑर्डर ${latest.wholesaler_name_hindi || latest.wholesaler_name} से ${stMapHi[latest.status] || latest.status}।`,
+          en: `Your latest order from ${latest.wholesaler_name} is ${stMapEn[latest.status] || latest.status}.`
+        });
+      }
+      return makeReply('navigate_orders', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'orders',
+        sumHi: 'ऑर्डर पेज खोलना',
+        sumEn: 'Opening My Orders',
+        hi: 'आपके ऑर्डर की सूची खोल दी गई है।',
+        en: 'Opened your orders list.'
+      });
+    }
+
+    // 3. WHATSAPP REMINDER ("Ramesh ko reminder bhejo")
+    if (hasAnyKeyword(norm, ['reminder', 'remind', 'takada', 'takaza', 'whatsapp', 'रिमाइंडर', 'तकादा', 'तकाजा', 'व्हाट्सएप'])) {
+      if (!matchedCust) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'किस ग्राहक को रिमाइंडर भेजना है?',
+          en: 'Which customer should receive the reminder?',
+          suggestions: passbook.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko reminder bhejo` }))
+        });
+      }
+      return makeReply('show_reminder', {
+        raw,
+        action: 'preview_whatsapp_reminder',
+        target_tab: 'passbook',
+        parameters: {
+          customer_id: matchedCust.id,
+          customer_name: matchedCust.customer_name,
+          udhaar_balance: matchedCust.udhaar_balance,
+          due_date: matchedCust.due_date || ''
+        },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} को व्हाट्सएप रिमाइंडर`,
+        sumEn: `WhatsApp reminder for ${matchedCust.customer_name}`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} के लिए व्हाट्सएप रिमाइंडर तैयार है।`,
+        en: `WhatsApp reminder preview opened for ${matchedCust.customer_name}.`
+      });
+    }
+
+    // 4. ADD KHATA ENTRY (Udhaar OR Payment/Jama)
+    const isPaymentVerb = hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
+    const isUdhaarAddVerb = hasAnyKeyword(norm, ['likho', 'add', 'jodo', 'dalo', 'write', 'लिखो', 'जोड़ो', 'लिख']) &&
+      hasAnyKeyword(norm, ['udhaar', 'udhar', 'khata', 'credit', 'उधार', 'खाता']) && !isPaymentVerb;
+
+    if (isPaymentVerb && (matchedCust || firstNum)) {
+      if (!matchedCust) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'किस ग्राहक ने पैसे जमा किए?',
+          en: 'Which customer made the payment?',
+          suggestions: passbook.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ne ${firstNum || 200} jama kiye` }))
+        });
+      }
+      if (!firstNum) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `${matchedCust.customer_name} ने कितने रुपये जमा किए?`,
+          en: `How much did ${matchedCust.customer_name} pay?`
+        });
+      }
+      const prevBal = Number(matchedCust.udhaar_balance || 0);
+      const remBal = Math.max(0, prevBal - firstNum);
+      return makeReply('record_payment', {
+        raw,
+        action: 'confirm_payment',
+        target_tab: 'passbook',
+        requires_confirmation: true,
+        parameters: {
+          customer_id: matchedCust.id,
+          customer_name: matchedCust.customer_name,
+          customer_name_hindi: matchedCust.customer_name_hindi || matchedCust.customer_name,
+          amount_paid: firstNum,
+          previous_balance: prevBal,
+          remaining_balance: remBal
+        },
+        action_payload: {
+          customer_id: matchedCust.id,
+          amount: firstNum,
+          note: `Voice payment ₹${firstNum}`
+        },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} से ₹${firstNum} जमा`,
+        sumEn: `Record ₹${firstNum} payment from ${matchedCust.customer_name}`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} से ₹${firstNum} जमा करने की पुष्टि करें।`,
+        en: `Confirm recording ₹${firstNum} payment from ${matchedCust.customer_name}.`
+      });
+    }
+
+    if (isUdhaarAddVerb) {
+      const custName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
+      if (!custName) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'किस ग्राहक का उधार लिखना है?',
+          en: 'Which customer is this udhaar for?'
+        });
+      }
+      if (!firstNum) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `${custName} का कितने रुपये का उधार लिखना है?`,
+          en: `How much udhaar amount for ${custName}?`
+        });
+      }
+      const existingBal = matchedCust ? Number(matchedCust.udhaar_balance || 0) : 0;
+      return makeReply('add_udhaar', {
+        raw,
+        action: 'confirm_add_udhaar',
+        target_tab: 'passbook',
+        requires_confirmation: true,
+        parameters: {
+          customer_id: matchedCust ? matchedCust.id : null,
+          customer_name: custName,
+          is_new_customer: !matchedCust,
+          amount: firstNum,
+          new_balance: existingBal + firstNum
+        },
+        action_payload: {
+          customer_id: matchedCust ? matchedCust.id : null,
+          customer_name: custName,
+          amount: firstNum,
+          items: prodTerm || ''
+        },
+        sumHi: `${custName} को ₹${firstNum} उधार लिखना`,
+        sumEn: `Add ₹${firstNum} udhaar for ${custName}`,
+        hi: `${custName} के खाते में ₹${firstNum} उधार जोड़ने की पुष्टि करें।`,
+        en: `Confirm adding ₹${firstNum} udhaar for ${custName}.`
+      });
+    }
+
+    // 5. SHOW DUES ("Ramesh ka kitna baki hai", "kul udhaar kitna hai")
+    if (hasAnyKeyword(norm, ['kul', 'total', 'all', 'कुल']) && hasAnyKeyword(norm, ['udhar', 'udhaar', 'baki', 'baaki', 'dues', 'khata', 'उधार', 'बाकी', 'खाता'])) {
+      const total = passbook.reduce((s, c) => s + Number(c.udhaar_balance || 0), 0);
+      return makeReply('check_total_udhaar', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'passbook',
+        parameters: { total_udhaar: total },
+        sumHi: `कुल बकाया उधार: ₹${total.toLocaleString('en-IN')}`,
+        sumEn: `Total Khata Dues: ₹${total.toLocaleString('en-IN')}`,
+        hi: `ग्राहकों पर कुल ₹${total.toLocaleString('en-IN')} उधार बाकी है।`,
+        en: `Total pending customer dues are ₹${total.toLocaleString('en-IN')}.`
+      });
+    }
+
+    if (matchedCust && hasAnyKeyword(norm, ['kitna', 'baki', 'baaki', 'owe', 'dues', 'udhar', 'udhaar', 'hisab', 'hisaab', 'khata', 'कितना', 'बाकी', 'उधार', 'हिसाब'])) {
+      const bal = Number(matchedCust.udhaar_balance || 0);
+      return makeReply('check_udhaar', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'passbook',
+        parameters: { customer_id: matchedCust.id, customer_name: matchedCust.customer_name, udhaar_balance: bal },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name}: ₹${bal} बाकी`,
+        sumEn: `${matchedCust.customer_name}: ₹${bal} due`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का ₹${bal.toLocaleString('en-IN')} उधार बाकी है।`,
+        en: `${matchedCust.customer_name} owes ₹${bal.toLocaleString('en-IN')}.`
+      });
+    }
+
+    // 6. ADD STOCK ("10 kilo atta stock mein jodo expiry 15 march", "dudh 20 packet add karo")
+    const isAddStock = hasAnyKeyword(norm, ['add', 'jodo', 'jod', 'dalo', 'dal', 'stock mein', 'जोड़ो', 'डालो', 'स्टॉक में']) &&
+      !hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) &&
+      (prodTerm || hasAnyKeyword(norm, ['stock', 'स्टॉक']));
+    if (isAddStock && (prodTerm || firstNum)) {
+      if (!prodTerm) {
+        return makeReply('missing_info', {
+          raw,
+          hi: 'स्टॉक में कौन-सा सामान जोड़ना है?',
+          en: 'Which item should be added to stock?'
+        });
+      }
+      if (!firstNum) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `${prodTerm} की कितनी मात्रा स्टॉक में जोड़नी है?`,
+          en: `How much quantity of ${prodTerm} to add to stock?`
+        });
+      }
+      const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
+      const itemName = existingInv ? existingInv.name_hinglish : prodTerm.charAt(0).toUpperCase() + prodTerm.slice(1);
+      const itemNameHi = existingInv ? existingInv.name_hindi : prodTerm;
+      const chosenUnitEn = unit ? unit.en : (existingInv?.unit_hinglish || 'packets');
+      const chosenUnitHi = unit ? unit.hi : (existingInv?.unit_hindi || 'पैकेट');
+
+      return makeReply('add_stock', {
+        raw,
+        action: 'confirm_add_stock',
+        target_tab: 'inventory',
+        requires_confirmation: true,
+        parameters: {
+          existing_item_id: existingInv ? existingInv.id : null,
+          name: itemName,
+          name_hi: itemNameHi,
+          quantity: firstNum,
+          unit: chosenUnitEn,
+          unit_hi: chosenUnitHi,
+          expiry_date: expiryDate
+        },
+        action_payload: {
+          existing_item_id: existingInv ? existingInv.id : null,
+          name: itemName,
+          name_hi: itemNameHi,
+          quantity: firstNum,
+          unit: chosenUnitEn,
+          unit_hi: chosenUnitHi,
+          expiry_date: expiryDate
+        },
+        sumHi: `स्टॉक जोड़ना: ${firstNum} ${chosenUnitHi} ${itemNameHi}`,
+        sumEn: `Add Stock: ${firstNum} ${chosenUnitEn} ${itemName}`,
+        hi: `${itemNameHi} के ${firstNum} ${chosenUnitHi} स्टॉक में जोड़ने की पुष्टि करें।`,
+        en: `Confirm adding ${firstNum} ${chosenUnitEn} of ${itemName} to stock.`
+      });
+    }
+
+    // 7. CHECK STOCK / LOW STOCK / EXPIRING SOON
+    if (hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'खराब', 'एक्सपायर', 'एक्सपायरी'])) {
+      const expItems = inventory.filter(i => i.is_expiring_soon);
+      const firstN = expItems[0] ? (expItems[0].name_hindi || expItems[0].name_hinglish) : '';
+      return makeReply('check_expiry', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'inventory',
+        filter: 'expiring',
+        parameters: { expiring_count: expItems.length },
+        sumHi: 'एक्सपायरी अलर्ट देखना',
+        sumEn: 'Expiring Stock Alerts',
+        hi: expItems.length ? `${expItems.length} सामान जल्द एक्सपायर होने वाले हैं, जैसे ${firstN}।` : 'कोई भी सामान जल्द एक्सपायर नहीं हो रहा है।',
+        en: expItems.length ? `${expItems.length} items are expiring soon, including ${expItems[0].name_hinglish}.` : 'No items are expiring within 7 days.'
+      });
+    }
+
+    const isKhataPhrase = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'dues', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
+
+    if (hasAnyKeyword(norm, ['kam', 'low', 'khatam', 'खत्म', 'कम']) && !prodTerm && !isKhataPhrase) {
+      const lowItems = inventory.filter(i => i.is_low_stock);
+      return makeReply('check_low_stock', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'inventory',
+        filter: 'low',
+        parameters: { low_count: lowItems.length },
+        sumHi: 'कम स्टॉक अलर्ट देखना',
+        sumEn: 'Low Stock Alerts',
+        hi: lowItems.length ? `दुकान में ${lowItems.length} सामान कम स्टॉक में हैं, जैसे ${lowItems[0].name_hindi}।` : 'सभी सामान पर्याप्त मात्रा में हैं।',
+        en: lowItems.length ? `${lowItems.length} items are low in stock, such as ${lowItems[0].name_hinglish}.` : 'All stock items are sufficient.'
+      });
+    }
+
+    if (prodTerm && hasAnyKeyword(norm, ['kitna', 'kitni', 'kitne', 'bacha', 'bache', 'bachi', 'left', 'remaining', 'कितना', 'कितनी', 'कितने', 'बचा', 'बची', 'बचे'])) {
+      const invMatches = findMatchingInventory(prodTerm, inventory);
+      if (invMatches.length) {
+        const best = invMatches[0];
+        return makeReply('check_stock', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'inventory',
+          filter: 'all',
+          parameters: { current_stock: best.current_stock, product_name: best.name_hinglish },
+          sumHi: `${best.name_hindi}: ${best.current_stock} ${best.unit_hindi}`,
+          sumEn: `${best.name_hinglish}: ${best.current_stock} ${best.unit_hinglish}`,
+          hi: `दुकान में ${best.name_hindi} के ${best.current_stock} ${best.unit_hindi} बचे हैं।`,
+          en: `You have ${best.current_stock} ${best.unit_hinglish} of ${best.name_hinglish} left.`
+        });
+      }
+      return makeReply('check_stock', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'inventory',
+        hi: `${prodTerm} दुकान के स्टॉक में नहीं मिला।`,
+        en: `${prodTerm} was not found in your stock.`
+      });
+    }
+
+    // 8. NAVIGATION (Khata, Stock, Wholesalers, Orders, Home)
+    const hasOrderActionWord = (hasAnyKeyword(norm, ['mangao', 'mangwa', 'mangva', 'kharid', 'chahiye', 'मंगाओ', 'मंगवा', 'खरीद', 'चाहिए']) ||
+      (hasAnyKeyword(norm, ['book', 'बुक']) && !isKhataPhrase) ||
+      (hasAnyKeyword(norm, ['order', 'ऑर्डर']) && (prodTerm || firstNum || matchedW)));
+    if (!matchedCust && !prodTerm && !firstNum && !matchedW && !hasOrderActionWord) {
+      if (hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'dues', 'खाता', 'पासबुक', 'उधार', 'हिसाब'])) {
+        return makeReply('navigate_passbook', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'passbook',
+          sumHi: 'खाता बुक खोलना',
+          sumEn: 'Opening Khata Book',
+          hi: 'खाता बुक खोल दी गई है।',
+          en: 'Khata book opened.'
+        });
+      }
+      if (hasAnyKeyword(norm, ['stock', 'inventory', 'maal', 'samaan', 'स्टॉक', 'इन्वेंटरी', 'माल'])) {
+        return makeReply('navigate_inventory', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'inventory',
+          filter: 'all',
+          sumHi: 'दुकान का स्टॉक खोलना',
+          sumEn: 'Opening Stock & Expiry',
+          hi: 'दुकान का स्टॉक खोल दिया गया है।',
+          en: 'Shop stock opened.'
+        });
+      }
+      if (hasAnyKeyword(norm, ['wholesaler', 'wholesalers', 'supplier', 'suppliers', 'mandi', 'thok', 'सप्लायर', 'मंडी', 'थोक'])) {
+        return makeReply('navigate_wholesalers', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'wholesalers',
+          sumHi: 'थोक विक्रेता खोलना',
+          sumEn: 'Opening Wholesalers',
+          hi: 'थोक विक्रेताओं की सूची खोल दी गई है।',
+          en: 'Wholesale suppliers opened.'
+        });
+      }
+      if (hasAnyKeyword(norm, ['order', 'orders', 'delivery', 'ऑर्डर', 'डिलीवरी'])) {
+        return makeReply('navigate_orders', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'orders',
+          sumHi: 'मेरे ऑर्डर खोलना',
+          sumEn: 'Opening My Orders',
+          hi: 'मेरे ऑर्डर पेज खोल दिया गया है।',
+          en: 'My orders page opened.'
+        });
+      }
+      if (hasAnyKeyword(norm, ['home', 'dashboard', 'homepage', 'होम', 'डैशबोर्ड'])) {
+        return makeReply('navigate_dashboard', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'dashboard',
+          sumHi: 'होम पेज खोलना',
+          sumEn: 'Opening Home',
+          hi: 'होम पेज खोल दिया गया है।',
+          en: 'Home page opened.'
+        });
+      }
+    }
+
+    // 9. BOOK AN ORDER FROM ANY WHOLESALER (Strictly NO defaults!)
+    const isOrderIntent = hasOrderActionWord || (matchedW && (prodTerm || firstNum)) || (prodTerm && firstNum);
+    if (isOrderIntent) {
+      // Check missing supplier
+      if (!matchedW) {
+        if (!prodTerm) {
+          return makeReply('not_understood', {
+            raw,
+            hi: 'फिर से बोलिए।',
+            en: 'Please say that again.'
+          });
+        }
+        // List up to 3 wholesalers carrying this product
+        const prodMatches = findMatchingProducts(prodTerm, products);
+        const carrierIds = [...new Set(prodMatches.map(p => p.wholesaler_id))].slice(0, 3);
+        const carriers = carrierIds.map(id => wholesalers.find(w => w.id === id)).filter(Boolean);
+        const namesHi = carriers.map(c => c.name_hindi).join(', ');
+        const namesEn = carriers.map(c => c.name).join(', ');
+
+        return makeReply('missing_info', {
+          raw,
+          hi: carriers.length ? `किस थोक विक्रेता से? (${namesHi})` : 'किस थोक विक्रेता से ऑर्डर करना है?',
+          en: carriers.length ? `Which wholesaler? (${namesEn})` : 'Which wholesaler would you like to order from?',
+          follow_up_context: { type: 'draft_order', wholesaler: null, productTerm: prodTerm, quantity: firstNum },
+          suggestions: carriers.map(c => ({
+            text: c.name_hindi || c.name,
+            cmd: firstNum ? `${c.name} se ${firstNum} ${prodTerm} book karo` : `${c.name} se ${prodTerm} book karo`
+          }))
+        });
+      }
+
+      // Supplier is matched — check missing product
+      if (!prodTerm) {
+        // Show supplier catalog highlights as suggestions, NEVER auto-pick a default product
+        const wProds = products.filter(p => p.wholesaler_id === matchedW.id).slice(0, 3);
+        return makeReply('missing_info', {
+          raw,
+          hi: `${matchedW.name_hindi} से कौन-सा सामान मंगाना है?`,
+          en: `Which item do you want to order from ${matchedW.name}?`,
+          follow_up_context: { type: 'draft_order', wholesaler: matchedW, productTerm: null, quantity: firstNum },
+          suggestions: wProds.map(p => ({
+            text: p.name_hindi,
+            cmd: firstNum ? `${matchedW.name} se ${firstNum} ${p.name_hinglish} book karo` : `${matchedW.name} se ${p.min_order_qty} ${p.name_hinglish} book karo`
+          }))
+        });
+      }
+
+      // Supplier & product matched — check missing quantity
+      if (!firstNum) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `कितना चाहिए?`,
+          en: `How much quantity do you need?`,
+          follow_up_context: { type: 'draft_order', wholesaler: matchedW, productTerm: prodTerm, quantity: null },
+          suggestions: [1, 2, 5].map(q => ({
+            text: `${q} ${unit ? unit.hi : 'यूनिट'}`,
+            cmd: `${matchedW.name} se ${q} ${prodTerm} book karo`
+          }))
+        });
+      }
+
+      // All 3 present: supplier, product, quantity!
+      return buildOrderDraft(raw, matchedW, prodTerm, firstNum, products, wholesalers);
+    }
+
+    // If only wholesaler name was mentioned (e.g. "Sharma Traders dikhao"), open that wholesaler
+    if (matchedW && hasAnyKeyword(norm, ['dikhao', 'show', 'open', 'kholo', 'catalog', 'दिखाओ', 'खोलो', 'कैटलॉग'])) {
+      return makeReply('find_wholesalers', {
+        raw,
+        action: 'navigate_tab',
+        target_tab: 'wholesalers',
+        parameters: { wholesaler_id: matchedW.id, wholesaler_name: matchedW.name, wholesaler_name_hindi: matchedW.name_hindi },
+        sumHi: matchedW.name_hindi,
+        sumEn: matchedW.name,
+        hi: `${matchedW.name_hindi} (${matchedW.distance_km} किमी दूर) उपलब्ध है।`,
+        en: `${matchedW.name} is ${matchedW.distance_km} km away.`
+      });
+    }
+
+    // 10. FALLBACK: Nothing matched (gibberish or unsupported) — NEVER default!
+    return makeReply('not_understood', {
+      raw,
+      hi: 'फिर से बोलिए।',
+      en: 'Please say that again.'
+    });
+  }
+
+  function buildOrderDraft(raw, wholesaler, prodTerm, qty, products, wholesalers) {
+    const wProducts = products.filter(p => p.wholesaler_id === wholesaler.id);
+    const matchedInSupplier = findMatchingProducts(prodTerm, wProducts);
+
+    if (!matchedInSupplier.length) {
+      // Matched supplier does not carry this product; find up to 3 wholesalers that do
+      const otherMatches = findMatchingProducts(prodTerm, products);
+      const carrierIds = [...new Set(otherMatches.map(p => p.wholesaler_id))].slice(0, 3);
+      const carriers = carrierIds.map(id => wholesalers.find(w => w.id === id)).filter(Boolean);
+      return makeReply('missing_info', {
+        raw,
+        hi: carriers.length
+          ? `${wholesaler.name_hindi} के पास यह सामान नहीं है। ${carriers.map(c => c.name_hindi).join(', ')} में से चुनें।`
+          : `${wholesaler.name_hindi} के कैटलॉग में यह सामान नहीं मिला।`,
+        en: carriers.length
+          ? `${wholesaler.name} does not carry ${prodTerm}. Try: ${carriers.map(c => c.name).join(', ')}.`
+          : `${prodTerm} was not found in ${wholesaler.name}'s catalog.`,
+        suggestions: carriers.map(c => ({ text: c.name_hindi || c.name, cmd: `${c.name} se ${qty} ${prodTerm} book karo` }))
+      });
+    }
+
+    const targetProduct = matchedInSupplier[0];
+    const unitPrice = Number(targetProduct.price_per_unit || 0);
+    const totalAmount = unitPrice * qty;
+
+    return makeReply('draft_order', {
+      raw,
+      action: 'confirm_order',
+      target_tab: 'orders',
+      requires_confirmation: true,
+      parameters: {
+        wholesaler_id: wholesaler.id,
+        wholesaler_name: wholesaler.name,
+        wholesaler_name_hindi: wholesaler.name_hindi,
+        product_id: targetProduct.id,
+        product_name: targetProduct.name_hinglish,
+        product_name_hindi: targetProduct.name_hindi,
+        quantity: qty,
+        unit: targetProduct.unit_hinglish,
+        unit_hindi: targetProduct.unit_hindi,
+        unit_price: unitPrice,
+        total_amount: totalAmount
+      },
+      action_payload: {
+        wholesaler_id: wholesaler.id,
+        items: [{ product_id: targetProduct.id, quantity: qty }]
+      },
+      sumHi: `${wholesaler.name_hindi} से ${qty} ${targetProduct.unit_hindi} ${targetProduct.name_hindi}`,
+      sumEn: `Order ${qty} ${targetProduct.unit_hinglish} of ${targetProduct.name_hinglish} from ${wholesaler.name}`,
+      hi: `${wholesaler.name_hindi} से ${qty} ${targetProduct.unit_hindi} ${targetProduct.name_hindi} का ऑर्डर तैयार है। पक्का करें?`,
+      en: `Order ${qty} ${targetProduct.unit_hinglish} of ${targetProduct.name_hinglish} from ${wholesaler.name}. Confirm?`
+    });
+  }
+
+  global.DukaanParser = { parse, normalizeText, levenshtein };
+})(window);

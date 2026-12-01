@@ -213,11 +213,11 @@ def parse_voice_command(transcript, db, current_language="auto"):
     # 0c. Inventory / Stock
     is_nav_inventory = (
         bool(re.search(
-            r'(stock|inventory|expiry|expiring|low stock|maal|samaan|स्टॉक|इन्वेंटरी|एक्सपायरी|माल)',
+            r'(stock|inventory|expiry|expiring|low stock|maal|स्टॉक|इन्वेंटरी|एक्सपायरी|माल)',
             text_lower
         ))
         and not prod_cat and not num
-        and not bool(re.search(r'\b(kitna|kitne|kitni|bacha|bache|bachi|कितना|कितने|बचा|बची)\b', text_lower))
+        and not bool(re.search(r'(kitna|kitne|kitni|bacha|bache|bachi|कितना|कितने|बचा|बची)', text_lower))
     ) or ("dukaan ka samaan" in text_lower or "दुकान का सामान" in text)
     
     if is_nav_inventory:
@@ -380,9 +380,9 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # ================= 4. CHECK STOCK / INVENTORY FOR SPECIFIC ITEM =================
     is_stock_check = (
-        bool(re.search(r'\b(kitna|kitne|kitni|bacha|bache|bachi|check stock|stock kitna|कितना|कितने|कितनी|बचा|बची)\b', text_lower))
+        bool(re.search(r'(kitna|kitne|kitni|bacha|bache|bachi|check stock|stock kitna|कितना|कितने|कितनी|बचा|बची|बचे)', text_lower))
         and prod_cat
-    ) or (prod_cat and bool(re.search(r'\b(stock|स्टॉक)\b', text_lower)) and not bool(re.search(r'\b(book|mangao|mangva|order|मंगाओ|मंगवा)\b', text_lower)))
+    ) or (prod_cat and bool(re.search(r'(stock|स्टॉक)', text_lower)) and not bool(re.search(r'(book|mangao|mangva|order|बुक|मंगाओ|मंगवा)', text_lower)))
     
     if is_stock_check:
         inv = db.get_inventory()
@@ -422,11 +422,11 @@ def parse_voice_command(transcript, db, current_language="auto"):
         return result
 
     # ================= 5. CHECK EXPIRING PRODUCTS =================
-    if bool(re.search(r'\b(expire|expiry|expiring|खराब|एक्सपायरी|एक्सपायर)\b', text_lower)):
+    if bool(re.search(r'(expire|expiry|expiring|खराब|एक्सपायरी|एक्सपायर)', text_lower)):
         inv = db.get_inventory()
         expiring = [i for i in inv if i.get("is_expiring_soon", False)]
 
-        result["intent"] = "check_expiring"
+        result["intent"] = "check_expiry"
         result["action"] = "filter_inventory_expiring"
         result["target_tab"] = "inventory"
         result["parameters"] = {"expiring_count": len(expiring)}
@@ -447,12 +447,16 @@ def parse_voice_command(transcript, db, current_language="auto"):
         return result
 
     # ================= 6. FIND WHOLESALERS (BY CATEGORY OR NAME) =================
-    is_wholesaler_search = bool(re.search(
-        r'\b(wholesaler|wholesalers|supplier|suppliers|mandi|mandis|डीलर|डिपो|सप्लायर|थोक)\b',
+    has_order_or_qty = bool(re.search(
+        r'(book|mangao|mangwa|mangva|order|packet|bag|kilo|kg|बुक|बोरी|किलो|मंगाओ|मंगवा|खरीद|चाहिए)',
         text_lower
-    )) and not bool(re.search(r'\b(book|mangao|mangva|order|मंगाओ|मंगवा|खरीद)\b', text_lower))
-    
-    if is_wholesaler_search or (w_id and not bool(re.search(r'\b(book|mangao|mangva|order|packet|bag|kilo|kg|बोरी|किलो|मंगाओ|मंगवा|खरीद)\b', text_lower))):
+    )) or bool(num)
+    is_wholesaler_search = bool(re.search(
+        r'(wholesaler|wholesalers|supplier|suppliers|mandi|mandis|डीलर|डिपो|सप्लायर|थोक)',
+        text_lower
+    )) and not has_order_or_qty
+
+    if is_wholesaler_search or (w_id and not has_order_or_qty):
         all_w = db.get_wholesalers()
         matched = []
         for w in all_w:
@@ -486,57 +490,17 @@ def parse_voice_command(transcript, db, current_language="auto"):
         return result
 
     # ================= 7. DRAFT WHOLESALER ORDER =================
-    # An order MUST have: (a) order verb + product, OR (b) qty unit + order verb, OR (c) qty + product, OR (d) wholesaler + product
+    # Never choose defaults: supplier, product, and quantity must all be present
     has_order_verb = bool(re.search(
-        r'\b(book|order|mangao|mangwa|mangva|kharid|chahiye|chaiye|बुक|मंगाओ|मंगवा|ऑर्डर|खरीद|चाहिए)\b',
+        r'(book|order|mangao|mangwa|mangva|kharid|chahiye|chaiye|बुक|मंगाओ|मंगवा|ऑर्डर|खरीद|चाहिए)',
         text_lower
     ))
     has_product = bool(prod_cat)
     has_qty = bool(num)
-    has_unit = bool(re.search(r'\b(kilo|kg|packet|bag|bori|dibbe|tin|case|carton|litre|l|लीटर|किलो|पैकेट|बोरी|डिब्बे|टिन|केस|कार्टन)\b', text_lower))
 
-    # Valid order intent only if it genuinely requests an order:
-    is_valid_order = (
-        (has_order_verb and has_product) or
-        (has_order_verb and has_qty and has_unit) or
-        (has_qty and has_product) or
-        (w_id and has_product) or
-        (w_id and has_order_verb and (has_qty or has_product))
-    )
-
-    if is_valid_order:
-        qty = num or 5
-        cat = prod_cat or "atta"
-
-        # Smart category-based wholesaler selection if unspecified by user
-        if not w_id:
-            if cat == "sugar":
-                if "packet" in text_lower or "पैकेट" in text or qty <= 10:
-                    w_id, w_name, w_name_hi = "wholesaler_gupta", "Gupta Kirana Wholesale", "गुप्ता किराना होलसेल"
-                else:
-                    w_id, w_name, w_name_hi = "wholesaler_sharma", "Sharma Traders", "शर्मा ट्रेडर्स"
-            elif cat in ["oil", "tel", "sarson", "ghee"]:
-                w_id, w_name, w_name_hi = "wholesaler_bharat", "Bharat Provisions & Oils", "भारत प्रोविजन्स एंड ऑयल्स"
-            elif cat in ["soap", "personal_care"]:
-                w_id, w_name, w_name_hi = "wholesaler_laxmi", "Laxmi FMCG Distributors", "लक्ष्मी एफएमसीजी डिस्ट्रीब्यूटर्स"
-            elif cat == "pulses":
-                w_id, w_name, w_name_hi = "wholesaler_gupta", "Gupta Kirana Wholesale", "गुप्ता किराना होलसेल"
-            elif cat == "rice":
-                w_id, w_name, w_name_hi = "wholesaler_royal_rice", "Royal Basmati Rice & Grain Depot", "रॉयल बासमती राइस व अनाज डिपो"
-            elif cat == "spices":
-                w_id, w_name, w_name_hi = "wholesaler_everest", "Everest & MDH Spices Mandi", "एवरेस्ट व एमडीएच मसाला मंडी"
-            elif cat in ["namkeen", "sweets"]:
-                w_id, w_name, w_name_hi = "supplier_haldiram", "Haldiram's Direct Express", "हल्दीराम डायरेक्ट एक्सप्रेस"
-            elif cat == "biscuits":
-                w_id, w_name, w_name_hi = "wholesaler_biscuit", "Parle & Britannia Biscuits Agency", "पारले व ब्रिटानिया बिस्कुट एजेंसी"
-            elif cat == "dairy":
-                w_id, w_name, w_name_hi = "supplier_dairyfresh", "DairyFresh & Amul Milk Express", "डेयरीफ्रेश व अमूल मिल्क एक्सप्रेस"
-            elif cat == "vegetables":
-                w_id, w_name, w_name_hi = "supplier_kisan_mandi", "Kisan Fresh Mandi Direct", "किसान फ्रेश मंडी डायरेक्ट"
-            elif cat in ["packaged", "beverages"]:
-                w_id, w_name, w_name_hi = "supplier_quickbite", "QuickBite Snacks & Cold Drink Hub", "क्विकबाइट स्नैक्स व कोल्ड ड्रिंक्स हब"
-            else:
-                w_id, w_name, w_name_hi = "wholesaler_sharma", "Sharma Traders", "शर्मा ट्रेडर्स"
+    if w_id and has_product and has_qty and (has_order_verb or True):
+        qty = num
+        cat = prod_cat
 
         products = db.get_products(wholesaler_id=w_id, query=cat)
         if not products and cat:
