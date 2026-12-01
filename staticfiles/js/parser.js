@@ -519,6 +519,48 @@
       }
     }
 
+    if (followUpContext && followUpContext.type === 'amount_intent') {
+      const matched = matchCustomer(norm, passbook);
+      const tokens = raw.replace(/[,.;:!?]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+      const cleanNameTokens = tokens.filter(t => !['udhaar', 'udhar', 'jama', 'paid', 'pay', 'ko', 'ne', 'ka', 'उधार', 'जमा'].includes(t.toLowerCase()));
+      const cName = matched ? matched.customer_name : (extractNewCustomerName(raw) || (cleanNameTokens.length <= 2 ? cleanNameTokens[0] : null));
+      const amt = Number(followUpContext.amount || 0);
+      const isPay = hasAnyKeyword(norm, ['jama', 'lauta', 'paid', 'payment', 'जमा', 'लौटा', 'भुगतान']);
+      if (cName && amt > 0) {
+        if (isPay && matched) {
+          const prevBal = Number(matched.udhaar_balance || 0);
+          const remBal = Math.max(0, prevBal - amt);
+          return makeReply('record_payment', {
+            raw,
+            action: 'execute_payment',
+            target_tab: 'passbook',
+            auto_execute: true,
+            requires_confirmation: false,
+            parameters: { customer_id: matched.id, customer_name: cName, customer_name_hindi: matched.customer_name_hindi || cName, amount_paid: amt, previous_balance: prevBal, remaining_balance: remBal },
+            action_payload: { customer_id: matched.id, amount: amt, note: `Voice payment ₹${amt}` },
+            sumHi: `${cName} से ₹${amt} जमा`,
+            sumEn: `Recorded ₹${amt} payment from ${cName}`,
+            hi: `${cName} के ₹${amt} जमा हो गए। शेष ₹${remBal}।`,
+            en: `Recorded ₹${amt} payment from ${cName}. Remaining ₹${remBal}.`
+          });
+        }
+        const existingBal = matched ? Number(matched.udhaar_balance || 0) : 0;
+        return makeReply('add_udhaar', {
+          raw,
+          action: 'execute_add_udhaar',
+          target_tab: 'passbook',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: { customer_id: matched ? matched.id : null, customer_name: cName, is_new_customer: !matched, amount: amt, items: '', new_balance: existingBal + amt },
+          action_payload: { customer_id: matched ? matched.id : null, customer_name: cName, amount: amt, items: '' },
+          sumHi: `${cName}: +₹${amt} उधार जोड़ा गया`,
+          sumEn: `Added ₹${amt} udhaar for ${cName}`,
+          hi: `${cName} के खाते में ₹${amt} उधार जुड़ गया। नया कुल उधार ₹${existingBal + amt}।`,
+          en: `Added ₹${amt} udhaar for ${cName}. New balance ₹${existingBal + amt}.`
+        });
+      }
+    }
+
     const matchedW = matchWholesaler(norm, wholesalers);
     const matchedCust = matchCustomer(norm, passbook);
     const nums = extractNumbers(norm);
@@ -1214,17 +1256,84 @@
       return buildOrderDraft(raw, matchedW, prodTerm, firstNum, products, wholesalers);
     }
 
-    // If only wholesaler name was mentioned (e.g. "Sharma Traders dikhao"), open that wholesaler
-    if (matchedW && hasAnyKeyword(norm, ['dikhao', 'show', 'open', 'kholo', 'catalog', 'दिखाओ', 'खोलो', 'कैटलॉग'])) {
-      return makeReply('find_wholesalers', {
+    // If only wholesaler name was mentioned (e.g. "Sharma Traders dikhao" or "Haldiram"), offer its products
+    if (matchedW && !prodTerm && !firstNum) {
+      const wProds = products.filter(p => p.wholesaler_id === matchedW.id).slice(0, 3);
+      return makeReply('missing_info', {
+        raw,
+        follow_up_context: { type: 'draft_order', wholesaler: matchedW, productTerm: null, quantity: null },
+        hi: `${matchedW.name_hindi} से कौन-सा सामान मंगाना है?`,
+        en: `Which item from ${matchedW.name}?`,
+        suggestions: wProds.map(p => ({
+          text: p.name_hindi || p.name_hinglish,
+          cmd: `${matchedW.name} se ${p.min_order_qty || 1} ${p.name_hinglish} book karo`
+        }))
+      });
+    }
+
+    // If only an amount was spoken (e.g. "Rs 320", "₹500", "500"), ask which customer to add udhaar/payment for
+    const pureNumberOnly = norm.split(' ').every(t => /^\d+$/.test(t) || NUMBER_WORDS[t] !== undefined);
+    if (firstNum && !matchedW && !prodTerm && (hasMoneyCue || pureNumberOnly)) {
+      return makeReply('missing_info', {
+        raw,
+        follow_up_context: { type: 'amount_intent', amount: firstNum },
+        hi: `₹${firstNum} किस ग्राहक के खाते में जोड़ना है (उधार या जमा)? नाम बोलें।`,
+        en: `Who is ₹${firstNum} for? Say a customer name (udhaar or payment).`,
+        suggestions: passbook.slice(0, 3).map(c => ({
+          text: `${c.customer_name_hindi || c.customer_name} +₹${firstNum}`,
+          cmd: `${c.customer_name} ko ${firstNum} ka udhaar likho`
+        }))
+      });
+    }
+
+    // If only a customer name was spoken (e.g. "Ramesh"), show their Khata balance & quick actions
+    if (matchedCust && !firstNum && !prodTerm) {
+      const bal = Number(matchedCust.udhaar_balance || 0);
+      return makeReply('check_udhaar', {
         raw,
         action: 'navigate_tab',
-        target_tab: 'wholesalers',
-        parameters: { wholesaler_id: matchedW.id, wholesaler_name: matchedW.name, wholesaler_name_hindi: matchedW.name_hindi },
-        sumHi: matchedW.name_hindi,
-        sumEn: matchedW.name,
-        hi: `${matchedW.name_hindi} (${matchedW.distance_km} किमी दूर) उपलब्ध है।`,
-        en: `${matchedW.name} is ${matchedW.distance_km} km away.`
+        target_tab: 'passbook',
+        parameters: { customer_id: matchedCust.id, customer_name: matchedCust.customer_name, udhaar_balance: bal },
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name}: ₹${bal} बाकी`,
+        sumEn: `${matchedCust.customer_name}: ₹${bal} due`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का ₹${bal.toLocaleString('en-IN')} उधार बाकी है।`,
+        en: `${matchedCust.customer_name} owes ₹${bal.toLocaleString('en-IN')}.`
+      });
+    }
+
+    // If only a product name was spoken (e.g. "Atta", "Chini"), show stock or suggest wholesalers
+    if (prodTerm && !matchedW && !firstNum) {
+      const invMatches = findMatchingInventory(prodTerm, inventory);
+      if (invMatches.length) {
+        const best = invMatches[0];
+        return makeReply('check_stock', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'inventory',
+          filter: 'all',
+          parameters: {
+            current_stock: best.current_stock,
+            product_name: best.name_hinglish,
+            product_name_hi: best.name_hindi,
+            unit: best.unit_hinglish,
+            unit_hi: best.unit_hindi,
+            expiry_date: best.expiry_date || ''
+          },
+          sumHi: `${best.name_hindi}: ${best.current_stock} ${best.unit_hindi}`,
+          sumEn: `${best.name_hinglish}: ${best.current_stock} ${best.unit_hinglish}`,
+          hi: `दुकान में ${best.name_hindi} के ${best.current_stock} ${best.unit_hindi} बचे हैं।`,
+          en: `You have ${best.current_stock} ${best.unit_hinglish} of ${best.name_hinglish} left.`
+        });
+      }
+      const prodMatches = findMatchingProducts(prodTerm, products);
+      const carrierIds = [...new Set(prodMatches.map(p => p.wholesaler_id))].slice(0, 3);
+      const carriers = carrierIds.map(id => wholesalers.find(w => w.id === id)).filter(Boolean);
+      return makeReply('missing_info', {
+        raw,
+        follow_up_context: { type: 'draft_order', wholesaler: null, productTerm: prodTerm, quantity: null },
+        hi: `${prodTerm} किस थोक विक्रेता से मंगाना है?`,
+        en: `Which wholesaler should we order ${prodTerm} from?`,
+        suggestions: carriers.map(c => ({ text: c.name_hindi || c.name, cmd: `${c.name} se 5 ${prodTerm} book karo` }))
       });
     }
 

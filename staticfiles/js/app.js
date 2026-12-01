@@ -1271,11 +1271,13 @@ class DukaanSaathiApp {
 
     // Unrecognized intent: NEVER claim "Understood!"
     if (!parsed.intent || parsed.intent === 'not_understood' || parsed.intent === 'unknown') {
-      this.pendingFollowUpContext = null;
+      // Keep any pending follow-up context intact so user can answer on retry without losing context
       if (statusText) statusText.textContent = isHi ? 'फिर से बोलिए' : 'Please say that again';
-      this._restoreDefaultSuggestions();
+      if (!this.pendingFollowUpContext) {
+        this._restoreDefaultSuggestions();
+      }
       if (suggestionsBox) suggestionsBox.style.display = 'block';
-      this._setRetryButtonLabel('tap_again');
+      this._setRetryButtonLabel(this.pendingFollowUpContext ? 'answer' : 'tap_again');
       this.voiceEngine.speak(reply, isHi ? 'hindi' : 'english');
       return;
     }

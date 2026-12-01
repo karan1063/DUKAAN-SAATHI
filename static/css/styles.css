@@ -1428,11 +1428,24 @@ h6 {
 
 /* Centered modal box inside */
 #voiceModalOverlay .voice-modal-box,
+.voice-modal-box {
+  width: 100% !important;
+  max-width: 560px !important;
+  max-height: 92vh !important;
+  overflow-y: auto !important;
+  background-color: #FFFBF2 !important;
+  border: 1.5px solid #D9CBAE !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  box-shadow: 0 20px 40px rgba(43, 33, 24, 0.25) !important;
+  margin: auto !important;
+  position: relative !important;
+}
+
 #catalogModal .generic-modal-box,
 #paymentModal .generic-modal-box,
 #whatsappModal .generic-modal-box,
 #dbInfoModal .generic-modal-box,
-.voice-modal-box,
 .generic-modal-box {
   width: 100% !important;
   max-width: 600px !important;
