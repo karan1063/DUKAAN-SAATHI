@@ -1,9 +1,3 @@
-/**
- * DukaanSaathi - Voice Interaction Engine
- * Pure Devanagari Hindi TTS with Web Speech API, live hi-IN recognition,
- * subtitle callbacks, replay and stop controls.
- */
-
 class VoiceEngine {
   constructor(options = {}) {
     this.isListening = false;
@@ -22,10 +16,14 @@ class VoiceEngine {
     this.onError = options.onError || (() => { });
     this.onSubtitle = options.onSubtitle || (() => { });
 
-    // Active media stream for live mic access
+    // Kept for compatibility. The mic stream is now released right after the
+    // permission check, because Android Chrome cannot run SpeechRecognition
+    // while another getUserMedia stream holds the microphone.
     this.activeStream = null;
     this.lastRecognizedText = '';
+    this.lastInterimText = '';
     this.hasDispatchedCommand = false;
+    this.hadError = false;
 
     // Preload & cache available voices
     this.voices = [];
@@ -59,6 +57,7 @@ class VoiceEngine {
         const isHi = this.currentLanguage === 'hindi';
         this.isListening = true;
         this.hasReceivedSpeech = false;
+        this.hadError = false;
         this.onStateChange('listening', isHi ? 'माइक चालू है... बोलिए!' : 'Microphone active... Speak now!');
 
         clearTimeout(this.silenceTimer);
@@ -99,6 +98,10 @@ class VoiceEngine {
         if (currentText) {
           if (finalTranscript) {
             this.lastRecognizedText = finalTranscript.trim();
+          } else {
+            // Remember the latest partial text. On some phones the recognizer
+            // ends before sending a final result.
+            this.lastInterimText = interimTranscript.trim();
           }
           this.onTranscript(currentText, !!finalTranscript);
         }
@@ -115,20 +118,27 @@ class VoiceEngine {
 
       this.recognition.onerror = (event) => {
         this.isListening = false;
+        this.hadError = true;
         clearTimeout(this.silenceTimer);
         console.warn("Speech recognition notice:", event.error);
         const isHi = this.currentLanguage === 'hindi';
 
-        if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+        if (event.error === 'not-allowed' || event.error === 'permission-denied' || event.error === 'service-not-allowed') {
           this.onError(isHi ? 'माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में माइक Allow करें।' : 'Microphone permission denied. Please allow microphone in browser.');
         } else if (event.error === 'no-speech') {
-          if (this.lastRecognizedText && !this.hasDispatchedCommand) {
+          const pending = this.lastRecognizedText || this.lastInterimText;
+          if (pending && !this.hasDispatchedCommand) {
             this.hasDispatchedCommand = true;
             this.onStateChange('processing', isHi ? 'आदेश समझ लिया गया है...' : 'Processing command...');
-            this.onCommandRecognized(this.lastRecognizedText.trim());
+            this.onCommandRecognized(pending.trim());
           } else {
             this.onStateChange('idle', isHi ? 'कोई आवाज़ नहीं आई। फिर से बोलें।' : 'No speech detected. Tap to speak.');
           }
+        } else if (event.error === 'aborted') {
+          // Happens when listening is stopped or restarted on purpose. Not a real error.
+          this.onStateChange('idle', isHi ? 'माइक रुका हुआ है' : 'Microphone stopped');
+        } else if (event.error === 'audio-capture') {
+          this.onError(isHi ? 'माइक नहीं मिला। दूसरे ऐप में माइक बंद करके दोबारा कोशिश करें।' : 'No microphone found, or another app is using it. Close other apps and try again.');
         } else if (event.error === 'network') {
           this.onError(isHi ? 'इंटरनेट वॉइस सेवा कनेक्ट नहीं हुई।' : 'Speech network service unavailable.');
         } else {
@@ -139,11 +149,16 @@ class VoiceEngine {
       this.recognition.onend = () => {
         clearTimeout(this.silenceTimer);
         this.isListening = false;
-        if (this.lastRecognizedText && !this.hasDispatchedCommand) {
+        const isHi = this.currentLanguage === 'hindi';
+        const pending = this.lastRecognizedText || this.lastInterimText;
+
+        if (pending && !this.hasDispatchedCommand) {
           this.hasDispatchedCommand = true;
-          const isHi = this.currentLanguage === 'hindi';
           this.onStateChange('processing', isHi ? 'आदेश समझ लिया गया है...' : 'Processing command...');
-          this.onCommandRecognized(this.lastRecognizedText.trim());
+          this.onCommandRecognized(pending.trim());
+        } else if (!this.hasDispatchedCommand && !this.hadError) {
+          // Recognizer closed without hearing anything and without an error.
+          this.onStateChange('idle', isHi ? 'कुछ सुनाई नहीं दिया। दोबारा बोलें।' : "Didn't catch that. Tap to try again.");
         }
       };
     } catch (e) {
@@ -164,20 +179,36 @@ class VoiceEngine {
     }
 
     this.lastRecognizedText = '';
+    this.lastInterimText = '';
     this.hasDispatchedCommand = false;
+    this.hadError = false;
 
+    // Make sure no old stream is holding the microphone.
+    if (this.activeStream) {
+      this.activeStream.getTracks().forEach(track => track.stop());
+      this.activeStream = null;
+    }
+
+    // Ask for mic permission, then release the mic immediately.
+    // (Keeping this stream open makes SpeechRecognition end instantly on Android Chrome.)
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
-        if (!this.activeStream) {
-          this.activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        }
+        const permStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        permStream.getTracks().forEach(track => track.stop());
+        // Small pause so the browser fully releases the microphone.
+        await new Promise(resolve => setTimeout(resolve, 300));
       } catch (err) {
         console.warn("Microphone access warning:", err);
+        const isHi = this.currentLanguage === 'hindi';
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          const isHi = this.currentLanguage === 'hindi';
           this.onError(isHi ? 'माइक की परमिशन नहीं मिली। कृपया ब्राउज़र में Allow करें।' : 'Microphone permission denied. Please allow microphone in browser.');
           return;
         }
+        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          this.onError(isHi ? 'माइक नहीं मिला।' : 'No microphone found.');
+          return;
+        }
+        // Other errors (for example NotReadableError): still try recognition below.
       }
     }
 
@@ -195,11 +226,11 @@ class VoiceEngine {
       try {
         this.recognition.stop();
         setTimeout(() => {
-          try { 
+          try {
             this.recognition.lang = langCode;
-            this.recognition.start(); 
+            this.recognition.start();
           } catch (e) { }
-        }, 150);
+        }, 300);
       } catch (e) {
         console.warn("Recognition restart:", e);
       }
@@ -217,7 +248,8 @@ class VoiceEngine {
         this.recognition.stop();
       } catch (e) { }
       this.isListening = false;
-      this.onStateChange('idle', 'माइक रुका हुआ है');
+      const isHi = this.currentLanguage === 'hindi';
+      this.onStateChange('idle', isHi ? 'माइक रुका हुआ है' : 'Microphone stopped');
     }
   }
 
@@ -225,11 +257,12 @@ class VoiceEngine {
     if (this.synthesis && this.synthesis.speaking) {
       this.synthesis.cancel();
     }
-    this.onStateChange('listening', 'आदेश प्रोसेस किया जा रहा है...');
+    const isHi = this.currentLanguage === 'hindi';
+    this.onStateChange('listening', isHi ? 'आदेश प्रोसेस किया जा रहा है...' : 'Processing your command...');
     this.onTranscript(text, true);
 
     setTimeout(() => {
-      this.onStateChange('processing', 'आदेश समझ रहे हैं...');
+      this.onStateChange('processing', isHi ? 'आदेश समझ रहे हैं...' : 'Understanding command...');
       this.onCommandRecognized(text.trim());
     }, 200);
   }
@@ -367,4 +400,3 @@ class VoiceEngine {
     this.onSubtitle('');
   }
 }
-
