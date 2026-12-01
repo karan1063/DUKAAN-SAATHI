@@ -86,6 +86,7 @@ class VoiceEngine {
       this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
 
       this.recognition.onstart = () => {
+        this.debugLog('onstart: recognizer started');
         const isHi = this.currentLanguage === 'hindi';
         this.state = 'listening';
         this.isListening = true;
@@ -104,13 +105,21 @@ class VoiceEngine {
       };
 
       this.recognition.onspeechstart = () => {
+        this.debugLog('onspeechstart: speech detected');
         const isHi = this.currentLanguage === 'hindi';
         this.hasReceivedSpeech = true;
         this._logDebug('onspeechstart', 'Speech detected');
         this.onStateChange('listening', isHi ? 'आपकी आवाज़ आ रही है...' : 'Hearing you...');
       };
 
+      this.recognition.onsoundstart = () => this.debugLog('onsoundstart: sound detected');
+      this.recognition.onsoundend = () => this.debugLog('onsoundend');
+      this.recognition.onspeechend = () => this.debugLog('onspeechend');
+      this.recognition.onaudioend = () => this.debugLog('onaudioend');
+      this.recognition.onnomatch = () => this.debugLog('onnomatch');
+
       this.recognition.onresult = (event) => {
+        try { this.debugLog('onresult: ' + event.results[event.results.length - 1][0].transcript); } catch (e) { }
         this.hasReceivedSpeech = true;
         this.hasReceivedResult = true;
         const isHi = this.currentLanguage === 'hindi';
@@ -278,6 +287,17 @@ class VoiceEngine {
     this.hasReceivedResult = false;
     this.state = 'starting';
 
+    this.debugLog('startListening, lang=' + (preferredLang || this.currentLanguage) + ', supported=' + !!this.recognition);
+    try {
+      if (navigator.permissions) {
+        navigator.permissions.query({ name: 'microphone' }).then(p => this.debugLog('mic permission: ' + p.state)).catch(() => { });
+      }
+    } catch (e) { }
+
+    // IMPORTANT: start recognition straight away, inside the user's tap.
+    // Do NOT call getUserMedia first. Chrome asks for the mic permission by itself,
+    // and on Android a separate getUserMedia stream (or waiting for it) makes
+    // recognition fail or end instantly.
     const langCode = preferredLang || (this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN');
     try {
       this.recognition.continuous = false;
