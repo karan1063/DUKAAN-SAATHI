@@ -166,7 +166,7 @@ const translations = {
     voice_listening: "आपकी आवाज़ सुन रहे हैं... बोलिए!",
     voice_tap_again: "दोबारा बोलें",
     voice_sample_prompt: "बोलिए: 'हल्दीराम से 2 डिब्बे रसगुल्ला बुक करो'...",
-    voice_text_fallback_title: "माइक काम न करे तो यहाँ लिखकर भी भेज सकते हैं:",
+    voice_text_fallback_title: "बोलने के अलावा यहाँ लिखकर या बदलकर भी भेज सकते हैं:",
     voice_text_placeholder: "जैसे: 5 बोरी आटा बुक करो, चीनी का स्टॉक बताओ...",
     voice_quick_chips_label: "या इनमें से 1-टैप करके ऑर्डर दें:",
 
@@ -512,7 +512,7 @@ const translations = {
     voice_listening: "Listening to your voice... Speak now!",
     voice_tap_again: "Tap to Speak Again",
     voice_sample_prompt: "Say: 'Order 2 tins of rasgulla from Haldiram'...",
-    voice_text_fallback_title: "If mic is not working, you can type your order:",
+    voice_text_fallback_title: "Type or edit your command below (optional):",
     voice_text_placeholder: "E.g.: Order 5 bags of atta, check sugar stock...",
     voice_quick_chips_label: "Or 1-Tap to order instantly:",
 

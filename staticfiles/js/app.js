@@ -876,7 +876,7 @@ class DukaanSaathiApp {
 
       const khataFeed = document.getElementById('homeKhataFeedList');
       if (khataFeed) {
-        const topDues = customers.filter(c => c.udhaar_balance > 0).slice(0, 5);
+        const topDues = customers.filter(c => c.udhaar_balance > 0 || (c.borrowed_items && c.borrowed_items.length > 0)).slice(0, 5);
         if (!topDues.length) {
           khataFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('सभी ग्राहकों का हिसाब चुकता है!', 'All customer accounts are clear!')}</div>`;
         } else {
@@ -1311,6 +1311,10 @@ class DukaanSaathiApp {
     if (parsed.auto_execute) {
       this.activeVoicePayload = null;
       await this.executeVoicePayload(parsed, true);
+      if (parsed.follow_up_context) {
+        this.pendingFollowUpContext = parsed.follow_up_context;
+        this._setRetryButtonLabel('answer');
+      }
       return;
     }
 
@@ -1489,12 +1493,17 @@ class DukaanSaathiApp {
         }
         const updatedBal = custRes?.customer?.udhaar_balance ?? parameters.new_balance ?? action_payload.amount;
         const dueDisplay = custRes?.customer?.due_date ? this.formatDate(custRes.customer.due_date, false) : '';
-        confirmSpeech = isHi
-          ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया। कुल बकाया ${this.formatCurrency(updatedBal)}।`
-          : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}. Total balance ${this.formatCurrency(updatedBal)}.`;
+        confirmSpeech = action_payload.amount > 0
+          ? (isHi
+              ? `${action_payload.customer_name} के खाते में ₹${action_payload.amount} उधार जुड़ गया। कुल बकाया ${this.formatCurrency(updatedBal)}।`
+              : `Added ₹${action_payload.amount} udhaar for ${action_payload.customer_name}. Total balance ${this.formatCurrency(updatedBal)}.`)
+          : (isHi
+              ? `${action_payload.customer_name} के खाते में ${action_payload.items || 'सामान'} जुड़ गया। अब राशि बोलें या माइक बंद करें।`
+              : `Saved ${action_payload.items || 'items'} for ${action_payload.customer_name}. Tap to add amount if needed.`);
         summaryDetailsHtml = `
           <div class="action-details-row"><span>${this.t('ग्राहक', 'Customer')}:</span> <strong>${action_payload.customer_name}${parameters.is_new_customer ? (isHi ? ' (नया)' : ' (New)') : ''}</strong></div>
-          <div class="action-details-row"><span>${this.t('जोड़ा गया उधार', 'Added Udhaar')}:</span> <strong>+${this.formatCurrency(action_payload.amount)}</strong></div>
+          ${action_payload.items ? `<div class="action-details-row"><span>${this.t('सामान', 'Items')}:</span> <strong>${action_payload.items}</strong></div>` : ''}
+          <div class="action-details-row"><span>${this.t('जोड़ा गया उधार', 'Added Udhaar')}:</span> <strong>${action_payload.amount > 0 ? '+' + this.formatCurrency(action_payload.amount) : this.t('राशि बाकी (रुपये बोलें)', 'Amount pending')}</strong></div>
           <div class="action-details-row"><span>${this.t('कुल बकाया', 'New Balance')}:</span> <strong>${this.formatCurrency(updatedBal)}</strong></div>
           ${dueDisplay ? `<div class="action-details-row"><span>${this.t('नियत तारीख (Pending)', 'Due Date (Pending)')}:</span> <strong>${dueDisplay}</strong></div>` : ''}
         `;

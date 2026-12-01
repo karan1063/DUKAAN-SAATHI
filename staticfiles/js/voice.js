@@ -27,6 +27,7 @@ class VoiceEngine {
     this.onDebugEvent = options.onDebugEvent || (() => {});
 
     this.lastAlternatives = [];
+    this.lastInterimText = '';
     this.hasDispatchedCommand = false;
     this.voices = [];
 
@@ -136,8 +137,9 @@ class VoiceEngine {
         }
 
         if (interimText.trim() && !finalAlternatives.length) {
-          this._logDebug('onresult (interim)', `"${interimText.trim()}"`);
-          this.onTranscript(interimText.trim(), false, []);
+          this.lastInterimText = interimText.trim();
+          this._logDebug('onresult (interim)', `"${this.lastInterimText}"`);
+          this.onTranscript(this.lastInterimText, false, []);
         }
 
         if (finalAlternatives.length > 0) {
@@ -154,7 +156,7 @@ class VoiceEngine {
 
           if (!this.hasDispatchedCommand) {
             this.hasDispatchedCommand = true;
-            this.state = 'processing';
+            this.state = 'idle';
             this.isListening = false;
             this.onCommandRecognized(topText, finalAlternatives);
           }
@@ -209,17 +211,27 @@ class VoiceEngine {
         const wasResultReceived = this.hasReceivedResult;
         const wasSpeechReceived = this.hasReceivedSpeech;
         this.isListening = false;
-        if (this.state !== 'processing') {
-          this.state = 'idle';
+        this.state = 'idle';
+
+        // If browser ended early after capturing interim speech (common on Android Chrome), dispatch it instead of dropping
+        if (!this.hasDispatchedCommand && this.lastInterimText) {
+          const fallbackText = this.lastInterimText;
+          this.hasDispatchedCommand = true;
+          const isHi = this.currentLanguage === 'hindi';
+          this._logDebug('onend (interim fallback)', `"${fallbackText}"`);
+          this.onStateChange('heard', isHi ? `सुना: ${fallbackText}` : `Heard: ${fallbackText}`);
+          this.onTranscript(fallbackText, true, [{ transcript: fallbackText, confidence: 0.75 }]);
+          this.onCommandRecognized(fallbackText, [{ transcript: fallbackText, confidence: 0.75 }]);
+        } else {
+          let hint = '';
+          if (!wasResultReceived) {
+            hint = wasSpeechReceived
+              ? 'Recognition ended early after speech without final result.'
+              : 'Recognition ended without speech or result.';
+          }
+          this._logDebug('onend', `state=${this.state}`, hint);
         }
 
-        let hint = '';
-        if (!wasResultReceived) {
-          hint = wasSpeechReceived
-            ? 'Recognition ended early after speech without final result.'
-            : 'Recognition ended without speech or result.';
-        }
-        this._logDebug('onend', `state=${this.state}`, hint);
         this.onStateChange('ended', '');
 
         // Flush any speech reply queued while recognition was closing
@@ -273,6 +285,7 @@ class VoiceEngine {
     }
 
     this.lastAlternatives = [];
+    this.lastInterimText = '';
     this.hasDispatchedCommand = false;
     this.hasReceivedSpeech = false;
     this.hasReceivedResult = false;

@@ -259,22 +259,53 @@
   }
 
   function extractNewCustomerName(rawText) {
-    // e.g. "Mohan ko 500 ka udhaar likho", "Ramesh ₹500 ka udhaar samaan leke gaya hai", "Add 300 udhaar to Mohan"
-    const m1 = rawText.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|ka|ke|ki|को|ने|का)\s+/i);
+    // Handle commas, repeated words, e.g. "Karan, 10 kilo aata aur daal leke gaya", "Karan le gaya", "Mohan ko 500 ka udhaar likho"
+    const cleaned = String(rawText || '').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const skip = new Set([
+      'main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call',
+      'udhaar', 'udhar', 'उधार', 'ek', 'do', 'teen', 'stock', 'स्टॉक', 'samaan', 'saman', 'सामान',
+      'dudh', 'doodh', 'milk', 'atta', 'aata', 'cheeni', 'chini', 'sugar', 'chawal', 'rice',
+      'oil', 'tel', 'ghee', 'dal', 'daal', 'maggi', 'bread', 'paneer', 'dahi', 'namak', 'salt', 'haldi', 'chai', 'tea'
+    ]);
+    const cleanCand = (s) => {
+      const parts = String(s || '').trim().split(/\s+/).filter(Boolean);
+      const deduped = parts.filter((w, idx) => idx === 0 || w.toLowerCase() !== parts[idx - 1].toLowerCase());
+      return deduped.join(' ').trim();
+    };
+
+    const m1 = cleaned.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|ka|ke|ki|को|ने|का)\s+/i);
     if (m1) {
-      const cand = m1[1].trim();
-      const skip = ['main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call'];
-      if (!skip.includes(cand.toLowerCase())) return cand;
+      const cand = cleanCand(m1[1]);
+      if (cand && !skip.has(cand.toLowerCase())) return cand;
     }
-    const mNum = rawText.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:₹|rs\.?|rupaye|rupees)?\s*\d+/i);
+    const mNum = cleaned.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:₹|rs\.?|rupaye|rupees|supe)?\s*\d+/i);
     if (mNum) {
-      const cand = mNum[1].trim();
-      const skip = ['main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call', 'udhaar', 'udhar', 'उधार'];
-      if (!skip.includes(cand.toLowerCase())) return cand;
+      const cand = cleanCand(mNum[1]);
+      if (cand && !skip.has(cand.toLowerCase())) return cand;
     }
-    const m2 = rawText.match(/\b(?:for|to|from)\s+([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)$/i);
-    if (m2) return m2[1].trim();
+    const mVerb = cleaned.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:utha|leke|le\s+gaya|le\s+gayi|liya|liye|उठा|लेकर|ले|लिया)\b/i);
+    if (mVerb) {
+      const cand = cleanCand(mVerb[1]);
+      if (cand && !skip.has(cand.toLowerCase())) return cand;
+    }
+    const m2 = cleaned.match(/\b(?:for|to|from)\s+([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)$/i);
+    if (m2) {
+      const cand = cleanCand(m2[1]);
+      if (cand && !skip.has(cand.toLowerCase())) return cand;
+    }
     return null;
+  }
+
+  function extractBorrowedItemsPhrase(rawText, custName) {
+    let s = String(rawText || '').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (custName) {
+      const esc = custName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      s = s.replace(new RegExp('^' + esc + '(?:\\s+(?:ko|ne|ka|ke|ki|को|ने|का))?\\s+', 'i'), '');
+    }
+    s = s.replace(/^(?:₹|rs\.?)?\s*\d+\s*(?:rupaye|rupees|rupay|rupee|supe|रुपये|रुपए|रु)?\s*(?:ka|ke|ki|का|के|की)?\s*/i, '');
+    s = s.replace(/\b(?:utha|leke|le\s+gaya|le\s+gayi|le\s+ke\s+gaya|gaya|gayi|liya|liye|udhaar|udhar|likho|karo|hai|mein|मे|उठा|लेकर|ले\s+गया|ले\s+गई|गया|गई|लिया|उधार|लिखो|है)\b/gi, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
   }
 
   function detectProductQuery(norm, inventory = []) {
@@ -402,7 +433,7 @@
       });
     }
 
-    // Handle multi-turn follow-up context first if user is answering "Kis wholesaler se?" or "Kitna chahiye?"
+    // Handle multi-turn follow-up contexts (draft_order, add_udhaar_amount, add_udhaar_customer)
     if (followUpContext && followUpContext.type === 'draft_order') {
       const w = followUpContext.wholesaler || matchWholesaler(norm, wholesalers);
       const pTerm = followUpContext.productTerm || detectProductQuery(norm, inventory);
@@ -411,6 +442,78 @@
 
       if (w && pTerm && qty) {
         return buildOrderDraft(raw, w, pTerm, qty, products, wholesalers);
+      }
+    }
+
+    if (followUpContext && followUpContext.type === 'add_udhaar_amount') {
+      const nums = extractNumbers(norm);
+      const amt = nums.length ? nums[0] : null;
+      if (amt && amt > 0) {
+        const latestCust = passbook.find(c => c.id === followUpContext.customer_id) ||
+          passbook.find(c => c.customer_name.toLowerCase() === String(followUpContext.customer_name || '').toLowerCase());
+        const existingBal = latestCust ? Number(latestCust.udhaar_balance || 0) : 0;
+        const cName = latestCust ? latestCust.customer_name : followUpContext.customer_name;
+        return makeReply('add_udhaar', {
+          raw,
+          action: 'execute_add_udhaar',
+          target_tab: 'passbook',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            customer_id: latestCust ? latestCust.id : null,
+            customer_name: cName,
+            is_new_customer: !latestCust,
+            amount: amt,
+            items: '',
+            new_balance: existingBal + amt
+          },
+          action_payload: {
+            customer_id: latestCust ? latestCust.id : null,
+            customer_name: cName,
+            amount: amt,
+            items: ''
+          },
+          sumHi: `${cName}: +₹${amt} उधार जोड़ा गया`,
+          sumEn: `Added ₹${amt} udhaar for ${cName}`,
+          hi: `${cName} के खाते में ₹${amt} उधार जुड़ गया। नया कुल उधार ₹${existingBal + amt}।`,
+          en: `Added ₹${amt} udhaar for ${cName}. New balance ₹${existingBal + amt}.`
+        });
+      }
+    }
+
+    if (followUpContext && followUpContext.type === 'add_udhaar_customer') {
+      const matched = matchCustomer(norm, passbook);
+      const tokens = raw.replace(/[,.;:!?]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+      const singleName = tokens.length <= 2 ? tokens[0] : extractNewCustomerName(raw);
+      const cName = matched ? matched.customer_name : (extractNewCustomerName(raw) || singleName);
+      if (cName) {
+        const amt = Number(followUpContext.amount || 0);
+        const existingBal = matched ? Number(matched.udhaar_balance || 0) : 0;
+        return makeReply('add_udhaar', {
+          raw,
+          action: 'execute_add_udhaar',
+          target_tab: 'passbook',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            customer_id: matched ? matched.id : null,
+            customer_name: cName,
+            is_new_customer: !matched,
+            amount: amt,
+            items: followUpContext.items || '',
+            new_balance: existingBal + amt
+          },
+          action_payload: {
+            customer_id: matched ? matched.id : null,
+            customer_name: cName,
+            amount: amt,
+            items: followUpContext.items || ''
+          },
+          sumHi: `${cName}: ${followUpContext.items || 'उधार'} दर्ज हुआ`,
+          sumEn: `Recorded ${followUpContext.items || 'udhaar'} for ${cName}`,
+          hi: `${cName} के खाते में ${amt ? '₹' + amt + ' ' : ''}${followUpContext.items || 'उधार'} जुड़ गया।`,
+          en: `Recorded ${amt ? '₹' + amt + ' ' : ''}${followUpContext.items || 'udhaar'} for ${cName}.`
+        });
       }
     }
 
@@ -615,16 +718,21 @@
       });
     }
 
-    // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Ramesh Kumar 500 rupaye ka samaan utha leke gaya")
-    const hasUdhaarTakeOrAddVerb = hasAnyKeyword(norm, [
-      'likho', 'add', 'jodo', 'dalo', 'write', 'utha', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
-      'लिखो', 'जोड़ो', 'लिख', 'उठा', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
+    // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Karan, 10 kilo aata aur daal leke gaya")
+    const hasTakeOnlyVerb = hasAnyKeyword(norm, [
+      'utha', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
+      'उठा', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
     ]);
+    const hasUdhaarTakeOrAddVerb = hasTakeOnlyVerb || hasAnyKeyword(norm, ['likho', 'add', 'jodo', 'dalo', 'write', 'लिखो', 'जोड़ो', 'लिख']);
     const hasMoneyCue = hasAnyKeyword(norm, ['rupaye', 'rupees', 'rupay', 'rupee', 'rs', 'inr', 'supe', 'रुपये', 'रुपए', 'रु']);
     const hasOrderCue = hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'mangva', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) || !!matchedW;
     const hasStockCue = hasAnyKeyword(norm, ['stock', 'bik', 'expire', 'expiry', 'स्टॉक', 'एक्सपायर', 'एक्सपायरी']);
     const candCustName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
-    const isImplicitTakeUdhaar = !hasOrderCue && !hasStockCue && firstNum && candCustName && hasUdhaarTakeOrAddVerb && (hasMoneyCue || matchedCust || hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']));
+    const hasBorrowedGoodsCue = !!(prodTerm || hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']) || unit);
+    const isImplicitTakeUdhaar = !hasOrderCue && !hasStockCue && hasTakeOnlyVerb && (
+      (firstNum && candCustName && (hasMoneyCue || matchedCust || hasBorrowedGoodsCue)) ||
+      (hasBorrowedGoodsCue && hasAnyKeyword(norm, ['utha', 'leke', 'le gaya', 'le gayi', 'उठा', 'ले गया', 'ले गई']))
+    );
     const isUdhaarAddVerb = !isPaymentVerb && !isQueryVerb && !hasOrderCue && (
       (hasUdhaarWord && (hasUdhaarTakeOrAddVerb || (firstNum && candCustName))) ||
       isImplicitTakeUdhaar
@@ -632,47 +740,61 @@
 
     if (isUdhaarAddVerb) {
       const custName = candCustName;
+      const itemPhrase = extractBorrowedItemsPhrase(raw, custName);
+      const rupeeAmount = (!firstNum || (unit && !hasMoneyCue && !hasUdhaarWord)) ? 0 : firstNum;
+
       if (!custName) {
         return makeReply('missing_info', {
           raw,
-          hi: 'किस ग्राहक का उधार लिखना है?',
-          en: 'Which customer is this udhaar for?'
+          follow_up_context: { type: 'add_udhaar_customer', items: itemPhrase || prodTerm || 'किराना सामान', amount: rupeeAmount },
+          hi: 'यह सामान कौन ले गया? ग्राहक का नाम बताएं।',
+          en: 'Who took these items? Please say the customer name.'
         });
       }
-      if (!firstNum) {
+      if (!rupeeAmount && !itemPhrase && !prodTerm) {
         return makeReply('missing_info', {
           raw,
+          follow_up_context: { type: 'add_udhaar_amount', customer_id: matchedCust ? matchedCust.id : null, customer_name: custName },
           hi: `${custName} का कितने रुपये का उधार लिखना है?`,
           en: `How much udhaar amount for ${custName}?`
         });
       }
       const existingBal = matchedCust ? Number(matchedCust.udhaar_balance || 0) : 0;
-      const itemLabel = prodTerm || (hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']) ? 'किराना सामान' : '');
+      const itemLabel = itemPhrase || prodTerm || (hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']) ? 'किराना सामान' : '');
+      const needsFollowUpAmt = rupeeAmount === 0 && !!itemLabel;
+
       return makeReply('add_udhaar', {
         raw,
         action: 'execute_add_udhaar',
         target_tab: 'passbook',
         auto_execute: true,
         requires_confirmation: false,
+        follow_up_context: needsFollowUpAmt
+          ? { type: 'add_udhaar_amount', customer_id: matchedCust ? matchedCust.id : null, customer_name: custName, items: itemLabel }
+          : null,
         parameters: {
           customer_id: matchedCust ? matchedCust.id : null,
           customer_name: custName,
           is_new_customer: !matchedCust,
-          amount: firstNum,
+          amount: rupeeAmount,
           items: itemLabel,
           due_date: matchedCust?.due_date || '',
-          new_balance: existingBal + firstNum
+          new_balance: existingBal + rupeeAmount
         },
         action_payload: {
           customer_id: matchedCust ? matchedCust.id : null,
           customer_name: custName,
-          amount: firstNum,
+          amount: rupeeAmount,
           items: itemLabel
         },
-        sumHi: `${custName}: +₹${firstNum} उधार जोड़ा गया`,
-        sumEn: `Added ₹${firstNum} udhaar for ${custName}`,
-        hi: `${custName} के खाते में ₹${firstNum} उधार अपने आप जुड़ गया। नया कुल उधार ₹${existingBal + firstNum}।`,
-        en: `Added ₹${firstNum} udhaar for ${custName}. New balance ₹${existingBal + firstNum}.`
+        sumHi: rupeeAmount > 0 ? `${custName}: +₹${rupeeAmount} उधार जोड़ा गया` : `${custName}: ${itemLabel} खाते में जुड़ा`,
+        sumEn: rupeeAmount > 0 ? `Added ₹${rupeeAmount} udhaar for ${custName}` : `Saved ${itemLabel} for ${custName}`,
+        hi: rupeeAmount > 0
+          ? `${custName} के खाते में ₹${rupeeAmount} उधार अपने आप जुड़ गया। नया कुल उधार ₹${existingBal + rupeeAmount}।`
+          : `${custName} के खाते में "${itemLabel}" दर्ज हो गया। कितने रुपये का उधार लिखना है?`,
+        en: rupeeAmount > 0
+          ? `Added ₹${rupeeAmount} udhaar for ${custName}. New balance ₹${existingBal + rupeeAmount}.`
+          : `Saved "${itemLabel}" for ${custName}. How much rupee amount is pending?`
       });
     }
 
@@ -1026,7 +1148,7 @@
     }
 
     // 9. BOOK AN ORDER FROM ANY WHOLESALER (Strictly NO defaults!)
-    const isOrderIntent = hasOrderActionWord || (matchedW && (prodTerm || firstNum)) || (prodTerm && firstNum);
+    const isOrderIntent = hasOrderActionWord || (matchedW && (prodTerm || firstNum)) || (prodTerm && firstNum && !hasUdhaarTakeOrAddVerb);
     if (isOrderIntent) {
       // Check missing supplier
       if (!matchedW) {
