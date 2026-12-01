@@ -2075,31 +2075,39 @@ body.high-contrast .form-control {
 #khataDesktopTable th:nth-child(2),
 #khataDesktopTable td:nth-child(2) {
   white-space: nowrap !important;
-  min-width: 128px !important;
+  min-width: 120px !important;
 }
 
 #khataDesktopTable th:nth-child(3),
 #khataDesktopTable td:nth-child(3) {
   white-space: nowrap !important;
-  min-width: 100px !important;
+  min-width: 90px !important;
 }
 
 #khataDesktopTable th:nth-child(4),
 #khataDesktopTable td:nth-child(4) {
   white-space: nowrap !important;
-  min-width: 112px !important;
+  min-width: 102px !important;
 }
 
 #khataDesktopTable th:nth-child(1),
 #khataDesktopTable td:nth-child(1) {
-  min-width: 145px !important;
+  min-width: 130px !important;
 }
 
 #khataDesktopTable th:nth-child(5),
 #khataDesktopTable td:nth-child(5) {
-  min-width: 165px !important;
-  max-width: 245px !important;
+  min-width: 150px !important;
   white-space: normal !important;
+}
+
+#khataDesktopTable td:nth-child(5) .badge-tag {
+  white-space: normal !important;
+  word-break: break-word !important;
+  text-align: left !important;
+  display: inline-block !important;
+  max-width: 100% !important;
+  line-height: 1.35 !important;
 }
 
 .table-card-wrap {
@@ -2116,7 +2124,7 @@ body.high-contrast .form-control {
 .website-data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 14px;
   text-align: left;
 }
 
@@ -2124,13 +2132,13 @@ body.high-contrast .form-control {
   background-color: #EFE4D0;
   color: var(--text-primary);
   font-weight: 700;
-  padding: 12px 12px;
+  padding: 11px 10px;
   border-bottom: 1.5px solid var(--border-card);
   white-space: nowrap;
 }
 
 .website-data-table td {
-  padding: 12px 12px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
   vertical-align: middle !important;
@@ -2739,31 +2747,39 @@ body.high-contrast .form-control {
 #khataDesktopTable th:nth-child(2),
 #khataDesktopTable td:nth-child(2) {
   white-space: nowrap !important;
-  min-width: 128px !important;
+  min-width: 120px !important;
 }
 
 #khataDesktopTable th:nth-child(3),
 #khataDesktopTable td:nth-child(3) {
   white-space: nowrap !important;
-  min-width: 100px !important;
+  min-width: 90px !important;
 }
 
 #khataDesktopTable th:nth-child(4),
 #khataDesktopTable td:nth-child(4) {
   white-space: nowrap !important;
-  min-width: 112px !important;
+  min-width: 102px !important;
 }
 
 #khataDesktopTable th:nth-child(1),
 #khataDesktopTable td:nth-child(1) {
-  min-width: 145px !important;
+  min-width: 130px !important;
 }
 
 #khataDesktopTable th:nth-child(5),
 #khataDesktopTable td:nth-child(5) {
-  min-width: 165px !important;
-  max-width: 245px !important;
+  min-width: 150px !important;
   white-space: normal !important;
+}
+
+#khataDesktopTable td:nth-child(5) .badge-tag {
+  white-space: normal !important;
+  word-break: break-word !important;
+  text-align: left !important;
+  display: inline-block !important;
+  max-width: 100% !important;
+  line-height: 1.35 !important;
 }
 
 .table-card-wrap {
@@ -2780,7 +2796,7 @@ body.high-contrast .form-control {
 .website-data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 14px;
   text-align: left;
 }
 
@@ -2788,13 +2804,13 @@ body.high-contrast .form-control {
   background-color: #EFE4D0;
   color: var(--text-primary);
   font-weight: 700;
-  padding: 12px 12px;
+  padding: 11px 10px;
   border-bottom: 1.5px solid var(--border-card);
   white-space: nowrap;
 }
 
 .website-data-table td {
-  padding: 12px 12px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
   vertical-align: middle !important;
