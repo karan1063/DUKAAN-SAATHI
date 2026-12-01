@@ -518,9 +518,12 @@
                   <p class="feed-subtitle" id="homeKhataSub" data-i18n="home_khata_sub">कुल बकाया उधार: <strong
                       id="homeKhataTotalDue">₹3,050</strong></p>
                 </div>
-                <button class="btn btn-secondary btn-sm" id="homeKhataViewAll" data-i18n="view_full_khata" onclick="app.switchTab('passbook')">
-                  पूरा खाता खोलें ➔
-                </button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnHomeQuickAddUdhaar" data-i18n="btn_quick_add">+ जोड़ें</button>
+                  <button class="btn btn-secondary btn-sm" id="homeKhataViewAll" data-i18n="view_full_khata" onclick="app.switchTab('passbook')">
+                    पूरा खाता खोलें ➔
+                  </button>
+                </div>
               </div>
               <div id="homeKhataFeedList" class="feed-items-list">
                 <!-- Rendered dynamically -->
@@ -534,9 +537,12 @@
                   <h2 class="feed-title" id="homeStockTitle" data-i18n="home_stock_title">दुकान स्टॉक व एक्सपायरी अलर्ट</h2>
                   <p class="feed-subtitle" id="homeStockSub" data-i18n="home_stock_sub">कम सामान और अगले महीने समाप्त होने वाली वस्तुएं</p>
                 </div>
-                <button class="btn btn-secondary btn-sm" id="homeStockViewAll" data-i18n="view_full_stock" onclick="app.switchTab('inventory')">
-                  पूरा स्टॉक देखें ➔
-                </button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnHomeQuickAddStock" data-i18n="btn_add_item">+ नया सामान</button>
+                  <button class="btn btn-secondary btn-sm" id="homeStockViewAll" data-i18n="view_full_stock" onclick="app.switchTab('inventory')">
+                    पूरा स्टॉक देखें ➔
+                  </button>
+                </div>
               </div>
               <div id="homeStockFeedList" class="feed-items-list">
                 <!-- Rendered dynamically -->
@@ -576,9 +582,13 @@
                 ग्राहकों का बकाया उधार देखें, भुगतान दर्ज करें और एक क्लिक में विनम्र व्हाट्सएप तकादा भेजें।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" id="btnRefreshKhata" data-i18n="btn_refresh" onclick="app.loadPassbook()">
-              रिफ्रेश करें
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddUdhaar" data-i18n="btn_add_udhaar">+ उधार जोड़ें</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnNewCustomer" data-i18n="btn_new_customer">+ नया ग्राहक</button>
+              <button class="btn btn-secondary btn-sm" id="btnRefreshKhata" data-i18n="btn_refresh" onclick="app.loadPassbook()">
+                रिफ्रेश करें
+              </button>
+            </div>
           </div>
 
           <!-- Khata Summary Cards -->
@@ -632,9 +642,12 @@
                 ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।
               </p>
             </div>
-            <button class="btn btn-secondary btn-sm" id="btnRefreshStock" data-i18n="btn_refresh" onclick="app.loadInventory()">
-              रिफ्रेश करें
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddStockItem" data-i18n="btn_add_item">+ नया सामान</button>
+              <button class="btn btn-secondary btn-sm" id="btnRefreshStock" data-i18n="btn_refresh" onclick="app.loadInventory()">
+                रिफ्रेश करें
+              </button>
+            </div>
           </div>
 
           <!-- Filter & Search Bar -->
@@ -648,6 +661,12 @@
               <button class="filter-tab-btn" data-filter="low" id="btnFilterStockLow" data-i18n="filter_stock_low">कम स्टॉक अलर्ट</button>
               <button class="filter-tab-btn" data-filter="expiring" id="btnFilterStockExp" data-i18n="filter_stock_exp">जल्द एक्सपायरी</button>
             </div>
+          </div>
+
+          <!-- Section Header + Add Item Action for Current View -->
+          <div id="stockSectionActionBar" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+            <h2 id="stockSectionTitle" style="font-size:1.05rem; font-weight:800; color:var(--text-primary);" data-i18n="stock_sec_all">सभी सामान</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSectionAddStockItem" data-i18n="btn_add_item">+ नया सामान</button>
           </div>
 
           <!-- Cards Grid for Stock (3 columns on desktop, 2 on tablet, 1 on mobile) -->
@@ -961,6 +980,130 @@
           व्हाट्सएप पर भेजें
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CUSTOMER / ADD UDHAAR ================= -->
+  <div id="customerModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="customerModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">ग्राहक / उधार जोड़ें</h3>
+        <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
+      </div>
+      <form id="formCustomerModal">
+        <input type="hidden" id="custModalMode" value="new">
+        <input type="hidden" id="custEditId" value="">
+
+        <div class="form-group" id="custSelectGroup" style="margin-bottom:12px; display:none;">
+          <label class="form-label" for="custSelectExisting" data-i18n="cust_lbl_select">ग्राहक चुनें</label>
+          <select id="custSelectExisting" class="form-control"></select>
+        </div>
+
+        <div class="form-group" id="custNameGroup" style="margin-bottom:12px;">
+          <label class="form-label" for="custNameInput" data-i18n="cust_lbl_name">ग्राहक का नाम</label>
+          <input type="text" id="custNameInput" class="form-control" required>
+        </div>
+
+        <div class="form-group" id="custPhoneGroup" style="margin-bottom:12px;">
+          <label class="form-label" for="custPhoneInput" data-i18n="cust_lbl_phone">फोन नंबर (10 अंक)</label>
+          <input type="tel" id="custPhoneInput" class="form-control" inputmode="numeric" maxlength="10" placeholder="9000000010">
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="custAmountInput" data-i18n="cust_lbl_amount">उधार राशि (₹)</label>
+          <input type="number" id="custAmountInput" class="form-control" min="0" step="1" value="0" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="custItemsInput" data-i18n="cust_lbl_items">सामान विवरण</label>
+          <input type="text" id="custItemsInput" class="form-control" placeholder="जैसे: 5kg आटा, 1L तेल">
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="custDueInput" data-i18n="cust_lbl_due">वापसी की तारीख</label>
+          <input type="date" id="custDueInput" class="form-control">
+        </div>
+
+        <div id="custModalError" style="color:var(--danger); font-size:0.85rem; margin-bottom:10px; display:none;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_cancel">रद्द करें</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btn_save">सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD / EDIT STOCK ITEM ================= -->
+  <div id="stockItemModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="stockItemModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);">नया स्टॉक सामान</h3>
+        <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
+      </div>
+      <form id="formStockItemModal">
+        <input type="hidden" id="stockEditId" value="">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="stockNameInput" data-i18n="stock_lbl_name">सामान का नाम</label>
+          <input type="text" id="stockNameInput" class="form-control" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label" for="stockQtyInput" data-i18n="stock_lbl_qty">मात्रा</label>
+            <input type="number" id="stockQtyInput" class="form-control" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stockUnitInput" data-i18n="stock_lbl_unit">इकाई</label>
+            <input type="text" id="stockUnitInput" class="form-control" value="packet" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label" for="stockPriceInput" data-i18n="stock_lbl_price">कीमत (₹)</label>
+            <input type="number" id="stockPriceInput" class="form-control" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stockLowLimitInput" data-i18n="stock_lbl_low_limit">कम स्टॉक सीमा</label>
+            <input type="number" id="stockLowLimitInput" class="form-control" min="1" step="1" value="5" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+          <div class="form-group">
+            <label class="form-label" for="stockExpiryInput" data-i18n="stock_lbl_expiry">एक्सपायरी तारीख</label>
+            <input type="date" id="stockExpiryInput" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stockSupplierInput" data-i18n="stock_lbl_supplier">सप्लायर</label>
+            <input type="text" id="stockSupplierInput" class="form-control" placeholder="General Store">
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_cancel">रद्द करें</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btn_save">सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RESTOCK ITEM ================= -->
+  <div id="restockModal" class="generic-modal">
+    <div class="generic-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="restockModalTitle" style="font-size:1.25rem; font-weight:800; color:var(--text-primary);" data-i18n="restock_modal_title">स्टॉक बढ़ाएं</h3>
+        <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
+      </div>
+      <form id="formRestockModal">
+        <input type="hidden" id="restockItemId" value="">
+        <div id="restockItemNameDisplay" style="font-weight:800; font-size:1.1rem; margin-bottom:12px;">...</div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="restockAddQtyInput" data-i18n="restock_lbl_add_qty">कितनी मात्रा जोड़नी है?</label>
+          <input type="number" id="restockAddQtyInput" class="form-control" min="1" step="1" value="10" required>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_cancel">रद्द करें</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btn_save">सेव करें</button>
+        </div>
+      </form>
     </div>
   </div>
 

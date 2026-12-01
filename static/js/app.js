@@ -517,11 +517,18 @@ class DukaanSaathiApp {
     setTxt('ordersPageSub', this.t('orders_page_sub', 'सप्लायर से रवाना हुए आर्डर की स्थिति और आने का अनुमानित समय'));
     setTxt('pageSubOrders', this.t('orders_page_sub', 'सप्लायर से रवाना हुए आर्डर की स्थिति और आने का अनुमानित समय'));
 
-    // Refresh Buttons
+    // Refresh Buttons & Quick Action Buttons
     setTxt('btnRefreshKhata', this.t('btn_refresh', 'रिफ्रेश करें'));
     setTxt('btnRefreshStock', this.t('btn_refresh', 'रिफ्रेश करें'));
     setTxt('btnRefreshWholesale', this.t('btn_refresh', 'रिफ्रेश करें'));
     setTxt('btnRefreshOrders', this.t('btn_refresh', 'रिफ्रेश करें'));
+    setTxt('btnHomeQuickAddUdhaar', this.t('btn_quick_add', '+ जोड़ें'));
+    setTxt('btnHomeQuickAddStock', this.t('btn_add_item', '+ नया सामान'));
+    setTxt('btnAddUdhaar', this.t('btn_add_udhaar', '+ उधार जोड़ें'));
+    setTxt('btnNewCustomer', this.t('btn_new_customer', '+ नया ग्राहक'));
+    setTxt('btnAddStockItem', this.t('btn_add_item', '+ नया सामान'));
+    setTxt('btnSectionAddStockItem', this.t('btn_add_item', '+ नया सामान'));
+    this._updateStockSectionHeader();
 
     // Category pills
     setTxt('catAll', this.t('cat_all', 'सभी (All)'));
@@ -750,11 +757,45 @@ class DukaanSaathiApp {
     document.getElementById('btnShowLogin')?.addEventListener('click', () => this._toggleAuthView('login'));
 
     // Enforce numeric-only typing up to maxlength for phone and PIN inputs
-    ['kiranaPhoneInput', 'wholesalerPhoneInput', 'regPhone', 'kiranaPinInput', 'wholesalerPinInput', 'regPin', 'regConfirmPin'].forEach(id => {
+    ['kiranaPhoneInput', 'wholesalerPhoneInput', 'regPhone', 'kiranaPinInput', 'wholesalerPinInput', 'regPin', 'regConfirmPin', 'custPhoneInput'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', (e) => {
         const max = parseInt(e.target.getAttribute('maxlength') || '10', 10);
         e.target.value = e.target.value.replace(/\D/g, '').slice(0, max);
       });
+    });
+
+    // Phase 4: Khata & Stock CRUD Triggers
+    document.getElementById('btnHomeQuickAddUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
+    document.getElementById('btnAddUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
+    document.getElementById('btnNewCustomer')?.addEventListener('click', () => this.openCustomerModal('new'));
+
+    document.getElementById('btnHomeQuickAddStock')?.addEventListener('click', () => this.openStockItemModal());
+    document.getElementById('btnAddStockItem')?.addEventListener('click', () => this.openStockItemModal());
+    document.getElementById('btnSectionAddStockItem')?.addEventListener('click', () => this.openStockItemModal());
+
+    document.getElementById('custSelectExisting')?.addEventListener('change', (e) => {
+      const isNew = e.target.value === '__new__';
+      const nameGrp = document.getElementById('custNameGroup');
+      const phoneGrp = document.getElementById('custPhoneGroup');
+      const nameInp = document.getElementById('custNameInput');
+      if (nameGrp) nameGrp.style.display = isNew ? 'block' : 'none';
+      if (phoneGrp) phoneGrp.style.display = isNew ? 'block' : 'none';
+      if (nameInp) nameInp.required = isNew;
+    });
+
+    document.getElementById('formCustomerModal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleCustomerModalSubmit();
+    });
+
+    document.getElementById('formStockItemModal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleStockItemModalSubmit();
+    });
+
+    document.getElementById('formRestockModal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleRestockModalSubmit();
     });
   }
 
@@ -901,12 +942,10 @@ class DukaanSaathiApp {
           }).join('');
 
           stockFeed.querySelectorAll('.btn-feed-reorder').forEach(b => {
-            b.addEventListener('click', (e) => {
+            b.addEventListener('click', async (e) => {
               const supplier = e.currentTarget.getAttribute('data-supplier');
               const name = e.currentTarget.getAttribute('data-name');
-              const cmd = `${supplier} से 5 पैकेट ${name} बुक करो`;
-              this.openVoiceModal(false);
-              this.voiceEngine.simulateCommand(cmd);
+              await this._openWholesalerForSupplierOrPrompt(supplier, name);
             });
           });
         }
@@ -1479,7 +1518,7 @@ class DukaanSaathiApp {
             <td>📅 ${dueDate}</td>
             <td>${borrowedList}</td>
             <td style="text-align: right;">
-              <div style="display:inline-flex; gap:8px;">
+              <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                 <button class="btn btn-whatsapp btn-sm btn-table-wa" 
                   data-name="${name}" 
                   data-phone="${c.phone}" 
@@ -1491,6 +1530,18 @@ class DukaanSaathiApp {
                   data-id="${c.id}" 
                   data-name="${name}">
                   ${this.t('btn_record_payment', 'Record Payment')}
+                </button>
+                ${!isCleared ? `
+                <button class="btn btn-primary btn-sm btn-table-paid"
+                  data-id="${c.id}"
+                  data-name="${name}">
+                  ✓ ${this.t('btn_mark_paid', 'Mark Paid')}
+                </button>` : ''}
+                <button class="btn btn-secondary btn-sm btn-table-edit" data-id="${c.id}">
+                  ✏️ ${this.t('btn_edit', 'Edit')}
+                </button>
+                <button class="btn btn-danger btn-sm btn-table-delete" data-id="${c.id}">
+                  🗑️ ${this.t('btn_delete', 'Delete')}
                 </button>
               </div>
             </td>
@@ -1513,6 +1564,39 @@ class DukaanSaathiApp {
           const id = e.currentTarget.getAttribute('data-id');
           const name = e.currentTarget.getAttribute('data-name');
           this.showPaymentModal(id, name);
+        });
+      });
+
+      tbody.querySelectorAll('.btn-table-paid').forEach(b => {
+        b.addEventListener('click', async (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const res = await API.markCustomerPaid(id);
+          if (res.success) {
+            this.showToast(this.t('toast_marked_paid', 'Marked as paid!'));
+            await this.loadPassbook();
+            await this.loadDashboardData();
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-table-edit').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const customer = customers.find(x => String(x.id) === String(id));
+          if (customer) this.openCustomerModal('edit', customer);
+        });
+      });
+
+      tbody.querySelectorAll('.btn-table-delete').forEach(b => {
+        b.addEventListener('click', async (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          if (!confirm(this.t('confirm_delete_cust', 'Delete this customer from Khata Book?'))) return;
+          const res = await API.deleteCustomer(id);
+          if (res.success) {
+            this.showToast(this.t('toast_cust_deleted', 'Customer deleted.'));
+            await this.loadPassbook();
+            await this.loadDashboardData();
+          }
         });
       });
 
@@ -1573,15 +1657,136 @@ class DukaanSaathiApp {
         this.voiceEngine.speak(confirmSpeech, isHi ? 'hindi' : 'english');
         this.showToast(this.t('toast_payment_success', isHi ? `भुगतान ${this.formatCurrency(amt)} दर्ज हुआ!` : 'Payment recorded successfully.'));
         await this.loadPassbook();
+        await this.loadDashboardData();
       }
     };
   }
 
+  async openCustomerModal(mode = 'new', customer = null) {
+    const modal = document.getElementById('customerModal');
+    if (!modal) return;
+    const isHi = this.currentLang === 'hindi';
+
+    document.getElementById('custModalMode').value = mode;
+    document.getElementById('custEditId').value = customer ? customer.id : '';
+    const errEl = document.getElementById('custModalError');
+    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+
+    const titleEl = document.getElementById('customerModalTitle');
+    const selectGrp = document.getElementById('custSelectGroup');
+    const selectEl = document.getElementById('custSelectExisting');
+    const nameGrp = document.getElementById('custNameGroup');
+    const phoneGrp = document.getElementById('custPhoneGroup');
+    const nameInp = document.getElementById('custNameInput');
+    const phoneInp = document.getElementById('custPhoneInput');
+    const amtInp = document.getElementById('custAmountInput');
+    const itemsInp = document.getElementById('custItemsInput');
+    const dueInp = document.getElementById('custDueInput');
+
+    const defaultDue = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+
+    if (mode === 'edit' && customer) {
+      if (titleEl) titleEl.textContent = this.t('cust_modal_edit_title', 'Edit Customer');
+      if (selectGrp) selectGrp.style.display = 'none';
+      if (nameGrp) nameGrp.style.display = 'block';
+      if (phoneGrp) phoneGrp.style.display = 'block';
+      if (nameInp) { nameInp.value = customer.customer_name || ''; nameInp.required = true; }
+      if (phoneInp) phoneInp.value = String(customer.phone || '').replace(/\D/g, '').slice(-10);
+      if (amtInp) amtInp.value = customer.udhaar_balance || 0;
+      if (itemsInp) itemsInp.value = (customer.borrowed_items || []).map(b => b.item || b.item_en).filter(Boolean).join(', ');
+      if (dueInp) dueInp.value = (customer.due_date || defaultDue).split('T')[0];
+    } else if (mode === 'udhaar') {
+      if (titleEl) titleEl.textContent = this.t('cust_modal_udhaar_title', 'Add Udhaar');
+      const pb = await API.getPassbook();
+      const list = pb.customers || [];
+      if (selectEl) {
+        selectEl.innerHTML = list.map(c => {
+          const cname = isHi ? (c.customer_name_hindi || c.customer_name) : c.customer_name;
+          return `<option value="${c.id}">${cname} (${this.formatCurrency(c.udhaar_balance)})</option>`;
+        }).join('') + `<option value="__new__">${this.t('cust_opt_new', '-- Add New Customer --')}</option>`;
+        if (list.length > 0) {
+          selectEl.value = list[0].id;
+          if (nameGrp) nameGrp.style.display = 'none';
+          if (phoneGrp) phoneGrp.style.display = 'none';
+          if (nameInp) nameInp.required = false;
+        } else {
+          selectEl.value = '__new__';
+          if (nameGrp) nameGrp.style.display = 'block';
+          if (phoneGrp) phoneGrp.style.display = 'block';
+          if (nameInp) nameInp.required = true;
+        }
+      }
+      if (selectGrp) selectGrp.style.display = 'block';
+      if (nameInp) nameInp.value = '';
+      if (phoneInp) phoneInp.value = '9000000010';
+      if (amtInp) amtInp.value = '100';
+      if (itemsInp) itemsInp.value = '';
+      if (dueInp) dueInp.value = defaultDue;
+    } else {
+      if (titleEl) titleEl.textContent = this.t('cust_modal_add_title', 'New Customer');
+      if (selectGrp) selectGrp.style.display = 'none';
+      if (nameGrp) nameGrp.style.display = 'block';
+      if (phoneGrp) phoneGrp.style.display = 'block';
+      if (nameInp) { nameInp.value = ''; nameInp.required = true; }
+      if (phoneInp) phoneInp.value = '9000000010';
+      if (amtInp) amtInp.value = '0';
+      if (itemsInp) itemsInp.value = '';
+      if (dueInp) dueInp.value = defaultDue;
+    }
+
+    modal.classList.add('active');
+  }
+
+  async handleCustomerModalSubmit() {
+    const mode = document.getElementById('custModalMode')?.value || 'new';
+    const editId = document.getElementById('custEditId')?.value || '';
+    const selectedId = document.getElementById('custSelectExisting')?.value || '__new__';
+    const name = document.getElementById('custNameInput')?.value.trim() || '';
+    const phoneDigits = (document.getElementById('custPhoneInput')?.value || '').replace(/\D/g, '').slice(-10) || '9000000010';
+    const amount = parseFloat(document.getElementById('custAmountInput')?.value || '0') || 0;
+    const items = document.getElementById('custItemsInput')?.value.trim() || '';
+    const dueDate = document.getElementById('custDueInput')?.value || '';
+    const errEl = document.getElementById('custModalError');
+
+    const showErr = (msg) => {
+      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+    };
+
+    if (mode === 'edit' && editId) {
+      if (!name) { showErr(this.t('reg_err_owner', 'Name is required.')); return; }
+      await API.updateCustomer(editId, { name, phone: phoneDigits, amount, items, dueDate });
+    } else if (mode === 'udhaar' && selectedId !== '__new__') {
+      if (amount <= 0) { showErr(this.t('उधार राशि 0 से अधिक होनी चाहिए।', 'Udhaar amount must be greater than 0.')); return; }
+      await API.addUdhaar(selectedId, amount, items, dueDate);
+    } else {
+      if (!name) { showErr(this.t('कृपया ग्राहक का नाम दर्ज करें।', 'Please enter customer name.')); return; }
+      await API.addCustomer({ name, phone: phoneDigits, amount, items, dueDate });
+    }
+
+    document.getElementById('customerModal')?.classList.remove('active');
+    this.showToast(this.t('toast_cust_saved', 'Customer saved!'));
+    await this.loadPassbook();
+    await this.loadDashboardData();
+  }
+
   // ================= 2. STOCK & EXPIRY (CARD GRID) =================
+  _updateStockSectionHeader() {
+    const titleEl = document.getElementById('stockSectionTitle');
+    if (!titleEl) return;
+    if (this.inventoryFilter === 'low') {
+      titleEl.textContent = this.t('stock_sec_low', 'Low Stock');
+    } else if (this.inventoryFilter === 'expiring') {
+      titleEl.textContent = this.t('stock_sec_exp', 'Expiring Soon');
+    } else {
+      titleEl.textContent = this.t('stock_sec_all', 'All Items');
+    }
+  }
+
   async loadInventory() {
     const container = document.getElementById('stockCardsGrid');
     if (!container) return;
 
+    this._updateStockSectionHeader();
     container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px;">${this.t('स्टॉक लोड हो रहा है...', 'Loading Stock...')}</div>`;
 
     try {
@@ -1671,27 +1876,169 @@ class DukaanSaathiApp {
               </div>
             </div>
 
-            <button class="btn btn-primary btn-block btn-stock-reorder" 
-              data-name="${name}" 
-              data-supplier="${i.supplier_wholesaler}">
-              ${this.t('btn_reorder_stock', 'Order Wholesale')}
-            </button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+              <button class="btn btn-primary btn-sm btn-stock-restock" style="flex:1;" data-id="${i.id}" data-name="${name}">
+                ${this.t('btn_restock', 'Restock (+Qty)')}
+              </button>
+              <button class="btn btn-secondary btn-sm btn-stock-edit" data-id="${i.id}">
+                ✏️ ${this.t('btn_edit', 'Edit')}
+              </button>
+              <button class="btn btn-danger btn-sm btn-stock-delete" data-id="${i.id}">
+                🗑️
+              </button>
+              <button class="btn btn-secondary btn-sm btn-block btn-stock-reorder"
+                data-name="${name}" 
+                data-supplier="${i.supplier_wholesaler}">
+                🛒 ${this.t('btn_reorder_stock', 'Order Wholesale')}
+              </button>
+            </div>
           </div>
         `;
       }).join('');
 
-      container.querySelectorAll('.btn-stock-reorder').forEach(b => {
+      container.querySelectorAll('.btn-stock-restock').forEach(b => {
         b.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const name = e.currentTarget.getAttribute('data-name');
+          this.openRestockModal(id, name);
+        });
+      });
+
+      container.querySelectorAll('.btn-stock-edit').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const item = items.find(x => String(x.id) === String(id));
+          if (item) this.openStockItemModal(item);
+        });
+      });
+
+      container.querySelectorAll('.btn-stock-delete').forEach(b => {
+        b.addEventListener('click', async (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          if (!confirm(this.t('confirm_delete_stock', 'Delete this item from stock?'))) return;
+          const res = await API.deleteInventoryItem(id);
+          if (res.success) {
+            this.showToast(this.t('toast_stock_deleted', 'Stock item deleted.'));
+            await this.loadInventory();
+            await this.loadDashboardData();
+          }
+        });
+      });
+
+      container.querySelectorAll('.btn-stock-reorder').forEach(b => {
+        b.addEventListener('click', async (e) => {
           const supplier = e.currentTarget.getAttribute('data-supplier');
           const name = e.currentTarget.getAttribute('data-name');
-          const cmd = `${supplier} से 5 पैकेट ${name} बुक करो`;
-          this.openVoiceModal(false);
-          this.voiceEngine.simulateCommand(cmd);
+          await this._openWholesalerForSupplierOrPrompt(supplier, name);
         });
       });
 
     } catch (e) {
       container.innerHTML = `<div style="grid-column:1/-1; color:var(--danger); text-align:center; padding:32px;">Error: ${e.message}</div>`;
+    }
+  }
+
+  openStockItemModal(item = null) {
+    const modal = document.getElementById('stockItemModal');
+    if (!modal) return;
+    const isEdit = !!item;
+    document.getElementById('stockEditId').value = isEdit ? item.id : '';
+    document.getElementById('stockItemModalTitle').textContent = isEdit
+      ? this.t('stock_modal_edit_title', 'Edit Stock Item')
+      : this.t('stock_modal_add_title', 'Add Stock Item');
+
+    const defaultExp = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
+    document.getElementById('stockNameInput').value = isEdit ? (item.name_hinglish || item.name_hindi || '') : '';
+    document.getElementById('stockQtyInput').value = isEdit ? (item.current_stock ?? 0) : 10;
+    document.getElementById('stockUnitInput').value = isEdit ? (item.unit_hinglish || item.unit_hindi || 'packet') : 'packet';
+    document.getElementById('stockPriceInput').value = isEdit ? (item.selling_price ?? item.cost_price ?? 50) : 50;
+    document.getElementById('stockLowLimitInput').value = isEdit ? (item.low_stock_threshold ?? 5) : 5;
+    document.getElementById('stockExpiryInput').value = isEdit && item.expiry_date ? String(item.expiry_date).split('T')[0] : defaultExp;
+    document.getElementById('stockSupplierInput').value = isEdit ? (item.supplier_wholesaler || '') : 'General Store';
+
+    modal.classList.add('active');
+  }
+
+  async handleStockItemModalSubmit() {
+    const editId = document.getElementById('stockEditId')?.value || '';
+    const name = document.getElementById('stockNameInput')?.value.trim() || '';
+    if (!name) return;
+
+    const quantity = parseFloat(document.getElementById('stockQtyInput')?.value || '0') || 0;
+    const unit = document.getElementById('stockUnitInput')?.value.trim() || 'packet';
+    const price = parseFloat(document.getElementById('stockPriceInput')?.value || '0') || 0;
+    const lowStockLimit = parseFloat(document.getElementById('stockLowLimitInput')?.value || '5') || 5;
+    const expiryDate = document.getElementById('stockExpiryInput')?.value || '';
+    const supplier = document.getElementById('stockSupplierInput')?.value.trim() || 'General Store';
+
+    if (editId) {
+      await API.updateInventoryItem(editId, {
+        name,
+        quantity,
+        unit,
+        price,
+        lowStockLimit,
+        expiryDate,
+        supplier
+      });
+    } else {
+      await API.addInventoryItem({
+        name,
+        quantity,
+        unit,
+        price,
+        lowStockLimit,
+        expiryDate,
+        supplier
+      });
+    }
+
+    document.getElementById('stockItemModal')?.classList.remove('active');
+    this.showToast(this.t('toast_stock_saved', 'Stock item saved!'));
+    await this.loadInventory();
+    await this.loadDashboardData();
+  }
+
+  openRestockModal(itemId, itemName) {
+    const modal = document.getElementById('restockModal');
+    if (!modal) return;
+    document.getElementById('restockItemId').value = itemId;
+    document.getElementById('restockItemNameDisplay').textContent = itemName;
+    document.getElementById('restockAddQtyInput').value = 10;
+    modal.classList.add('active');
+  }
+
+  async handleRestockModalSubmit() {
+    const itemId = document.getElementById('restockItemId')?.value;
+    const addQty = parseFloat(document.getElementById('restockAddQtyInput')?.value || '0');
+    if (!itemId || addQty <= 0) return;
+    const res = await API.restockInventoryItem(itemId, addQty);
+    if (res.success) {
+      document.getElementById('restockModal')?.classList.remove('active');
+      this.showToast(this.t('toast_stock_restocked', 'Stock updated!'));
+      await this.loadInventory();
+      await this.loadDashboardData();
+    }
+  }
+
+  async _openWholesalerForSupplierOrPrompt(supplierName, itemName = '') {
+    try {
+      const res = await API.getWholesalers();
+      const list = res.wholesalers || [];
+      const q = String(supplierName || '').toLowerCase().trim();
+      const matched = q ? list.find(w => {
+        const hay = `${w.id} ${w.name} ${w.name_hinglish} ${w.name_hindi}`.toLowerCase();
+        return hay.includes(q) || q.includes(String(w.name_hinglish || w.name || '').toLowerCase());
+      }) : null;
+
+      if (matched) {
+        await this.showWholesalerCatalogModal(matched.id, itemName);
+      } else {
+        this.switchTab('wholesalers');
+        this.showToast(this.t('कृपया थोक सप्लायर चुनें।', 'Please select a wholesaler to order from.'));
+      }
+    } catch (e) {
+      this.switchTab('wholesalers');
     }
   }
 
