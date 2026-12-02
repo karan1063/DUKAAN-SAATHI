@@ -149,7 +149,10 @@
   const STOPWORDS = new Set([
     'hai', 'hain', 'kya', 'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'me', 'mein', 'par', 'pe', 'to', 'bhi',
     'karo', 'kar', 'dikhao', 'batao', 'kholo', 'de', 'do', 'dena', 'lena', 'mere', 'mera', 'meri',
-    'liye', 'liya', 'diye', 'diya', 'kiye', 'gaya', 'gayi', 'gaye',
+    'liye', 'liya', 'diye', 'diya', 'kiye', 'gaya', 'gayi', 'gaye', 'tha', 'the', 'thi',
+    'bhai', 'bhaiya', 'paise', 'paisa', 'wapas', 'waapas', 'lauta', 'cancel', 'radd', 'record', 'khatm', 'khatam',
+    'pack', 'packs', 'packet', 'packets', 'pure', 'fresh', 'fine', 'super', 'premium', 'special', 'gold', 'taaza',
+    'masti', 'quick', 'strong', 'total', 'good', 'gram', 'litre', 'liter', 'kilo', 'bottle', 'bottles',
     'aap', 'the', 'and', 'for', 'are', 'you', 'how', 'much', 'left', 'what', 'where', 'this', 'that',
     'book', 'kam', 'low', 'add', 'call', 'show', 'open', 'khata', 'khatabook', 'passbook', 'stock', 'order'
   ]);
@@ -442,8 +445,9 @@
     }
 
     // Dynamic fallback: match any custom item already in the shop's inventory
+    const invSkip = new Set(['tata', 'mdh', 'everest', 'amul', 'fortune', 'madhur', 'britannia', 'nestle', 'india', 'gate', 'shuddh', 'whole', 'wheat', 'kachi', 'ghani', 'sampann', 'feast', 'thick', 'moti', 'original', 'iodised', 'chakki', 'crystal', 'toned', 'glucose', 'pasteurised', 'malai', 'nashik']);
     for (const inv of (inventory || [])) {
-      const candWords = normalizeText(`${inv.name_hinglish} ${inv.name_hindi}`).split(' ').filter(w => w.length >= 3 && !STOPWORDS.has(w));
+      const candWords = normalizeText(`${inv.name_hinglish} ${inv.name_hindi}`).split(' ').filter(w => w.length >= 3 && !STOPWORDS.has(w) && !invSkip.has(w));
       for (const cw of candWords) {
         if (tokens.includes(cw) || (cw.length >= 4 && tokens.some(t => fuzzyWordMatch(t, cw)))) {
           return cw;
@@ -821,6 +825,50 @@
       }
     }
 
+    if (followUpContext && followUpContext.type === 'cancel_khata_customer') {
+      const matched = matchCustomer(norm, passbook);
+      if (matched) {
+        const amt = Number(followUpContext.amount || 0);
+        const prevBal = Number(matched.udhaar_balance || 0);
+        if (amt > 0 && prevBal > 0 && amt < prevBal) {
+          const remBal = prevBal - amt;
+          return makeReply('record_payment', {
+            raw,
+            action: 'execute_payment',
+            target_tab: 'passbook',
+            auto_execute: true,
+            requires_confirmation: false,
+            parameters: { customer_id: matched.id, customer_name: matched.customer_name, customer_name_hindi: matched.customer_name_hindi || matched.customer_name, amount_paid: amt, previous_balance: prevBal, remaining_balance: remBal },
+            action_payload: { customer_id: matched.id, amount: amt, note: `Voice return ₹${amt}` },
+            sumHi: `${matched.customer_name_hindi || matched.customer_name} से ₹${amt} वापस जमा`,
+            sumEn: `Recorded ₹${amt} return from ${matched.customer_name}`,
+            hi: `${matched.customer_name_hindi || matched.customer_name} के ₹${amt} वापस जमा हो गए। शेष ₹${remBal}।`,
+            en: `Recorded ₹${amt} return from ${matched.customer_name}. Remaining ₹${remBal}.`
+          });
+        }
+        return makeReply('remove_customer', {
+          raw,
+          action: 'execute_remove_customer',
+          target_tab: 'passbook',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            customer_id: matched.id,
+            customer_name: matched.customer_name,
+            customer_name_hindi: matched.customer_name_hindi || matched.customer_name
+          },
+          action_payload: {
+            customer_id: matched.id,
+            customer_name: matched.customer_name
+          },
+          sumHi: `${matched.customer_name_hindi || matched.customer_name} का रिकॉर्ड कैंसल हुआ`,
+          sumEn: `Cancelled Khata record for ${matched.customer_name}`,
+          hi: `${matched.customer_name_hindi || matched.customer_name} का उधार रिकॉर्ड कैंसल/हटा दिया गया।`,
+          en: `Cancelled and removed ${matched.customer_name}'s Khata record.`
+        });
+      }
+    }
+
     if (followUpContext && followUpContext.type === 'mark_expiring_confirm') {
       const isYes = hasAnyKeyword(norm, ['haan', 'han', 'yes', 'ok', 'okay', 'theek', 'thik', 'karo', 'haa', 'हाँ', 'हां', 'जी', 'ठीक']);
       const matchedTerm = detectProductQuery(norm, inventory);
@@ -1029,24 +1077,29 @@
       });
     }
 
-    // 4. KHATA MUTATIONS (Auto-execute directly by voice: Udhaar add, Payment, Mark Paid, Remove Customer)
-    const isKhataContext = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
-    const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट']);
+    // 4. KHATA MUTATIONS (Auto-execute directly by voice: Udhaar add, Payment/Return, Mark Paid, Cancel/Remove Record)
+    const isKhataContext = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'record', 'रिकॉर्ड', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
+    const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'cancel', 'radd', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट', 'कैंसल', 'रद्द']);
     const isClearPaidVerb = hasAnyKeyword(norm, ['clear', 'chukta', 'chuka', 'zero', 'नील', 'चुकता', 'साफ']) && !firstNum;
-    const isUdhaarLiye = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'उधार']) && hasAnyKeyword(norm, ['liye', 'liya', 'लिए', 'लिया']);
+    const hasReturnCue = hasAnyKeyword(norm, ['wapas', 'waapas', 'lauta', 'jama', 'paid', 'payment', 'received', 'वापस', 'लौटा', 'जमा', 'भुगतान', 'पेमेंट']);
+    const isUdhaarLiye = !hasReturnCue && !isRemoveVerb && hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'उधार']) && hasAnyKeyword(norm, ['liye', 'liya', 'लिए', 'लिया']);
     const isUthaVerb = hasAnyKeyword(norm, ['utha', 'leke', 'le gaya', 'le gayi', 'le gaye', 'उठा', 'लेकर', 'ले गया', 'ले गई']);
-    const isPaymentVerb = !isUdhaarLiye && !isUthaVerb && hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
+    const isPaymentVerb = !isUdhaarLiye && (hasReturnCue || (!isUthaVerb && hasAnyKeyword(norm, ['diye', 'दिए'])));
     const isQueryVerb = hasAnyKeyword(norm, ['kitna', 'kitni', 'baki', 'baaki', 'owe', 'check', 'dikhao', 'batao', 'कितना', 'कितनी', 'बाकी', 'दिखाओ', 'बताओ']);
     const hasUdhaarWord = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'credit', 'उधार', 'उधारी']);
 
-    // 4A. Remove customer from Khata ("Ramesh ko khata se hatao", "Delete Mohan from khata")
-    if (isRemoveVerb && (matchedCust || (isKhataContext && !prodTerm)) && !hasAnyKeyword(norm, ['stock', 'स्टॉक'])) {
+    // 4A. Cancel / Remove customer record from Khata ("Ramesh ko khata se hatao", "X ne Y udhaar liya tha wo lauta diya cancel kar de")
+    const isPartialReturnWithCancel = !!(matchedCust && hasReturnCue && firstNum && Number(matchedCust.udhaar_balance || 0) > firstNum);
+    if (isRemoveVerb && !isPartialReturnWithCancel && (matchedCust || (isKhataContext && !prodTerm)) && !hasAnyKeyword(norm, ['stock', 'expire', 'expiry', 'expiring', 'स्टॉक', 'एक्सपायर', 'एक्सपायरी'])) {
       if (!matchedCust) {
+        const pendingCusts = passbook.filter(c => Number(c.udhaar_balance || 0) > 0);
+        const suggPool = pendingCusts.length ? pendingCusts : passbook;
         return makeReply('missing_info', {
           raw,
-          hi: 'किस ग्राहक को खाता बुक से हटाना है?',
-          en: 'Which customer should be removed from Khata Book?',
-          suggestions: passbook.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko khata se hatao` }))
+          follow_up_context: { type: 'cancel_khata_customer', amount: firstNum || 0 },
+          hi: 'किस ग्राहक का उधार रिकॉर्ड कैंसल/हटाना है? नाम बोलें।',
+          en: 'Which customer\'s udhaar record should be cancelled? Say the name.',
+          suggestions: suggPool.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko khata se hatao` }))
         });
       }
       return makeReply('remove_customer', {
@@ -1064,10 +1117,10 @@
           customer_id: matchedCust.id,
           customer_name: matchedCust.customer_name
         },
-        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} को खाता से हटाना`,
-        sumEn: `Remove ${matchedCust.customer_name} from Khata`,
-        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} को खाता बुक से हटा दिया गया।`,
-        en: `Removed ${matchedCust.customer_name} from Khata Book.`
+        sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का रिकॉर्ड कैंसल हुआ`,
+        sumEn: `Cancelled Khata record for ${matchedCust.customer_name}`,
+        hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का उधार रिकॉर्ड कैंसल कर दिया गया।`,
+        en: `Cancelled and removed ${matchedCust.customer_name}'s record from Khata Book.`
       });
     }
 
@@ -1337,6 +1390,35 @@
       });
     }
 
+    // 6B-0. Cancel / Clear Expiry Alert ("Bread ka expiry alert cancel karo", "Milk ko expiry list se hatao")
+    const hasExpiryCueWord = hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'alert', 'reminder', 'एक्सपायर', 'एक्सपायरी', 'अलर्ट', 'रिमाइंडर']);
+    const hasCancelExpiryVerb = hasAnyKeyword(norm, ['cancel', 'radd', 'clear', 'hatado', 'hatao', 'hata', 'remove', 'delete', 'कैंसल', 'रद्द', 'हटाओ', 'हटा', 'डिलीट']);
+    if (prodTerm && hasExpiryCueWord && hasCancelExpiryVerb && !hasAnyKeyword(norm, ['stock se', 'स्टॉक से'])) {
+      const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
+      if (existingInv) {
+        return makeReply('clear_expiry_alert', {
+          raw,
+          action: 'execute_clear_expiry',
+          target_tab: 'inventory',
+          filter: 'all',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            item_id: existingInv.id,
+            name: existingInv.name_hinglish,
+            name_hi: existingInv.name_hindi
+          },
+          action_payload: {
+            item_id: existingInv.id
+          },
+          sumHi: `${existingInv.name_hindi} का एक्सपायरी अलर्ट हटाया`,
+          sumEn: `Cleared expiry alert for ${existingInv.name_hinglish}`,
+          hi: `${existingInv.name_hindi} का एक्सपायरी रिमाइंडर हटा दिया गया।`,
+          en: `Cleared expiry alert for ${existingInv.name_hinglish}.`
+        });
+      }
+    }
+
     // 6B. Update Expiry Date ("Atta ki expiry 20 december kar do", "Chini ki expiry 10 December hai", "Expiry mein likho ki atta 15 March ko expire hoga")
     if (expiryDate && prodTerm && !isQueryVerb) {
       const invMatches = findMatchingInventory(prodTerm, inventory);
@@ -1379,12 +1461,12 @@
       }
     }
 
-    // 6C. Remove or Reduce Stock ("2 kilo atta kam karo", "5 packet maggi bik gaya", "Maggi ko stock se hatao")
+    // 6C. Remove or Reduce Stock ("2 kilo atta kam karo", "5 packet maggi bik gaya", "Maggi ko stock se hatao", "Atta ka stock cancel karo")
     const hasStockRemoveVerb = (
-      hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'reduce', 'minus', 'ghatao', 'हटाओ', 'निकालो', 'डिलीट', 'बिक', 'कम', 'घटाओ']) ||
+      hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'reduce', 'minus', 'ghatao', 'cancel', 'radd', 'हटाओ', 'निकालो', 'डिलीट', 'बिक', 'कम', 'घटाओ', 'कैंसल', 'रद्द']) ||
       norm.split(' ').some(t => ['bik', 'sold', 'used', 'kam'].includes(t))
     );
-    const hasExplicitDeleteStock = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'हटाओ', 'निकालो', 'डिलीट']);
+    const hasExplicitDeleteStock = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'cancel', 'radd', 'हटाओ', 'निकालो', 'डिलीट', 'कैंसल', 'रद्द']);
     const isOrderPhrase = hasAnyKeyword(norm, ['mangao', 'mangwa', 'mangva', 'order', 'book', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']);
     if (prodTerm && hasStockRemoveVerb && !matchedW && !isQueryVerb && !isOrderPhrase) {
       const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;

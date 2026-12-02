@@ -1490,6 +1490,8 @@ class DukaanSaathiApp {
             : `Booked ${qty} ${unit} of ${prodName} from ${wName}.`;
           this._startOrderSimulatedProgress(res.order.id);
           this.showToast(this.t(`ऑर्डर #${res.order.id} दर्ज हुआ!`, `Order #${res.order.id} placed!`));
+          await this.loadInventory();
+          await this.loadDashboardData();
           this.switchTab('orders');
         } else {
           this.showToast(res.error || 'Order placing failed');
@@ -1638,6 +1640,18 @@ class DukaanSaathiApp {
           summaryDetailsHtml = `
             <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
             <div class="action-details-row"><span>${this.t('नई एक्सपायरी तारीख', 'New Expiry')}:</span> <strong>${expDisp}</strong></div>
+          `;
+          this.showToast(confirmSpeech);
+        }
+      } else if (intent === 'clear_expiry_alert') {
+        const res = await API.updateInventoryItem(action_payload.item_id, { expiryDate: '' });
+        if (res.success) {
+          confirmSpeech = isHi
+            ? `${parameters.name_hi || parameters.name} का एक्सपायरी रिमाइंडर हटा दिया गया।`
+            : `Cleared expiry alert for ${parameters.name}.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('स्थिति', 'Status')}:</span> <strong style="color:#16A34A;">✓ ${this.t('एक्सपायरी अलर्ट हटाया गया', 'Alert Cleared')}</strong></div>
           `;
           this.showToast(confirmSpeech);
         }
@@ -2625,6 +2639,8 @@ class DukaanSaathiApp {
 
           document.getElementById('catalogModal')?.classList.remove('active');
           this._startOrderSimulatedProgress(res.order.id);
+          await this.loadInventory();
+          await this.loadDashboardData();
           const wLabel = isHi ? (w.name_hindi || w.name) : w.name;
           const toastMsg = this.t(
             `${wLabel} को ऑर्डर #${res.order.id} (${this.formatCurrency(res.order.total_amount)}) दर्ज हो गया!`,

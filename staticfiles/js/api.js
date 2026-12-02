@@ -527,6 +527,39 @@ const API = {
     };
 
     data.orders.unshift(order);
+
+    // Clear low-stock / expiry alerts for any inventory item replenished by this booking
+    if (Array.isArray(data.inventory)) {
+      const genericToks = new Set(['1kg', '2kg', '5kg', '10kg', '25kg', '30kg', '50kg', '100g', '200g', '400g', '500g', '1l', '15l', 'bag', 'bags', 'sack', 'pack', 'packs', 'packet', 'packets', 'carton', 'case', 'tin', 'tins', 'box', 'crate', 'bottle', 'bottles', 'super', 'fine', 'pure', 'fresh', 'desi', 'shuddh', 'premium', 'special', 'royal', 'sharma', 'gupta', 'bharat', 'laxmi', 'haldiram', 'bikanervala', 'everest', 'mdh', 'fortune', 'madhur', 'tata', 'amul', 'britannia', 'parle', 'nestle', 'dettol', 'colgate', 'surf', 'quick', 'wash', 'original', 'strong', 'teeth', 'powder', 'mix', 'masala']);
+      const getCoreTokens = (str, kws = []) => {
+        const raw = `${str || ''} ${(kws || []).join(' ')}`.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+        return [...new Set(raw.split(/\s+/).filter(t => t.length >= 3 && !genericToks.has(t)))];
+      };
+      const freshExpiry = window.DUKAAN_SEED.relativeIsoDate(90);
+
+      for (const ordered of validatedItems) {
+        const prodObj = (data.products || []).find(p => p.id === ordered.product_id);
+        const prodTokens = getCoreTokens(ordered.name_hinglish, prodObj?.keywords || []);
+        data.inventory = data.inventory.map(inv => {
+          if (prodObj?.category === 'namkeen' && inv.category !== 'namkeen') return inv;
+          if (prodObj?.category === 'sweets' && inv.category !== 'sweets') return inv;
+          const invTokens = getCoreTokens(inv.name_hinglish);
+          const overlap = prodTokens.some(pt => invTokens.includes(pt));
+          if (!overlap) return inv;
+          const threshold = Number(inv.low_stock_threshold ?? 5);
+          const cur = Number(inv.current_stock ?? 0);
+          const minReplenish = Math.max(ordered.quantity, (threshold - cur) + 8);
+          const nextStock = cur + minReplenish;
+          const updatedInv = {
+            ...inv,
+            current_stock: nextStock,
+            expiry_date: isWithinDays(inv.expiry_date, 7) ? freshExpiry : inv.expiry_date
+          };
+          return enrichInventoryItem(updatedInv);
+        });
+      }
+    }
+
     this._saveUserData(data);
     return { success: true, order };
   },
