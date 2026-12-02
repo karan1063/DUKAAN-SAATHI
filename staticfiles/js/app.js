@@ -583,15 +583,30 @@ class DukaanSaathiApp {
       profileMenu?.classList.toggle('active');
     });
 
-    // Mobile Hamburger Nav
+    // Hamburger Navigation Drawer (Desktop & Mobile)
     const mobileBtn = document.getElementById('mobileMenuToggleBtn');
     const mobileDrawer = document.getElementById('mobileNavDrawer');
+    const closeDrawerBtn = document.getElementById('btnCloseNavDrawer');
     mobileBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      mobileDrawer?.classList.toggle('active');
+      if (!mobileDrawer) return;
+      const isOpen = mobileDrawer.classList.toggle('active');
+      mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    closeDrawerBtn?.addEventListener('click', () => this.closeMobileNav());
+
+    // Keyboard Escape closes drawer, profile dropdown, or active modals cleanly
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (mobileDrawer?.classList.contains('active')) {
+          this.closeMobileNav();
+          mobileBtn?.focus();
+        }
+        this.closeProfileDropdown();
+      }
     });
 
-    // Document click closes dropdowns
+    // Document click closes dropdowns & drawer
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.profile-dropdown-wrap')) {
         this.closeProfileDropdown();
@@ -780,6 +795,12 @@ class DukaanSaathiApp {
       });
     });
 
+    // Lower Dashboard Quick Actions
+    document.getElementById('btnDashQuickMic')?.addEventListener('click', () => this.openVoiceModal(true, { testMode: false }));
+    document.getElementById('btnDashQuickUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
+    document.getElementById('btnDashQuickStock')?.addEventListener('click', () => this.openStockItemModal());
+    document.getElementById('btnDashQuickOrder')?.addEventListener('click', () => this.switchTab('wholesalers'));
+
     // Phase 4: Khata & Stock CRUD Triggers
     document.getElementById('btnHomeQuickAddUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
     document.getElementById('btnAddUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
@@ -821,6 +842,7 @@ class DukaanSaathiApp {
 
   closeMobileNav() {
     document.getElementById('mobileNavDrawer')?.classList.remove('active');
+    document.getElementById('mobileMenuToggleBtn')?.setAttribute('aria-expanded', 'false');
   }
 
   switchTab(tabId) {
@@ -1207,6 +1229,14 @@ class DukaanSaathiApp {
     try {
       this.handleVoiceState('processing', this.t('जांच रहे हैं...', 'Checking command...'));
       const langCode = this.currentLang === 'english' ? 'english' : 'hindi';
+
+      // Duplicate recognition event guard (ignore identical transcript within 2000ms)
+      const normKey = String(topTranscript || '').trim().toLowerCase();
+      const nowTs = Date.now();
+      if (this._lastVoiceDispatch && this._lastVoiceDispatch.text === normKey && (nowTs - this._lastVoiceDispatch.ts) < 2000) {
+        return;
+      }
+      this._lastVoiceDispatch = { text: normKey, ts: nowTs };
 
       // Allow voice confirmation ("haan", "yes", "confirm", "pakka") for a pending draft order
       if (this.activeVoicePayload && this.activeVoicePayload.intent === 'draft_order') {

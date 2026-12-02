@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612012310">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612022025">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
@@ -356,12 +356,12 @@
             </div>
           </div>
 
-          <!-- Mobile Hamburger Toggle (Visible on <= 768px) -->
-          <button id="mobileMenuToggleBtn" class="mobile-hamburger-btn" aria-label="Menu">
+          <!-- Three-Line Hamburger Menu Button -->
+          <button id="mobileMenuToggleBtn" class="mobile-hamburger-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNavDrawer">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <line x1="4" x2="20" y1="12" y2="12"></line>
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="4" x2="20" y1="6" y2="6"></line>
+              <line x1="4" x2="20" y1="12" y2="12"></line>
               <line x1="4" x2="20" y1="18" y2="18"></line>
             </svg>
           </button>
@@ -369,14 +369,18 @@
 
       </div>
 
-      <!-- Mobile Collapsed Navigation Drawer -->
-      <div id="mobileNavDrawer" class="mobile-nav-drawer">
-        <a href="#dashboard" class="mobile-nav-link active" data-tab="dashboard" data-i18n="nav_home">होम</a>
+      <!-- Accessible Navigation Drawer (Desktop & Mobile) -->
+      <nav id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Main menu">
+        <div class="drawer-header-row">
+          <span class="drawer-menu-title" data-i18n="nav_menu_title">मेनू (Menu)</span>
+          <button type="button" id="btnCloseNavDrawer" class="drawer-close-btn" aria-label="Close navigation menu">&times;</button>
+        </div>
+        <a href="#dashboard" class="mobile-nav-link active" data-tab="dashboard" data-i18n="nav_dashboard">डैशबोर्ड (Dashboard)</a>
         <a href="#passbook" class="mobile-nav-link" data-tab="passbook" data-i18n="nav_khata">खाता बुक</a>
         <a href="#inventory" class="mobile-nav-link" data-tab="inventory" data-i18n="nav_stock">स्टॉक और एक्सपायरी</a>
         <a href="#wholesalers" class="mobile-nav-link" data-tab="wholesalers" data-i18n="nav_wholesale">थोक विक्रेता</a>
         <a href="#orders" class="mobile-nav-link" data-tab="orders" data-i18n="nav_orders">मेरे ऑर्डर</a>
-      </div>
+      </nav>
     </header>
 
     <!-- PERSISTENT VOICE SUBTITLE BAR (SLIM, UNDER NAVBAR, SOUND-OFF FRIENDLY) -->
@@ -451,6 +455,26 @@
         </div>
 
         <div class="site-container page-content-block">
+
+          <!-- MOBILE & DESKTOP QUICK ACTIONS BAR (LOWER DASHBOARD) -->
+          <div class="dashboard-quick-actions" id="dashboardQuickActions" aria-label="Quick Actions">
+            <button type="button" class="dash-quick-btn dash-quick-mic" id="btnDashQuickMic">
+              <span class="dash-quick-icon">🎙️</span>
+              <span class="dash-quick-label" data-i18n="dash_quick_mic">बोलकर चलाएं</span>
+            </button>
+            <button type="button" class="dash-quick-btn" id="btnDashQuickUdhaar">
+              <span class="dash-quick-icon">📒</span>
+              <span class="dash-quick-label" data-i18n="dash_quick_udhaar">+ उधार जोड़ें</span>
+            </button>
+            <button type="button" class="dash-quick-btn" id="btnDashQuickStock">
+              <span class="dash-quick-icon">📦</span>
+              <span class="dash-quick-label" data-i18n="dash_quick_stock">+ स्टॉक जोड़ें</span>
+            </button>
+            <button type="button" class="dash-quick-btn" id="btnDashQuickOrder">
+              <span class="dash-quick-icon">🛒</span>
+              <span class="dash-quick-label" data-i18n="dash_quick_wholesalers">थोक मंडी</span>
+            </button>
+          </div>
 
           <!-- 2. STATS ROW (4 CARDS) -->
           <div class="stats-row-grid">
@@ -1186,12 +1210,12 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
-  <script src="{% static 'js/translations.js' %}?v=202612012310"></script>
-  <script src="{% static 'js/seed.js' %}?v=202612012310"></script>
-  <script src="{% static 'js/parser.js' %}?v=202612012310"></script>
-  <script src="{% static 'js/api.js' %}?v=202612012310"></script>
-  <script src="{% static 'js/voice.js' %}?v=202612012310"></script>
-  <script src="{% static 'js/app.js' %}?v=202612012310"></script>
+  <script src="{% static 'js/translations.js' %}?v=202612022025"></script>
+  <script src="{% static 'js/seed.js' %}?v=202612022025"></script>
+  <script src="{% static 'js/parser.js' %}?v=202612022025"></script>
+  <script src="{% static 'js/api.js' %}?v=202612022025"></script>
+  <script src="{% static 'js/voice.js' %}?v=202612022025"></script>
+  <script src="{% static 'js/app.js' %}?v=202612022025"></script>
 </body>
 
 </html>

@@ -247,20 +247,31 @@
     return null;
   }
 
-  function matchCustomer(norm, passbook) {
-    const tokens = norm.split(' ');
+  function matchCustomersAll(norm, passbook) {
+    const tokens = norm.split(' ').filter(Boolean);
+    const matches = [];
     for (const c of (passbook || [])) {
       const fullNorm = normalizeText(`${c.customer_name} ${c.customer_name_hindi || ''}`);
+      if (!fullNorm) continue;
       const nameParts = fullNorm.split(' ').filter(Boolean);
       const firstPart = nameParts[0];
-      if (firstPart && (tokens.includes(firstPart) || norm.includes(fullNorm))) {
-        return c;
+      // Exact full name match wins immediately as unambiguous
+      if (norm.includes(fullNorm)) {
+        return [c];
       }
-      if (firstPart && firstPart.length >= 4 && tokens.some(t => fuzzyWordMatch(t, firstPart))) {
-        return c;
+      const partHit = nameParts.some(p =>
+        p.length >= 3 && (tokens.includes(p) || (p.length >= 4 && tokens.some(t => fuzzyWordMatch(t, p))))
+      );
+      if (partHit || (firstPart && tokens.includes(firstPart))) {
+        matches.push(c);
       }
     }
-    return null;
+    return matches;
+  }
+
+  function matchCustomer(norm, passbook) {
+    const all = matchCustomersAll(norm, passbook);
+    return all.length === 1 ? all[0] : (all.length > 1 ? all[0] : null);
   }
 
   function extractNewCustomerName(rawText) {
@@ -665,7 +676,27 @@
         const existingInv = findMatchingInventory(chosen.key, inventory)[0] || null;
         const niceEn = existingInv ? existingInv.name_hinglish : chosen.label;
         const niceHi = existingInv ? existingInv.name_hindi : chosen.labelHi;
-        const expDate = followUpContext.expiry_date;
+        const expDate = followUpContext.expiry_date || extractExpiryDate(norm);
+        if (!expDate) {
+          return makeReply('missing_info', {
+            raw,
+            follow_up_context: {
+              type: 'expiry_date_prompt',
+              existing_item_id: existingInv ? existingInv.id : null,
+              name: niceEn,
+              name_hi: niceHi,
+              quantity: existingInv?.current_stock || 1,
+              unit: existingInv?.unit_hinglish || 'packets',
+              unit_hi: existingInv?.unit_hindi || 'पैकेट'
+            },
+            hi: `${niceHi} की एक्सपायरी तारीख क्या है? कृपया तारीख बोलें (जैसे 15 मार्च)।`,
+            en: `What is the expiry date for ${niceEn}? Please say a date (e.g., 15 March).`,
+            suggestions: [
+              { text: '15 March', cmd: '15 March' },
+              { text: '30 December', cmd: '30 December' }
+            ]
+          });
+        }
         return makeReply('mark_expiring', {
           raw,
           action: 'execute_mark_expiring',
@@ -683,8 +714,75 @@
       }
     }
 
+    if (followUpContext && followUpContext.type === 'expiry_date_prompt') {
+      const expDate = extractExpiryDate(norm);
+      if (expDate) {
+        const niceEn = followUpContext.name;
+        const niceHi = followUpContext.name_hi || followUpContext.name;
+        if (followUpContext.existing_item_id) {
+          return makeReply('update_expiry', {
+            raw,
+            action: 'execute_update_expiry',
+            target_tab: 'inventory',
+            filter: 'expiring',
+            auto_execute: true,
+            requires_confirmation: false,
+            parameters: { item_id: followUpContext.existing_item_id, name: niceEn, name_hi: niceHi, expiry_date: expDate },
+            action_payload: { item_id: followUpContext.existing_item_id, expiry_date: expDate },
+            sumHi: `${niceHi} की एक्सपायरी: ${expDate}`,
+            sumEn: `Updated ${niceEn} expiry: ${expDate}`,
+            hi: `${niceHi} की एक्सपायरी तारीख ${expDate} सेट कर दी गई।`,
+            en: `Updated expiry date for ${niceEn} to ${expDate}.`
+          });
+        }
+        return makeReply('mark_expiring', {
+          raw,
+          action: 'execute_mark_expiring',
+          target_tab: 'inventory',
+          filter: 'expiring',
+          auto_execute: true,
+          requires_confirmation: false,
+          parameters: {
+            existing_item_id: null,
+            name: niceEn,
+            name_hi: niceHi,
+            quantity: followUpContext.quantity || 1,
+            unit: followUpContext.unit || 'packets',
+            unit_hi: followUpContext.unit_hi || 'पैकेट',
+            expiry_date: expDate
+          },
+          action_payload: {
+            existing_item_id: null,
+            name: niceEn,
+            name_hi: niceHi,
+            quantity: followUpContext.quantity || 1,
+            quantity_specified: false,
+            unit: followUpContext.unit || 'packets',
+            unit_hi: followUpContext.unit_hi || 'पैकेट',
+            expiry_date: expDate
+          },
+          sumHi: `एक्सपायर अलर्ट जोड़ा: ${niceHi} (${expDate})`,
+          sumEn: `Marked Expiring Soon: ${niceEn} (${expDate})`,
+          hi: `${niceHi} को 'एक्सपायरी' (${expDate}) में जोड़ दिया गया है।`,
+          en: `Added ${niceEn} with expiry date ${expDate}.`
+        });
+      }
+    }
+
     const matchedW = matchWholesaler(norm, wholesalers);
-    const matchedCust = matchCustomer(norm, passbook);
+    const custMatches = matchCustomersAll(norm, passbook);
+    const matchedCust = custMatches.length === 1 ? custMatches[0] : null;
+    if (custMatches.length > 1 && !matchedW && !prodTerm) {
+      return makeReply('missing_info', {
+        raw,
+        hi: `एक से अधिक ग्राहक मिले। किस ग्राहक के लिए? (${custMatches.slice(0, 3).map(c => c.customer_name_hindi || c.customer_name).join(', ')})`,
+        en: `Multiple customers matched. Which customer? (${custMatches.slice(0, 3).map(c => c.customer_name).join(', ')})`,
+        suggestions: custMatches.slice(0, 3).map(c => ({
+          text: c.customer_name_hindi || c.customer_name,
+          cmd: raw.replace(/\b[A-Za-z\u0900-\u097F]+\b/, c.customer_name)
+        }))
+      });
+    }
     const nums = extractNumbers(norm);
     const firstNum = nums.length ? nums[0] : null;
     const unit = extractUnit(norm);
@@ -1005,7 +1103,14 @@
 
     // 6. STOCK MUTATIONS (Auto-execute: Add Stock, Update Expiry, Remove/Reduce Stock)
     const hasAddStockVerb = hasAnyKeyword(norm, ['add', 'jodo', 'jod', 'dalo', 'dal', 'badhao', 'stock mein', 'जोड़ो', 'डालो', 'बढ़ाओ', 'स्टॉक में']);
+    const isPureExpiryCmd = Boolean(
+      expiryDate &&
+      hasAnyKeyword(norm, ['expire', 'expiry', 'expiring', 'expiry list', 'एक्सपायर', 'एक्सपायरी']) &&
+      !unit &&
+      !hasAnyKeyword(norm, ['stock', 'स्टॉक'])
+    );
     const isAddStock = hasAddStockVerb &&
+      !isPureExpiryCmd &&
       !hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) &&
       (prodTerm || hasAnyKeyword(norm, ['stock', 'स्टॉक']));
     if (isAddStock && (prodTerm || firstNum)) {
@@ -1060,14 +1165,28 @@
       });
     }
 
-    // 6B. Update Expiry Date ("Atta ki expiry 20 december kar do", "Set milk expiry to 15/12/2026")
+    // 6B. Update Expiry Date ("Atta ki expiry 20 december kar do", "Chini ki expiry 10 December hai", "Expiry mein likho ki atta 15 March ko expire hoga")
     if (expiryDate && prodTerm && !isQueryVerb) {
-      const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
+      const invMatches = findMatchingInventory(prodTerm, inventory);
+      if (invMatches.length > 1) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `एक से अधिक सामान मिले। किसकी एक्सपायरी बदलनी है? (${invMatches.slice(0, 3).map(m => m.name_hindi).join(', ')})`,
+          en: `Multiple items matched. Which item? (${invMatches.slice(0, 3).map(m => m.name_hinglish).join(', ')})`,
+          suggestions: invMatches.slice(0, 3).map(m => ({
+            text: m.name_hindi || m.name_hinglish,
+            cmd: `${m.name_hinglish} expiry ${expiryDate}`
+          }))
+        });
+      }
+      const existingInv = invMatches[0] || null;
       if (existingInv) {
+        // Only update expiry date; NEVER change stock quantity!
         return makeReply('update_expiry', {
           raw,
           action: 'execute_update_expiry',
           target_tab: 'inventory',
+          filter: 'expiring',
           auto_execute: true,
           requires_confirmation: false,
           parameters: {
@@ -1161,10 +1280,6 @@
       }
     }
     if (hasExpCue && !isExpQuestion && (prodTerm || expCustomPhrase) && !matchedW) {
-      const relDate = new Date(Date.now() + 3 * 86400000);
-      const defaultNearExpiry = `${relDate.getFullYear()}-${String(relDate.getMonth() + 1).padStart(2, '0')}-${String(relDate.getDate()).padStart(2, '0')}`;
-      const targetExpiry = expiryDate || defaultNearExpiry;
-
       // Verify item exists in known kirana terms, shop inventory, or wholesaler catalogs
       const matchedCatalog = !prodTerm && expCustomPhrase ? findMatchingProducts(expCustomPhrase, products) : [];
       const matchedInvByPhrase = !prodTerm && expCustomPhrase ? findMatchingInventory(expCustomPhrase, inventory) : [];
@@ -1177,7 +1292,7 @@
         const topHi = candidates[0]?.labelHi || topEn;
         return makeReply('missing_info', {
           raw,
-          follow_up_context: { type: 'mark_expiring_confirm', expiry_date: targetExpiry, candidates },
+          follow_up_context: { type: 'mark_expiring_confirm', expiry_date: expiryDate || null, candidates },
           hi: topHi
             ? `"${expCustomPhrase}" दुकान में नहीं मिला (doesn't exist)। क्या आपका मतलब "${topHi}" था?`
             : `"${expCustomPhrase}" दुकान के स्टॉक या कैटलॉग में नहीं मिला।`,
@@ -1186,13 +1301,25 @@
             : `"${expCustomPhrase}" doesn't exist in your shop stock or catalog.`,
           suggestions: candidates.map(c => ({
             text: `${c.labelHi && c.labelHi !== c.label ? `${c.label} (${c.labelHi})` : c.label}`,
-            cmd: `${c.label} expire hone wala hai`
+            cmd: expiryDate ? `${c.label} ${expiryDate} expire hone wala hai` : `${c.label} expire hone wala hai`
           }))
         });
       }
 
       const isParle = ['paldeji', 'parleji', 'parle ji', 'parle g', 'parle-g', 'parle', 'पारले जी', 'पारले'].includes(String(knownItem).toLowerCase());
-      const existingInv = findMatchingInventory(isParle ? 'parle' : knownItem, inventory)[0] || null;
+      const invMatches = findMatchingInventory(isParle ? 'parle' : knownItem, inventory);
+      if (invMatches.length > 1) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `एक से अधिक सामान मिले। किसकी एक्सपायरी जोड़नी है? (${invMatches.slice(0, 3).map(m => m.name_hindi).join(', ')})`,
+          en: `Multiple items matched. Which one? (${invMatches.slice(0, 3).map(m => m.name_hinglish).join(', ')})`,
+          suggestions: invMatches.slice(0, 3).map(m => ({
+            text: m.name_hindi || m.name_hinglish,
+            cmd: expiryDate ? `${m.name_hinglish} expiry ${expiryDate}` : `${m.name_hinglish} expire hone wala hai`
+          }))
+        });
+      }
+      const existingInv = invMatches[0] || null;
       const niceEn = existingInv
         ? existingInv.name_hinglish
         : (isParle ? 'Parle-G Biscuit' : knownItem.charAt(0).toUpperCase() + knownItem.slice(1));
@@ -1202,6 +1329,28 @@
       const qtyVal = firstNum || (existingInv ? existingInv.current_stock : 1);
       const uEn = unit ? unit.en : (existingInv?.unit_hinglish || 'packets');
       const uHi = unit ? unit.hi : (existingInv?.unit_hindi || 'पैकेट');
+
+      // Do NOT invent an expiry date if none was provided! Ask for the date cleanly.
+      if (!expiryDate) {
+        return makeReply('missing_info', {
+          raw,
+          follow_up_context: {
+            type: 'expiry_date_prompt',
+            existing_item_id: existingInv ? existingInv.id : null,
+            name: niceEn,
+            name_hi: niceHi,
+            quantity: qtyVal,
+            unit: uEn,
+            unit_hi: uHi
+          },
+          hi: `${niceHi} की एक्सपायरी तारीख क्या है? कृपया तारीख बोलें (जैसे 15 मार्च)।`,
+          en: `What is the expiry date for ${niceEn}? Please say a date (e.g., 15 March).`,
+          suggestions: [
+            { text: '15 March', cmd: '15 March' },
+            { text: '30 December', cmd: '30 December' }
+          ]
+        });
+      }
 
       return makeReply('mark_expiring', {
         raw,
@@ -1217,7 +1366,7 @@
           quantity: qtyVal,
           unit: uEn,
           unit_hi: uHi,
-          expiry_date: targetExpiry
+          expiry_date: expiryDate
         },
         action_payload: {
           existing_item_id: existingInv ? existingInv.id : null,
@@ -1227,12 +1376,12 @@
           quantity_specified: !!firstNum,
           unit: uEn,
           unit_hi: uHi,
-          expiry_date: targetExpiry
+          expiry_date: expiryDate
         },
-        sumHi: `एक्सपायर अलर्ट जोड़ा: ${niceHi} (${targetExpiry})`,
-        sumEn: `Marked Expiring Soon: ${niceEn} (${targetExpiry})`,
-        hi: `${niceHi} को 'जल्द एक्सपायर होने वाले सामान' (${targetExpiry}) में जोड़ दिया गया है।`,
-        en: `Added ${niceEn} to Expiring Soon inventory (${targetExpiry}).`
+        sumHi: `एक्सपायर अलर्ट जोड़ा: ${niceHi} (${expiryDate})`,
+        sumEn: `Marked Expiring Soon: ${niceEn} (${expiryDate})`,
+        hi: `${niceHi} को 'जल्द एक्सपायर होने वाले सामान' (${expiryDate}) में जोड़ दिया गया है।`,
+        en: `Added ${niceEn} to Expiring Soon inventory (${expiryDate}).`
       });
     }
 

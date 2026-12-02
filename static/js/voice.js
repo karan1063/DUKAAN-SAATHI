@@ -84,7 +84,7 @@ class VoiceEngine {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 5;
+      this.recognition.maxAlternatives = 3;
       this.recognition.lang = this.currentLanguage === 'english' ? 'en-IN' : 'hi-IN';
 
       this.recognition.onstart = () => {
@@ -331,7 +331,7 @@ class VoiceEngine {
       this.onStateChange('starting', isHiStart ? 'माइक चालू हो रहा है...' : 'Starting mic...');
       this.recognition.continuous = false;
       this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 5;
+      this.recognition.maxAlternatives = 3;
       this.recognition.lang = langCode;
       this.recognition.start();
       return true;
