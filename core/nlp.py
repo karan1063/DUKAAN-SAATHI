@@ -78,10 +78,13 @@ def extract_number(text):
 def detect_product_category(text):
     text_lower = text.lower()
     # Strip supplier names so 'Haldiram' or 'हल्दीराम' doesn't falsely trigger 'haldi' (spices)
-    cleaned = re.sub(r'haldiram\'?s?|हल्दीराम|bikanervala|बीकानेरवाला|everest|एवरेस्ट|sharma|शर्मा|gupta|गुप्ता', ' ', text_lower)
+    cleaned = re.sub(r'haldiram\'?s?|hardeeram|hardeoram|har\s+deoram|हल्दीराम|हरदीराम|bikanervala|बीकानेरवाला|everest|एवरेस्ट|sharma|शर्मा|gupta|गुप्ता', ' ', text_lower)
     for cat, synonyms in PRODUCT_SYNONYMS.items():
         for syn in synonyms:
-            if syn in cleaned:
+            if re.match(r'^[a-z0-9\s-]+$', syn):
+                if re.search(rf'(?:^|[^a-z0-9]){re.escape(syn)}(?:$|[^a-z0-9])', cleaned):
+                    return cat
+            elif syn in cleaned:
                 return cat
     return None
 
@@ -95,7 +98,7 @@ def detect_wholesaler_name(text):
         return "wholesaler_bharat", "Bharat Provisions & Oils", "भारत प्रोविजन्स एंड ऑयल्स"
     if "laxmi" in text_lower or "लक्ष्मी" in text or "lakshmi" in text_lower or "fmcg" in text_lower:
         return "wholesaler_laxmi", "Laxmi FMCG Distributors", "लक्ष्मी एफएमसीजी डिस्ट्रीब्यूटर्स"
-    if "haldiram" in text_lower or "हल्दीराम" in text or "diram" in text_lower:
+    if "haldiram" in text_lower or "हल्दीराम" in text or "hardeeram" in text_lower or "hardeoram" in text_lower or "har deoram" in text_lower or "हरदीराम" in text:
         return "supplier_haldiram", "Haldiram's Direct Express", "हल्दीराम डायरेक्ट एक्सप्रेस"
     if "bikaner" in text_lower or "बीकानेर" in text:
         return "supplier_bikaner", "Bikanervala Sweets & Namkeen Hub", "बीकानेरवाला स्वीट्स एंड नमकीन हब"
@@ -466,10 +469,15 @@ def parse_voice_command(transcript, db, current_language="auto"):
             elif prod_cat and (prod_cat in w_text or any(syn in w_text for syn in PRODUCT_SYNONYMS.get(prod_cat, []))):
                 matched.append(w)
 
-        if not matched and all_w:
-            matched = all_w[:3]
+        if not matched:
+            result["intent"] = "missing_info"
+            result["target_tab"] = "wholesalers"
+            result["reply_hinglish"] = "Is samaan ke liye koi sambandhit thok vikreta nahi mila."
+            result["reply_hindi"] = "इस सामान के लिए कोई संबंधित थोक विक्रेता नहीं मिला।"
+            result["reply_english"] = "No matching wholesaler found for this item."
+            return result
 
-        best_w = matched[0] if matched else all_w[0]
+        best_w = matched[0]
         result["intent"] = "find_wholesalers"
         result["action"] = "view_wholesaler_detail"
         result["target_tab"] = "wholesalers"
@@ -502,19 +510,51 @@ def parse_voice_command(transcript, db, current_language="auto"):
         qty = num
         cat = prod_cat
 
-        products = db.get_products(wholesaler_id=w_id, query=cat)
+        products = db.get_products(wholesaler_id=w_id, query=cat) if cat else []
         if not products and cat:
+            for syn in PRODUCT_SYNONYMS.get(cat, []):
+                products = db.get_products(wholesaler_id=w_id, query=syn)
+                if products:
+                    break
+        if not products:
             for word in text_lower.split():
-                if len(word) > 2 and word not in ["se", "ko", "book", "karo", "mangao", "hai", "ke", "ka", "ki", "packet", "dibbe", "main"]:
+                if len(word) > 2 and word not in ["se", "ko", "book", "karo", "mangao", "hai", "ke", "ka", "ki", "packet", "dibbe", "main", "kilo", "bag"]:
                     products = db.get_products(wholesaler_id=w_id, query=word)
                     if products:
                         break
-        if not products:
-            products = db.get_products(wholesaler_id=w_id)
-        if not products:
-            products = db.get_products(query=cat)
 
         target_product = products[0] if products else None
+        if not target_product:
+            matching_prods = db.get_products(query=cat) if cat else []
+            if not matching_prods and cat:
+                for syn in PRODUCT_SYNONYMS.get(cat, []):
+                    matching_prods = db.get_products(query=syn)
+                    if matching_prods:
+                        break
+            carrier_ids = []
+            for mp in matching_prods:
+                if mp.get("wholesaler_id") and mp["wholesaler_id"] not in carrier_ids:
+                    carrier_ids.append(mp["wholesaler_id"])
+            carriers = [db.get_wholesaler(cid) for cid in carrier_ids[:3]]
+            carriers = [c for c in carriers if c]
+            result["intent"] = "missing_info"
+            result["reply_hinglish"] = (
+                f"{w_name} ke paas yeh samaan nahi hai. {', '.join(c['name'] for c in carriers)} me se chunein."
+                if carriers else f"{w_name} ke catalog me yeh samaan nahi mila."
+            )
+            result["reply_hindi"] = (
+                f"{w_name_hi} के पास यह सामान नहीं है। {', '.join(c.get('name_hindi', c['name']) for c in carriers)} में से चुनें।"
+                if carriers else f"{w_name_hi} के कैटलॉग में यह सामान नहीं मिला।"
+            )
+            result["reply_english"] = (
+                f"{w_name} does not carry this item. Try: {', '.join(c['name'] for c in carriers)}."
+                if carriers else f"Requested item was not found in {w_name}'s catalog."
+            )
+            result["suggestions"] = [
+                {"text": c.get("name_hindi", c["name"]), "cmd": f"{c['name']} se {qty} {cat or 'item'} book karo"}
+                for c in carriers
+            ]
+            return result
 
         if target_product:
             unit_price = target_product.get("price_per_unit", 380)

@@ -6,6 +6,7 @@ when MongoDB is not running or unreachable.
 """
 
 import os
+import re
 import json
 import copy
 import logging
@@ -158,10 +159,12 @@ class DukaanSaathiDB:
             if category:
                 criteria["category"] = category
             if query:
+                q_esc = re.escape(query.strip())
+                pat = rf"\b{q_esc}\b" if re.match(r"^[A-Za-z0-9\s_-]+$", query.strip()) else q_esc
                 criteria["$or"] = [
-                    {"name_hinglish": {"$regex": query, "$options": "i"}},
-                    {"name_hindi": {"$regex": query, "$options": "i"}},
-                    {"keywords": {"$regex": query, "$options": "i"}}
+                    {"name_hinglish": {"$regex": pat, "$options": "i"}},
+                    {"name_hindi": {"$regex": pat, "$options": "i"}},
+                    {"keywords": {"$regex": pat, "$options": "i"}}
                 ]
             cursor = self.db.products.find(criteria, {"_id": 0})
             return list(cursor)
@@ -172,12 +175,13 @@ class DukaanSaathiDB:
             if category:
                 res = [p for p in res if p.get("category") == category]
             if query:
-                q = query.lower()
+                q = query.strip().lower()
+                pat = re.compile(rf"(?:^|[^a-z0-9]){re.escape(q)}(?:$|[^a-z0-9])", re.I) if re.match(r"^[a-z0-9\s-]+$", q) else None
                 res = [
                     p for p in res
-                    if q in p.get("name_hinglish", "").lower()
+                    if (pat.search(p.get("name_hinglish", "")) if pat else q in p.get("name_hinglish", "").lower())
                     or q in p.get("name_hindi", "").lower()
-                    or any(q in kw.lower() for kw in p.get("keywords", []))
+                    or any((pat.search(kw) if pat else q in kw.lower()) for kw in p.get("keywords", []))
                 ]
             return res
 

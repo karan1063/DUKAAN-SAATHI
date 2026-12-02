@@ -50,21 +50,44 @@
   ];
 
   const PRODUCT_SYNONYMS = {
-    atta: ['atta', 'aata', 'gehu', 'wheat', 'flour', 'chakki', 'आटा', 'गेहूं', 'maida', 'मैदा', 'besan', 'बेसन', 'sooji', 'suji', 'सूजी'],
-    sugar: ['cheeni', 'chini', 'sugar', 'shakkar', 'चीनी', 'शक्कर', 'salt', 'namak', 'नमक'],
-    oil: ['oil', 'tel', 'sarson', 'mustard', 'refined', 'sunflower', 'तेल', 'सरसों', 'ghee', 'घी', 'dalda'],
-    rice: ['rice', 'chawal', 'basmati', 'चावल', 'poha', 'पोहा'],
-    dal: ['dal', 'daal', 'toor', 'arhar', 'moong', 'chana', 'masoor', 'rajma', 'pulses', 'दाल', 'तूर', 'अरहर', 'मूंग'],
-    milk: ['milk', 'dudh', 'doodh', 'amul', 'dairy', 'paneer', 'butter', 'dahi', 'cheese', 'दूध', 'पनीर', 'मक्खन', 'दही'],
-    bread: ['bread', 'loaf', 'ब्रेड', 'rusk', 'रस्क', 'toast'],
-    soap: ['soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate', 'harpic', 'detergent', 'साबुन', 'सर्फ', 'डिटर्जेंट'],
-    spices: ['haldi', 'turmeric', 'mirchi', 'chilli', 'masala', 'dhaniya', 'jeera', 'हल्दी', 'मिर्च', 'मिर्ची', 'मसाले', 'धनिया', 'जीरा'],
-    namkeen: ['namkeen', 'sev', 'ratlami', 'bhujia', 'bhujiya', 'mixture', 'lays', 'chips', 'नमकीन', 'सेव', 'भुजिया'],
-    sweets: ['rasgulla', 'rasgula', 'gulab jamun', 'kaju katli', 'soan papdi', 'mithai', 'sweet', 'sweets', 'रसगुल्ला', 'गुलाब जामुन', 'मिठाई'],
-    biscuits: ['biscuit', 'biscuits', 'parle', 'parle-g', 'good day', 'marie', 'bourbon', 'krackjack', 'बिस्कुट', 'बिस्किट'],
-    packaged: ['maggi', 'noodles', 'tea', 'chai', 'tata tea', 'मैगी', 'नूडल्स', 'चाय'],
-    vegetables: ['aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'sabzi', 'आलू', 'प्याज', 'टमाटर', 'सब्जी'],
-    beverages: ['cold drink', 'coca cola', 'coke', 'thums up', 'frooti', 'juice', 'कोल्ड ड्रिंक', 'कोका कोला', 'फ्रूटी']
+    atta: ['atta', 'aata', 'wheat flour', 'chakki atta', 'आटा'],
+    maida: ['maida', 'refined flour', 'मैदा'],
+    besan: ['besan', 'gram flour', 'बेसन'],
+    suji: ['sooji', 'suji', 'rava', 'सूजी', 'रवा'],
+    dalia: ['dalia', 'broken wheat', 'दलिया'],
+    sugar: ['cheeni', 'chini', 'sugar', 'shakkar', 'चीनी', 'शक्कर'],
+    salt: ['namak', 'salt', 'tata salt', 'नमक'],
+    oil: ['oil', 'tel', 'sarson', 'mustard oil', 'refined oil', 'sunflower', 'soyabean', 'तेल', 'सरसों'],
+    ghee: ['ghee', 'desi ghee', 'cow ghee', 'vanaspati', 'dalda', 'घी', 'वनस्पति'],
+    rice: ['rice', 'chawal', 'basmati', 'sona masoori', 'चावल', 'बासमती'],
+    poha: ['poha', 'flattened rice', 'पोहा'],
+    dal: ['dal', 'daal', 'toor', 'arhar', 'moong dal', 'chana dal', 'masoor', 'rajma', 'pulses', 'दाल', 'तूर', 'अरहर', 'मूंग दाल', 'चना दाल', 'मसूर दाल', 'राजमा'],
+    milk: ['milk', 'dudh', 'doodh', 'दूध'],
+    paneer: ['paneer', 'पनीर'],
+    butter: ['butter', 'makkhan', 'मक्खन'],
+    dahi: ['dahi', 'curd', 'दही'],
+    cheese: ['cheese', 'चीज़'],
+    bread: ['bread', 'loaf', 'ब्रेड', 'rusk', 'toast', 'रस्क', 'टोस्ट'],
+    soap: ['soap', 'sabun', 'dettol', 'lifebuoy', 'vim', 'साबुन', 'डेटॉल', 'लाइफबॉय', 'विम'],
+    detergent: ['surf', 'surf excel', 'tide', 'detergent', 'washing powder', 'सर्फ', 'टाइड', 'डिटर्जेंट'],
+    toothpaste: ['colgate', 'toothpaste', 'कोलगेट', 'पेस्ट'],
+    cleaner: ['harpic', 'cleaner', 'हार्पिक'],
+    haldi: ['haldi', 'turmeric', 'हल्दी'],
+    mirchi: ['mirchi', 'mirch', 'chilli', 'lal mirch', 'लाल मिर्च', 'मिर्च', 'मिर्ची'],
+    dhaniya: ['dhaniya', 'coriander', 'धनिया'],
+    jeera: ['jeera', 'cumin', 'जीरा'],
+    masala: ['masala', 'garam masala', 'kitchen king', 'मसाला', 'मसाले', 'गरम मसाला'],
+    namkeen: ['namkeen', 'sev', 'ratlami', 'ratlami sev', 'bhujia', 'bhujiya', 'khatta meetha', 'khata meetha', 'navratan', 'mixture', 'lays', 'chips', 'नमकीन', 'सेव', 'भुजिया', 'मिक्सचर', 'खट्टा मीठा', 'चिप्स'],
+    sweets: ['rasgulla', 'rasgula', 'gulab jamun', 'kaju katli', 'soan papdi', 'mithai', 'sweet', 'sweets', 'रसगुल्ला', 'गुलाब जामुन', 'काजू कतली', 'सोन पापड़ी', 'मिठाई'],
+    biscuits: ['biscuit', 'biscuits', 'parle-g', 'parle g', 'good day', 'marie', 'bourbon', 'krackjack', 'बिस्कुट', 'बिस्किट', 'पारले जी'],
+    maggi: ['maggi', 'noodles', 'मैगी', 'नूडल्स'],
+    tea: ['tea', 'chai', 'tata tea', 'चाय', 'टाटा टी'],
+    aloo: ['aloo', 'potato', 'आलू'],
+    pyaaz: ['pyaaz', 'onion', 'प्याज'],
+    tamatar: ['tamatar', 'tomato', 'टमाटर'],
+    adrak: ['adrak', 'ginger', 'अदरक'],
+    lahsun: ['lahsun', 'garlic', 'लहसुन'],
+    beverages: ['cold drink', 'coca cola', 'coca-cola', 'coke', 'thums up', 'frooti', 'juice', 'कोल्ड ड्रिंक', 'कोका कोला', 'फ्रूटी']
   };
 
   const MONTHS = {
@@ -209,39 +232,50 @@
   }
 
   function matchWholesaler(norm, wholesalers) {
+    const tokens = norm.split(' ').filter(Boolean);
     const aliasMap = [
       { id: 'wholesaler_sharma', keys: ['sharma', 'शर्मा'] },
       { id: 'wholesaler_gupta', keys: ['gupta', 'गुप्ता'] },
       { id: 'wholesaler_bharat', keys: ['bharat', 'भारत', 'bhushan'] },
       { id: 'wholesaler_laxmi', keys: ['laxmi', 'lakshmi', 'लक्ष्मी', 'fmcg'] },
-      { id: 'supplier_haldiram', keys: ['haldiram', 'haldirams', 'हल्दीराम'] },
+      { id: 'supplier_haldiram', keys: ['haldiram', 'haldirams', 'haldirm', 'hardeeram', 'hardeoram', 'har deoram', 'हल्दीराम', 'हरदीराम'] },
       { id: 'supplier_bikaner', keys: ['bikaner', 'bikanervala', 'बीकानेर', 'बीकानेरवाला'] },
       { id: 'wholesaler_everest', keys: ['everest', 'mdh', 'एवरेस्ट'] },
       { id: 'wholesaler_royal_rice', keys: ['royal', 'रॉयल'] },
-      { id: 'supplier_dairyfresh', keys: ['dairyfresh', 'dairy', 'डेयरी', 'डेयरीफ्रेश'] },
-      { id: 'wholesaler_biscuit', keys: ['parle', 'britannia', 'पारले', 'ब्रिटानिया'] },
+      { id: 'supplier_dairyfresh', keys: ['dairyfresh', 'dairy fresh', 'डेयरीफ्रेश'] },
+      { id: 'wholesaler_biscuit', keys: ['britannia', 'parle agency', 'parle britannia', 'ब्रिटानिया', 'पारले एजेंसी'] },
       { id: 'supplier_kisan_mandi', keys: ['kisan', 'किसान', 'ghazipur'] },
-      { id: 'supplier_quickbite', keys: ['quickbite', 'quick', 'क्विकबाइट'] }
+      { id: 'supplier_quickbite', keys: ['quickbite', 'quick bite', 'क्विकबाइट'] }
     ];
 
-    const tokens = norm.split(' ');
     for (const entry of aliasMap) {
       const w = (wholesalers || []).find(x => x.id === entry.id);
       if (!w) continue;
       for (const k of entry.keys) {
-        if (norm.includes(k)) return w;
-        if (/^[a-z]+$/.test(k) && k.length >= 4 && tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, k))) {
+        if (k.includes(' ')) {
+          if (norm.includes(k)) return w;
+        } else if (tokens.includes(k) || (!/^[a-z]+$/.test(k) && norm.includes(k))) {
+          return w;
+        } else if (/^[a-z]+$/.test(k) && k.length >= 4 && tokens.some(t => /^[a-z]+$/.test(t) && fuzzyWordMatch(t, k))) {
           return w;
         }
       }
     }
 
-    // Also match dynamic/custom wholesaler names
+    // Dynamic fallback for custom wholesaler brand words only (ignore generic/product category terms)
+    const genericWords = new Set([
+      'traders', 'wholesale', 'express', 'direct', 'mandi', 'hub', 'agency', 'distributors', 'provisions',
+      'sweets', 'namkeen', 'spices', 'rice', 'grain', 'grains', 'depot', 'milk', 'dairy', 'biscuits', 'biscuit',
+      'fresh', 'snacks', 'cold', 'drink', 'drinks', 'oils', 'oil', 'chakki', 'atta', 'mill', 'kirana', 'online',
+      'food', 'delivery', 'fmcg', 'soap', 'farm', 'bulk', 'staples', 'amul', 'parle', 'puri', 'bhandar',
+      'ट्रेडर्स', 'होलसेल', 'एक्सप्रेस', 'डायरेक्ट', 'मंडी', 'हब', 'एजेंसी', 'डिस्ट्रीब्यूटर', 'स्वीट्स',
+      'नमकीन', 'मसाला', 'राइस', 'अनाज', 'डिपो', 'मिल्क', 'बिस्कुट', 'फ्रेश', 'स्नैक्स', 'कोल्ड',
+      'ड्रिंक्स', 'चक्की', 'आटा', 'मिल', 'किराना', 'दाल', 'साबुन', 'आलू', 'प्याज', 'टमाटर', 'बोरी', 'तेल', 'दूध'
+    ]);
     for (const w of (wholesalers || [])) {
-      const nameTokens = normalizeText(`${w.name} ${w.name_hindi || ''}`).split(' ').filter(t => t.length >= 4);
+      const nameTokens = normalizeText(`${w.name} ${w.name_hindi || ''}`).split(' ').filter(t => t.length >= 4 && !genericWords.has(t));
       for (const nt of nameTokens) {
-        if (['traders', 'wholesale', 'express', 'direct', 'mandi', 'hub', 'agency'].includes(nt)) continue;
-        if (tokens.some(t => fuzzyWordMatch(t, nt))) return w;
+        if (tokens.includes(nt) || tokens.some(t => fuzzyWordMatch(t, nt))) return w;
       }
     }
     return null;
@@ -330,26 +364,27 @@
   }
 
   function detectProductQuery(norm, inventory = []) {
-    // Strip wholesaler names so "Haldiram" does not match "haldi"
-    const stripped = norm.replace(/\b(haldiram|haldirams|bikanervala|bikaner|sharma|gupta|everest|bharat|laxmi|royal|dairyfresh|kisan|quickbite)\b/g, ' ')
-      .replace(/हल्दीराम|बीकानेरवाला|शर्मा|गुप्ता|एवरेस्ट|भारत|लक्ष्मी/g, ' ');
-    const tokens = stripped.split(' ').filter(Boolean);
+    // Strip wholesaler names so "Haldiram" does not match "haldi", and skip month names (so "March" never matches "mirch")
+    const stripped = norm.replace(/\b(haldiram|haldirams|haldirm|hardeeram|hardeoram|har\s+deoram|bikanervala|bikaner|sharma|gupta|everest|bharat|laxmi|royal|dairyfresh|kisan|quickbite)\b/g, ' ')
+      .replace(/हल्दीराम|हरदीराम|बीकानेरवाला|शर्मा|गुप्ता|एवरेस्ट|भारत|लक्ष्मी/g, ' ');
+    const tokens = stripped.split(' ').filter(t => t && MONTHS[t] === undefined);
 
     // Specific phrase / keyword matches in order of specificity
     const specificTerms = [
-      'ratlami sev', 'gulab jamun', 'aloo bhujia', 'moong dal', 'toor dal', 'arhar dal', 'chana dal',
-      'kaju katli', 'soan papdi', 'garam masala', 'parle g', 'parle ji', 'parle-g', 'paldeji', 'parleji', 'good day', 'tata tea', 'tata salt',
-      'cold drink', 'coca cola', 'thums up', 'mustard oil', 'refined oil', 'desi ghee',
-      'rasgulla', 'rasgula', 'sev', 'bhujia', 'haldi', 'mirchi', 'dhaniya', 'jeera', 'masala',
+      'khatta meetha', 'khata meetha', 'खट्टा मीठा', 'aloo bhujia', 'ratlami sev', 'gulab jamun',
+      'moong dal', 'toor dal', 'arhar dal', 'chana dal', 'masoor dal',
+      'kaju katli', 'soan papdi', 'garam masala', 'kitchen king', 'parle g', 'parle ji', 'parle-g', 'paldeji', 'parleji', 'good day', 'tata tea', 'tata salt',
+      'cold drink', 'coca cola', 'thums up', 'mustard oil', 'refined oil', 'desi ghee', 'hari mirch', 'green chilli',
+      'rasgulla', 'rasgula', 'sev', 'bhujia', 'namkeen', 'mithai', 'navratan', 'haldi', 'mirchi', 'mirch', 'dhaniya', 'jeera', 'masala',
       'atta', 'aata', 'maida', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
       'chawal', 'rice', 'basmati', 'poha', 'dal', 'daal', 'rajma', 'oil', 'tel', 'ghee',
       'dudh', 'doodh', 'milk', 'paneer', 'butter', 'dahi', 'cheese', 'bread', 'rusk',
-      'parle', 'biscuit', 'maggi', 'noodles', 'kurkure', 'oreo', 'marie', 'bourbon', 'bournvita', 'horlicks',
-      'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate',
+      'parle', 'biscuit', 'biscuits', 'maggi', 'noodles', 'kurkure', 'oreo', 'marie', 'bourbon', 'krackjack', 'bournvita', 'horlicks',
+      'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate', 'harpic',
       'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'pepsi', 'slice', 'maaza', 'lays',
-      'आटा', 'मैदा', 'बेसन', 'सूजी', 'चीनी', 'नमक', 'चावल', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'दही', 'ब्रेड', 'रस्क',
-      'हल्दी', 'मिर्च', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
-      'पारले जी', 'पारले', 'बिस्कुट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'आलू', 'प्याज', 'टमाटर'
+      'आटा', 'मैदा', 'बेसन', 'सूजी', 'दलिया', 'चीनी', 'नमक', 'चावल', 'पोहा', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'मक्खन', 'दही', 'ब्रेड', 'रस्क',
+      'हल्दी', 'मिर्च', 'मिर्ची', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
+      'पारले जी', 'पारले', 'बिस्कुट', 'बिस्किट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'कोलगेट', 'हार्पिक', 'आलू', 'प्याज', 'टमाटर'
     ];
 
     for (const term of specificTerms) {
@@ -433,25 +468,55 @@
     return unique;
   }
 
+  function hasWholeTerm(text, term) {
+    if (!text || !term) return false;
+    const t = term.toLowerCase().trim();
+    const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (/^[a-z0-9\s-]+$/.test(t)) {
+      return new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9])`).test(text);
+    }
+    return new RegExp(`(?:^|[\\s,./()\\-:;!?])${esc}(?:$|[\\s,./()\\-:;!?])`).test(text);
+  }
+
   function findMatchingProducts(productTerm, products) {
     if (!productTerm || !products || !products.length) return [];
-    const q = productTerm.toLowerCase();
-    // Map term to synonyms if present
+    const q = productTerm.toLowerCase().trim();
+    let matchedCatKey = null;
     let catSyns = [q];
-    for (const syns of Object.values(PRODUCT_SYNONYMS)) {
+    for (const [catKey, syns] of Object.entries(PRODUCT_SYNONYMS)) {
       if (syns.includes(q)) {
+        matchedCatKey = catKey;
         catSyns = [...new Set([q, ...syns])];
         break;
       }
     }
 
-    // Score products: direct keyword/name hit scores higher than category synonym hit
+    // Prevent snack/sweet items (e.g. Haldiram Salted Moong Dal, Aloo Bhujia, Soan Papdi, Good Day Butter)
+    // from falsely posing as staple cooking ingredients (pulses, potatoes, cooking ghee, butter, spices).
+    const excludedCategoriesByQuery = {
+      dal: new Set(['namkeen', 'sweets', 'atta']),
+      aloo: new Set(['namkeen', 'sweets']),
+      ghee: new Set(['sweets', 'namkeen']),
+      butter: new Set(['biscuits', 'sweets']),
+      haldi: new Set(['namkeen', 'sweets']),
+      mirchi: new Set(['namkeen', 'sweets']),
+      masala: new Set(['namkeen', 'sweets']),
+      salt: new Set(['namkeen', 'sweets']),
+      tea: new Set(['biscuits'])
+    };
+    const excludedCats = excludedCategoriesByQuery[matchedCatKey] || null;
+
     const scored = [];
     for (const p of products) {
-      const hay = `${p.name_hinglish} ${p.name_hindi} ${(p.keywords || []).join(' ')}`.toLowerCase();
+      if (excludedCats && excludedCats.has(p.category)) continue;
+      // Strip wholesaler prefix words so brand names never leak into product matching
+      const rawNameEn = String(p.name_hinglish || '').replace(/^(Haldiram'?s?|Bikanervala|Sharma Traders|Gupta Kirana Wholesale|Bharat Provisions|Laxmi FMCG)\s+/i, '');
+      const rawNameHi = String(p.name_hindi || '').replace(/^(हल्दीराम|बीकानेरवाला|शर्मा|गुप्ता|भारत|लक्ष्मी)\s+/g, '');
+      const hay = `${rawNameEn} ${rawNameHi} ${(p.keywords || []).join(' ')}`.toLowerCase();
+
       let score = 0;
-      if (hay.includes(q)) score += 10;
-      else if (catSyns.some(s => hay.includes(s))) score += 4;
+      if (hasWholeTerm(hay, q)) score += 10;
+      else if (catSyns.some(s => hasWholeTerm(hay, s))) score += 4;
       if (score > 0) scored.push({ product: p, score });
     }
     scored.sort((a, b) => b.score - a.score);
@@ -549,6 +614,35 @@
 
       if (w && pTerm && qty) {
         return buildOrderDraft(raw, w, pTerm, qty, products, wholesalers);
+      }
+      if (w && pTerm && !qty) {
+        const matchedInW = findMatchingProducts(pTerm, products.filter(p => p.wholesaler_id === w.id));
+        if (!matchedInW.length) {
+          const otherMatches = findMatchingProducts(pTerm, products);
+          const cIds = [...new Set(otherMatches.map(p => p.wholesaler_id))].slice(0, 3);
+          const carriers = cIds.map(id => wholesalers.find(x => x.id === id)).filter(Boolean);
+          return makeReply('missing_info', {
+            raw,
+            follow_up_context: { type: 'draft_order', wholesaler: null, productTerm: pTerm, quantity: null },
+            hi: carriers.length
+              ? `${w.name_hindi} के पास ${pTerm} नहीं है। ${carriers.map(c => c.name_hindi).join(', ')} में से चुनें।`
+              : `${w.name_hindi} के कैटलॉग में ${pTerm} नहीं मिला।`,
+            en: carriers.length
+              ? `${w.name} does not carry ${pTerm}. Choose from: ${carriers.map(c => c.name).join(', ')}.`
+              : `${pTerm} was not found in ${w.name}'s catalog.`,
+            suggestions: carriers.map(c => ({ text: c.name_hindi || c.name, cmd: `${c.name} se ${pTerm} book karo` }))
+          });
+        }
+        return makeReply('missing_info', {
+          raw,
+          follow_up_context: { type: 'draft_order', wholesaler: w, productTerm: pTerm, quantity: null },
+          hi: `${w.name_hindi} से ${pTerm} की कितनी मात्रा मंगाई जाए?`,
+          en: `How much quantity of ${pTerm} from ${w.name}?`,
+          suggestions: [1, 2, 5].map(q => ({
+            text: `${q}`,
+            cmd: `${w.name} se ${q} ${pTerm} book karo`
+          }))
+        });
       }
     }
 
@@ -1208,12 +1302,13 @@
     }
 
     // 6C. Remove or Reduce Stock ("2 kilo atta kam karo", "5 packet maggi bik gaya", "Maggi ko stock se hatao")
-    const hasStockRemoveVerb = hasAnyKeyword(norm, [
-      'remove', 'delete', 'hatao', 'nikalo', 'reduce', 'minus', 'bik', 'sold', 'used', 'ghatao', 'kam',
-      'हटाओ', 'निकालो', 'डिलीट', 'बिक', 'कम', 'घटाओ'
-    ]);
+    const hasStockRemoveVerb = (
+      hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'reduce', 'minus', 'ghatao', 'हटाओ', 'निकालो', 'डिलीट', 'बिक', 'कम', 'घटाओ']) ||
+      norm.split(' ').some(t => ['bik', 'sold', 'used', 'kam'].includes(t))
+    );
     const hasExplicitDeleteStock = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'nikalo', 'हटाओ', 'निकालो', 'डिलीट']);
-    if (prodTerm && hasStockRemoveVerb && !matchedW && !isQueryVerb) {
+    const isOrderPhrase = hasAnyKeyword(norm, ['mangao', 'mangwa', 'mangva', 'order', 'book', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']);
+    if (prodTerm && hasStockRemoveVerb && !matchedW && !isQueryVerb && !isOrderPhrase) {
       const existingInv = findMatchingInventory(prodTerm, inventory)[0] || null;
       if (!existingInv) {
         return makeReply('remove_stock', {
@@ -1438,7 +1533,8 @@
 
     const isKhataPhrase = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'dues', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
 
-    if (hasAnyKeyword(norm, ['kam', 'low', 'khatam', 'खत्म', 'कम']) && !prodTerm && !isKhataPhrase) {
+    const isLowStockToken = norm.split(' ').some(t => ['kam', 'low', 'khatam', 'khatm', 'खत्म', 'कम'].includes(t));
+    if (isLowStockToken && !prodTerm && !isKhataPhrase) {
       const lowItems = inventory.filter(i => i.is_low_stock);
       return makeReply('check_low_stock', {
         raw,
@@ -1573,7 +1669,7 @@
             en: 'Please say that again.'
           });
         }
-        // List up to 3 wholesalers carrying this product
+        // List up to 3 wholesalers carrying this product ONLY (never default unrelated wholesalers)
         const prodMatches = findMatchingProducts(prodTerm, products);
         const carrierIds = [...new Set(prodMatches.map(p => p.wholesaler_id))].slice(0, 3);
         const carriers = carrierIds.map(id => wholesalers.find(w => w.id === id)).filter(Boolean);
@@ -1582,8 +1678,12 @@
 
         return makeReply('missing_info', {
           raw,
-          hi: carriers.length ? `किस थोक विक्रेता से? (${namesHi})` : 'किस थोक विक्रेता से ऑर्डर करना है?',
-          en: carriers.length ? `Which wholesaler? (${namesEn})` : 'Which wholesaler would you like to order from?',
+          hi: carriers.length
+            ? `किस थोक विक्रेता से ${prodTerm} मंगाना है? (${namesHi})`
+            : `${prodTerm} के लिए कोई संबंधित थोक विक्रेता नहीं मिला।`,
+          en: carriers.length
+            ? `Which wholesaler for ${prodTerm}? (${namesEn})`
+            : `No wholesaler carrying ${prodTerm} was found in the catalog.`,
           follow_up_context: { type: 'draft_order', wholesaler: null, productTerm: prodTerm, quantity: firstNum },
           suggestions: carriers.map(c => ({
             text: c.name_hindi || c.name,
@@ -1726,6 +1826,7 @@
       const carriers = carrierIds.map(id => wholesalers.find(w => w.id === id)).filter(Boolean);
       return makeReply('missing_info', {
         raw,
+        follow_up_context: { type: 'draft_order', wholesaler: null, productTerm: prodTerm, quantity: qty },
         hi: carriers.length
           ? `${wholesaler.name_hindi} के पास यह सामान नहीं है। ${carriers.map(c => c.name_hindi).join(', ')} में से चुनें।`
           : `${wholesaler.name_hindi} के कैटलॉग में यह सामान नहीं मिला।`,
