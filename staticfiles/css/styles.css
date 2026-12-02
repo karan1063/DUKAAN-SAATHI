@@ -2378,33 +2378,25 @@ body.high-contrast .form-control {
   color: #FFFFFF !important;
 }
 
-/* Voice Subtitle Bar */
+/* Voice Subtitle Bar Removed */
 .voice-subtitle-strip {
-  background-color: #E0E7FF !important;
-  border-bottom: 1.5px solid #C7D2FE !important;
+  display: none !important;
 }
 
-.subtitle-badge {
-  background-color: #312E81 !important;
-  color: #FFFFFF !important;
-}
-
-.subtitle-content-text {
-  color: #1E1B4B !important;
-  font-weight: 600 !important;
-}
-
-/* Hero Section (Dot-Grid + Side Glow + Concentric Mic Ripples) */
+/* Hero Section (Expanded directly below navbar: Dot-Grid + Side Glow + Concentric Mic Ripples) */
 .hero-section {
   position: relative !important;
   overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: clamp(410px, 56dvh, 530px) !important;
   background-color: #FFFBF5 !important;
   background-image:
     radial-gradient(ellipse 42% 95% at 0% 50%, rgba(245, 168, 86, 0.56) 0%, rgba(251, 211, 155, 0.22) 55%, transparent 100%),
     radial-gradient(ellipse 42% 95% at 100% 50%, rgba(245, 168, 86, 0.56) 0%, rgba(251, 211, 155, 0.22) 55%, transparent 100%),
     linear-gradient(180deg, #FFFDF9 0%, #FFF8EE 100%) !important;
   border-bottom: 1.5px solid #F3DFC4 !important;
-  padding: 46px 0 42px !important;
+  padding: clamp(54px, 7dvh, 84px) 0 clamp(50px, 6.5dvh, 78px) !important;
 }
 
 .hero-section::before {
@@ -2939,6 +2931,11 @@ body.high-contrast .form-control {
 }
 
 @media (max-width: 768px) {
+  .hero-section {
+    min-height: auto !important;
+    padding: 42px 0 38px !important;
+  }
+
   .dashboard-quick-actions {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;

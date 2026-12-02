@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <meta name="theme-color" content="#1E1B4B">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612022138">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=202612022355">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
 </head>
@@ -383,24 +383,6 @@
         <a href="#orders" class="mobile-nav-link" data-tab="orders" data-i18n="nav_orders">मेरे ऑर्डर</a>
       </nav>
     </header>
-
-    <!-- PERSISTENT VOICE SUBTITLE BAR (SLIM, UNDER NAVBAR, SOUND-OFF FRIENDLY) -->
-    <div id="voiceSubtitleBar" class="voice-subtitle-strip">
-      <div class="site-container subtitle-inner">
-        <div class="subtitle-text-container">
-          <span class="subtitle-badge" data-i18n="voice_badge">आवाज़</span>
-          <span id="voiceSubtitleText" class="subtitle-content-text" data-i18n="voice_greeting">"नमस्ते! खाता बुक, बुकिंग या स्टॉक बोलिए।"</span>
-        </div>
-        <div class="subtitle-actions">
-          <button id="btnSubtitleStop" class="btn-sub-action stop" title="आवाज़ रोकें">
-            <span id="btnSubtitleStopText" data-i18n="btn_stop">रोकें</span>
-          </button>
-          <button id="btnSubtitleReplay" class="btn-sub-action replay" title="दोबारा सुनें">
-            <span id="btnSubtitleReplayText" data-i18n="btn_replay">दोबारा सुनें</span>
-          </button>
-        </div>
-      </div>
-    </div>
 
     <!-- MAIN PAGE CONTENT (WIDTH: 100%, INNER CONTAINER MAX-WIDTH: 1280px) -->
     <main class="site-main">
@@ -1221,12 +1203,12 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
-  <script src="{% static 'js/translations.js' %}?v=202612022350"></script>
-  <script src="{% static 'js/seed.js' %}?v=202612022350"></script>
-  <script src="{% static 'js/parser.js' %}?v=202612022350"></script>
-  <script src="{% static 'js/api.js' %}?v=202612022350"></script>
-  <script src="{% static 'js/voice.js' %}?v=202612022350"></script>
-  <script src="{% static 'js/app.js' %}?v=202612022350"></script>
+  <script src="{% static 'js/translations.js' %}?v=202612022355"></script>
+  <script src="{% static 'js/seed.js' %}?v=202612022355"></script>
+  <script src="{% static 'js/parser.js' %}?v=202612022355"></script>
+  <script src="{% static 'js/api.js' %}?v=202612022355"></script>
+  <script src="{% static 'js/voice.js' %}?v=202612022355"></script>
+  <script src="{% static 'js/app.js' %}?v=202612022355"></script>
 </body>
 
 </html>
