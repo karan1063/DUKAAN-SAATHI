@@ -51,7 +51,7 @@
 
   const PRODUCT_SYNONYMS = {
     atta: ['atta', 'aata', 'wheat flour', 'chakki atta', 'आटा'],
-    maida: ['maida', 'refined flour', 'मैदा'],
+    maida: ['maida', 'maide', 'refined flour', 'मैदा', 'मैदे'],
     besan: ['besan', 'gram flour', 'बेसन'],
     suji: ['sooji', 'suji', 'rava', 'सूजी', 'रवा'],
     dalia: ['dalia', 'broken wheat', 'दलिया'],
@@ -419,13 +419,13 @@
       'kaju katli', 'soan papdi', 'garam masala', 'kitchen king', 'parle g', 'parle ji', 'parle-g', 'paldeji', 'parleji', 'good day', 'tata tea', 'tata salt',
       'cold drink', 'coca cola', 'thums up', 'mustard oil', 'refined oil', 'desi ghee', 'hari mirch', 'green chilli',
       'rasgulla', 'rasgula', 'sev', 'bhujia', 'namkeen', 'mithai', 'navratan', 'haldi', 'mirchi', 'mirch', 'dhaniya', 'jeera', 'masala',
-      'atta', 'aata', 'maida', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
+      'atta', 'aata', 'aate', 'maida', 'maide', 'besan', 'sooji', 'suji', 'dalia', 'cheeni', 'chini', 'sugar', 'namak', 'salt',
       'chawal', 'rice', 'basmati', 'poha', 'dal', 'daal', 'rajma', 'oil', 'tel', 'ghee',
       'dudh', 'doodh', 'milk', 'paneer', 'butter', 'dahi', 'cheese', 'bread', 'rusk',
       'parle', 'biscuit', 'biscuits', 'maggi', 'noodles', 'kurkure', 'oreo', 'marie', 'bourbon', 'krackjack', 'bournvita', 'horlicks',
       'tea', 'chai', 'coffee', 'soap', 'sabun', 'dettol', 'lifebuoy', 'surf', 'tide', 'vim', 'colgate', 'harpic',
       'aloo', 'potato', 'pyaaz', 'onion', 'tamatar', 'tomato', 'adrak', 'lahsun', 'frooti', 'coke', 'pepsi', 'slice', 'maaza', 'lays',
-      'आटा', 'मैदा', 'बेसन', 'सूजी', 'दलिया', 'चीनी', 'नमक', 'चावल', 'पोहा', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'मक्खन', 'दही', 'ब्रेड', 'रस्क',
+      'आटा', 'आटे', 'मैदा', 'मैदे', 'बेसन', 'सूजी', 'दलिया', 'चीनी', 'नमक', 'चावल', 'पोहा', 'दाल', 'तेल', 'घी', 'दूध', 'पनीर', 'मक्खन', 'दही', 'ब्रेड', 'रस्क',
       'हल्दी', 'मिर्च', 'मिर्ची', 'धनिया', 'जीरा', 'मसाला', 'रसगुल्ला', 'गुलाब जामुन', 'सेव', 'भुजिया', 'नमकीन', 'मिठाई',
       'पारले जी', 'पारले', 'बिस्कुट', 'बिस्किट', 'मैगी', 'चाय', 'कॉफी', 'साबुन', 'सर्फ', 'कोलगेट', 'हार्पिक', 'आलू', 'प्याज', 'टमाटर'
     ];
@@ -567,33 +567,43 @@
   }
 
   const INVENTORY_TRANSLATIONS = [
-    ['atta', 'aata', 'wheat flour', 'आटा'],
-    ['maida', 'refined flour', 'मैदा'],
+    ['atta', 'aata', 'aate', 'wheat flour', 'आटा', 'आटे'],
+    ['maida', 'maide', 'refined flour', 'मैदा', 'मैदे'],
     ['besan', 'gram flour', 'बेसन'],
     ['suji', 'sooji', 'rava', 'सूजी'],
     ['cheeni', 'chini', 'sugar', 'चीनी'],
-    ['namak', 'salt', 'नमक'],
+    ['namak', 'salt', 'tata salt', 'नमक'],
     ['chawal', 'rice', 'basmati', 'चावल'],
+    ['poha', 'पोहा'],
     ['dal', 'daal', 'toor', 'arhar', 'moong', 'chana', 'दाल'],
     ['oil', 'tel', 'sarson', 'mustard oil', 'refined oil', 'तेल'],
-    ['ghee', 'घी'],
+    ['ghee', 'desi ghee', 'घी'],
     ['dudh', 'doodh', 'milk', 'दूध'],
     ['dahi', 'curd', 'दही'],
     ['paneer', 'पनीर'],
+    ['butter', 'makkhan', 'मक्खन'],
     ['bread', 'ब्रेड'],
     ['maggi', 'noodles', 'मैगी'],
-    ['parle', 'parle g', 'parle-g', 'paldeji', 'parleji', 'पारले'],
+    ['parle', 'parle g', 'parle-g', 'paldeji', 'parleji', 'biscuit', 'बिस्कुट', 'पारले'],
     ['haldi', 'turmeric', 'हल्दी'],
-    ['mirch', 'mirchi', 'chilli', 'मिर्च'],
-    ['chai', 'tea', 'चाय'],
-    ['sabun', 'soap', 'dettol', 'lifebuoy', 'साबुन'],
+    ['mirch', 'mirchi', 'chilli', 'लाल मिर्च', 'मिर्च'],
+    ['masala', 'garam masala', 'मसाला'],
+    ['chai', 'tea', 'tata tea', 'चाय'],
+    ['sabun', 'soap', 'dettol', 'lifebuoy', 'साबुन', 'डेटॉल'],
+    ['surf', 'surf excel', 'detergent', 'सर्फ'],
+    ['colgate', 'toothpaste', 'कोलगेट'],
+    ['cold drink', 'coca cola', 'coke', 'frooti', 'कोल्ड ड्रिंक'],
+    ['aloo', 'potato', 'आलू'],
+    ['pyaaz', 'onion', 'प्याज'],
+    ['tamatar', 'tomato', 'टमाटर'],
+    ['khatta meetha', 'khata meetha', 'खट्टा मीठा'],
     ['rasgulla', 'rasgula', 'रसगुल्ला']
   ];
 
   function findMatchingInventory(productTerm, inventory) {
     if (!productTerm || !inventory || !inventory.length) return [];
-    const q = productTerm.toLowerCase();
-    const direct = inventory.filter(i => `${i.name_hinglish} ${i.name_hindi}`.toLowerCase().includes(q));
+    const q = productTerm.toLowerCase().trim();
+    const direct = inventory.filter(i => hasWholeTerm(`${i.name_hinglish} ${i.name_hindi}`.toLowerCase(), q));
     if (direct.length) return direct;
 
     let transSyns = [q];
@@ -605,7 +615,7 @@
     }
     return inventory.filter(i => {
       const hay = `${i.name_hinglish} ${i.name_hindi}`.toLowerCase();
-      return transSyns.some(s => hay.includes(s));
+      return transSyns.some(s => hasWholeTerm(hay, s));
     });
   }
 
@@ -1600,9 +1610,14 @@
     }
 
     const isKhataPhrase = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'dues', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
+    const hasOrderActionEarly = (
+      hasAnyKeyword(norm, ['mangao', 'mangwa', 'mangva', 'kharid', 'मंगाओ', 'मंगवा', 'खरीद']) ||
+      (hasAnyKeyword(norm, ['book', 'बुक']) && !isKhataPhrase) ||
+      hasAnyKeyword(norm, ['order', 'ऑर्डर'])
+    );
 
     const isLowStockToken = norm.split(' ').some(t => ['kam', 'low', 'khatam', 'khatm', 'खत्म', 'कम'].includes(t));
-    if (isLowStockToken && !prodTerm && !isKhataPhrase) {
+    if (isLowStockToken && !prodTerm && !isKhataPhrase && !hasOrderActionEarly) {
       const lowItems = inventory.filter(i => i.is_low_stock);
       return makeReply('check_low_stock', {
         raw,
@@ -1630,7 +1645,7 @@
       });
     }
 
-    if (prodTerm && hasAnyKeyword(norm, ['kitna', 'kitni', 'kitne', 'bacha', 'bache', 'bachi', 'left', 'remaining', 'stock', 'available', 'check', 'batao', 'कितना', 'कितनी', 'कितने', 'बचा', 'बची', 'बचे', 'स्टॉक', 'बताओ']) && !matchedW) {
+    if (prodTerm && !hasOrderActionEarly && hasAnyKeyword(norm, ['kitna', 'kitni', 'kitne', 'bacha', 'bache', 'bachi', 'left', 'remaining', 'stock', 'available', 'check', 'batao', 'कितना', 'कितनी', 'कितने', 'बचा', 'बची', 'बचे', 'स्टॉक', 'बताओ']) && !matchedW) {
       const invMatches = findMatchingInventory(prodTerm, inventory);
       if (invMatches.length) {
         const best = invMatches[0];

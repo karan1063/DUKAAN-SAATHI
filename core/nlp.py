@@ -405,9 +405,10 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
     # ================= 4. CHECK STOCK / INVENTORY FOR SPECIFIC ITEM =================
     is_stock_check = (
-        bool(re.search(r'(kitna|kitne|kitni|bacha|bache|bachi|check stock|stock kitna|कितना|कितने|कितनी|बचा|बची|बचे)', text_lower))
+        bool(re.search(r'(kitna|kitne|kitni|bacha|bache|bachi|check stock|stock kitna|कितना|कितने|कितनी|बचा|बची|बचे|स्टॉक)', text_lower))
         and prod_cat
-    ) or (prod_cat and bool(re.search(r'(stock|स्टॉक)', text_lower)) and not bool(re.search(r'(book|mangao|mangva|order|बुक|मंगाओ|मंगवा)', text_lower)))
+        and not bool(re.search(r'(book|mangao|mangva|order|बुक|मंगाओ|मंगवा|ऑर्डर)', text_lower))
+    )
     
     if is_stock_check:
         inv = db.get_inventory()

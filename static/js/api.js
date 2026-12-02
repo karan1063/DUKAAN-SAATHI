@@ -275,7 +275,8 @@ const API = {
       products: deepClone(seed.PRODUCTS),
       inventory: deepClone(seed.createInitialInventory()).map(enrichInventoryItem),
       passbook: deepClone(seed.createInitialPassbook()),
-      orders: deepClone(seed.createInitialOrders(user?.shopName))
+      orders: deepClone(seed.createInitialOrders(user?.shopName)),
+      _invSeededV2: true
     };
     localStorage.setItem(this._getStorageKeyForUser(user?.id), JSON.stringify(data));
     return data;
@@ -288,6 +289,15 @@ const API = {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
+        const seed = window.DUKAAN_SEED;
+        if (parsed && !parsed._invSeededV2) {
+          const existingInv = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+          const existingIds = new Set(existingInv.map(i => i.id));
+          const extraItems = deepClone(seed.createInitialInventory()).filter(i => !existingIds.has(i.id));
+          parsed.inventory = [...existingInv, ...extraItems].map(enrichInventoryItem);
+          parsed._invSeededV2 = true;
+          localStorage.setItem(key, JSON.stringify(parsed));
+        }
         // Ensure wholesalers/products exist if schema upgraded
         if (parsed && Array.isArray(parsed.wholesalers) && Array.isArray(parsed.products) && parsed.products.length >= 60) {
           parsed.inventory = (parsed.inventory || []).map(enrichInventoryItem);
@@ -295,7 +305,6 @@ const API = {
         }
         // Upgrade older partial products/wholesalers smoothly while keeping user's inventory, passbook, orders
         if (parsed) {
-          const seed = window.DUKAAN_SEED;
           parsed.wholesalers = deepClone(seed.WHOLESALERS);
           parsed.products = deepClone(seed.PRODUCTS);
           parsed.inventory = (parsed.inventory || seed.createInitialInventory()).map(enrichInventoryItem);
