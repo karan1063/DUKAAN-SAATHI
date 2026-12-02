@@ -2394,30 +2394,124 @@ body.high-contrast .form-control {
   font-weight: 600 !important;
 }
 
-/* Hero Section */
+/* Hero Section (Dot-Grid + Side Glow + Concentric Mic Ripples) */
 .hero-section {
-  background: linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 60%, #D6DEFE 100%) !important;
-  border-bottom: 1.5px solid #C7D2FE !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background-color: #FFFBF5 !important;
+  background-image:
+    radial-gradient(ellipse 42% 95% at 0% 50%, rgba(245, 168, 86, 0.56) 0%, rgba(251, 211, 155, 0.22) 55%, transparent 100%),
+    radial-gradient(ellipse 42% 95% at 100% 50%, rgba(245, 168, 86, 0.56) 0%, rgba(251, 211, 155, 0.22) 55%, transparent 100%),
+    linear-gradient(180deg, #FFFDF9 0%, #FFF8EE 100%) !important;
+  border-bottom: 1.5px solid #F3DFC4 !important;
+  padding: 46px 0 42px !important;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(180, 120, 60, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-section .hero-container {
+  position: relative;
+  z-index: 2;
 }
 
 .hero-title {
   color: #1E1B4B !important;
+  font-size: clamp(1.75rem, 3.8vw, 2.65rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
 }
 
 .hero-description {
-  color: #3730A3 !important;
+  color: #4B5563 !important;
+  max-width: 600px !important;
+  margin: 0 auto 30px !important;
+  font-size: clamp(0.96rem, 2vw, 1.08rem) !important;
+}
+
+.hero-mic-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.hero-sound-rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 390px;
+  height: 390px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-sound-rings span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.25px solid rgba(217, 119, 6, 0.14);
+}
+
+.hero-sound-rings span:nth-child(1) { width: 122px; height: 122px; border-color: rgba(217, 119, 6, 0.2); }
+.hero-sound-rings span:nth-child(2) { width: 164px; height: 164px; border-color: rgba(217, 119, 6, 0.16); }
+.hero-sound-rings span:nth-child(3) { width: 208px; height: 208px; border-color: rgba(217, 119, 6, 0.12); }
+.hero-sound-rings span:nth-child(4) { width: 254px; height: 254px; border-color: rgba(217, 119, 6, 0.09); }
+.hero-sound-rings span:nth-child(5) { width: 304px; height: 304px; border-color: rgba(217, 119, 6, 0.06); }
+.hero-sound-rings span:nth-child(6) { width: 356px; height: 356px; border-color: rgba(217, 119, 6, 0.04); }
+
+.hero-mic-stage #homeBigMicBtn {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 92px !important;
+  height: 92px !important;
+  min-width: 92px !important;
+  min-height: 92px !important;
+  background: radial-gradient(circle at 35% 28%, #F59E0B 0%, #E07A12 58%, #C25E06 100%) !important;
+  box-shadow: 0 12px 28px rgba(217, 119, 6, 0.36), 0 0 0 6px rgba(245, 158, 11, 0.14) !important;
+}
+
+.hero-mic-stage #homeBigMicBtn:hover {
+  background: radial-gradient(circle at 35% 28%, #FBBF24 0%, #D97706 58%, #B45309 100%) !important;
+  box-shadow: 0 16px 34px rgba(180, 83, 9, 0.44), 0 0 0 8px rgba(245, 158, 11, 0.2) !important;
 }
 
 .hero-mic-caption,
 .hero-mic-label {
-  position: static !important;
+  position: relative !important;
+  z-index: 2 !important;
   margin-top: 14px !important;
   clear: both !important;
   display: block !important;
   text-align: center !important;
   font-weight: 700 !important;
+  font-size: 0.95rem !important;
   color: #1E1B4B !important;
   pointer-events: none !important;
+}
+
+.example-chips-container {
+  position: relative;
+  z-index: 2;
+}
+
+.chips-label {
+  color: #4B5563 !important;
+}
+
+.chips-wrapper {
+  max-width: 760px !important;
 }
 
 /* Ensure no text overlap on mic button */
@@ -2428,9 +2522,10 @@ body.high-contrast .form-control {
 .command-chip,
 .cmd-chip {
   background-color: #FFFFFF !important;
-  border: 1.5px solid #C7D2FE !important;
+  border: 1px solid #E5E7EB !important;
   color: #1E1B4B !important;
-  box-shadow: 0 1px 3px rgba(30, 27, 75, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(30, 27, 75, 0.07) !important;
+  font-size: 13.5px !important;
 }
 
 .command-chip:hover,
