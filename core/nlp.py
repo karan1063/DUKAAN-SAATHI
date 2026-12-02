@@ -309,6 +309,16 @@ def parse_voice_command(transcript, db, current_language="auto"):
 
         if entry:
             balance = entry.get("udhaar_balance", 1200)
+            if balance <= 0:
+                result["intent"] = "check_udhaar"
+                result["action"] = "view_customer_khata"
+                result["parameters"] = {"customer_id": c_id, "customer_name": c_name, "udhaar_balance": 0}
+                result["interpreted_summary_hinglish"] = f"{c_name} ka hisab chukta (₹0) hai"
+                result["interpreted_summary_hindi"] = f"{c_name_hi} का हिसाब चुकता (₹0) है"
+                result["reply_hinglish"] = f"{c_name} ka balance ₹0 hai — reminder bhejne ki zaroorat nahi."
+                result["reply_hindi"] = f"{c_name_hi} का हिसाब चुकता (₹0) है — तकादा भेजने की ज़रूरत नहीं है।"
+                result["reply_english"] = f"{c_name} has ₹0 balance (already cleared) — no reminder needed."
+                return result
             phone = entry.get("phone", "+91 90000 00012")
             template = entry.get("whatsapp_reminder_template", {})
             msg_en = template.get("message_hinglish", f"Namaste {c_name} ji, reminder from Jai Durga Kirana: balance ₹{balance} is pending. Please clear. Thank you.")

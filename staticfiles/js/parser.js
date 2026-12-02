@@ -1053,11 +1053,41 @@
     // 3. WHATSAPP REMINDER ("Ramesh ko reminder bhejo")
     if (hasAnyKeyword(norm, ['reminder', 'remind', 'takada', 'takaza', 'whatsapp', 'रिमाइंडर', 'तकादा', 'तकाजा', 'व्हाट्सएप'])) {
       if (!matchedCust) {
+        const pendingCusts = passbook.filter(c => Number(c.udhaar_balance || 0) > 0);
+        if (!pendingCusts.length) {
+          return makeReply('check_total_udhaar', {
+            raw,
+            action: 'navigate_tab',
+            target_tab: 'passbook',
+            parameters: { total_udhaar: 0 },
+            sumHi: 'सभी खाते चुकता (₹0)',
+            sumEn: 'All accounts cleared (₹0)',
+            hi: 'सभी ग्राहकों का हिसाब ₹0 (चुकता) है — किसी को रिमाइंडर भेजने की ज़रूरत नहीं है।',
+            en: 'All customer balances are ₹0 (cleared) — no reminder needed.'
+          });
+        }
         return makeReply('missing_info', {
           raw,
           hi: 'किस ग्राहक को रिमाइंडर भेजना है?',
           en: 'Which customer should receive the reminder?',
-          suggestions: passbook.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko reminder bhejo` }))
+          suggestions: pendingCusts.slice(0, 3).map(c => ({ text: c.customer_name_hindi || c.customer_name, cmd: `${c.customer_name} ko reminder bhejo` }))
+        });
+      }
+      const remBal = Number(matchedCust.udhaar_balance || 0);
+      if (remBal <= 0) {
+        return makeReply('check_udhaar', {
+          raw,
+          action: 'navigate_tab',
+          target_tab: 'passbook',
+          parameters: {
+            customer_id: matchedCust.id,
+            customer_name: matchedCust.customer_name,
+            udhaar_balance: 0
+          },
+          sumHi: `${matchedCust.customer_name_hindi || matchedCust.customer_name}: ₹0 चुकता`,
+          sumEn: `${matchedCust.customer_name}: ₹0 cleared`,
+          hi: `${matchedCust.customer_name_hindi || matchedCust.customer_name} का हिसाब चुकता (₹0) है — व्हाट्सएप तकादा भेजने की ज़रूरत नहीं है।`,
+          en: `${matchedCust.customer_name} has ₹0 balance (already cleared) — no payment reminder needed.`
         });
       }
       return makeReply('show_reminder', {

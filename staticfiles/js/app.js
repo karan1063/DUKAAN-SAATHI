@@ -907,7 +907,7 @@ class DukaanSaathiApp {
 
       const khataFeed = document.getElementById('homeKhataFeedList');
       if (khataFeed) {
-        const topDues = customers.filter(c => c.udhaar_balance > 0 || (c.borrowed_items && c.borrowed_items.length > 0)).slice(0, 5);
+        const topDues = customers.filter(c => Number(c.udhaar_balance || 0) > 0).slice(0, 5);
         if (!topDues.length) {
           khataFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('सभी ग्राहकों का हिसाब चुकता है!', 'All customer accounts are clear!')}</div>`;
         } else {
@@ -1790,6 +1790,7 @@ class DukaanSaathiApp {
             <td data-label="${this.t('th_items', 'Items')}">${borrowedList}</td>
             <td>
               <div class="khata-actions-grid">
+                ${!isCleared ? `
                 <div class="khata-actions-row">
                   <button class="btn btn-whatsapp btn-sm btn-table-wa" 
                     title="${this.t('btn_wa_reminder', 'WhatsApp Reminder')}"
@@ -1805,13 +1806,12 @@ class DukaanSaathiApp {
                     data-name="${name}">
                     💵 ${this.t('btn_table_pay', 'Pay')}
                   </button>
-                  ${!isCleared ? `
                   <button class="btn btn-primary btn-sm btn-table-paid"
                     data-id="${c.id}"
                     data-name="${name}">
                     ✓ ${this.t('btn_mark_paid', 'Paid')}
-                  </button>` : ''}
-                </div>
+                  </button>
+                </div>` : ''}
                 <div class="khata-actions-row">
                   <button class="btn btn-secondary btn-sm btn-table-edit" data-id="${c.id}">
                     ✏️ ${this.t('btn_edit', 'Edit')}
@@ -1883,6 +1883,14 @@ class DukaanSaathiApp {
   }
 
   sendWhatsAppReminderDirect(cName, phone, amount, due) {
+    const numericAmt = Number(amount || 0);
+    if (numericAmt <= 0) {
+      this.showToast(this.t(
+        `${cName} का हिसाब ₹0 (चुकता) है — व्हाट्सएप तकादा भेजने की ज़रूरत नहीं है।`,
+        `${cName} has ₹0 balance (already cleared) — no WhatsApp reminder needed.`
+      ));
+      return;
+    }
     const isHi = this.currentLang === 'hindi';
     const formattedAmt = this.formatCurrency(amount);
     const shopName = this.currentUser

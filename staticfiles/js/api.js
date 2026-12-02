@@ -811,7 +811,19 @@ const API = {
     const shopNameHi = user?.shopNameHi || shopName;
     const entry = data.passbook.find(c => c.id === customerId);
     if (!entry) return { error: 'Customer not found' };
-    const bal = entry.udhaar_balance || 0;
+    const bal = Number(entry.udhaar_balance || 0);
+    if (bal <= 0) {
+      return {
+        customer_id: entry.id,
+        customer_name: entry.customer_name,
+        customer_name_hindi: entry.customer_name_hindi,
+        balance: 0,
+        error: 'Balance is ₹0 (already cleared)',
+        message_hinglish: `${entry.customer_name} ji has ₹0 pending balance (account already cleared).`,
+        message_hindi: `${entry.customer_name_hindi || entry.customer_name} जी का ₹0 उधार बाकी है (खाता पहले ही चुकता है)।`,
+        is_simulated: true
+      };
+    }
     return {
       customer_id: entry.id,
       customer_name: entry.customer_name,
