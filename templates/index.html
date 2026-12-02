@@ -1017,7 +1017,7 @@
         </div>
         <div class="form-group" style="margin-bottom:14px;">
           <label class="form-label" id="payLabelAmount" data-i18n="pay_lbl_amount">जमा राशि (₹)</label>
-          <input type="number" id="payAmountInput" class="form-control" min="1" step="1" placeholder="500" required>
+          <input type="number" id="payAmountInput" class="form-control" min="1" max="1000000" step="1" placeholder="500" required>
         </div>
         <div class="form-group" style="margin-bottom:18px;">
           <label class="form-label" id="payLabelMethod" data-i18n="pay_lbl_method">भुगतान का माध्यम</label>
@@ -1088,7 +1088,7 @@
 
         <div class="form-group" style="margin-bottom:12px;">
           <label class="form-label" for="custAmountInput" data-i18n="cust_lbl_amount">उधार राशि (₹)</label>
-          <input type="number" id="custAmountInput" class="form-control" min="0" step="1" value="0" required>
+          <input type="number" id="custAmountInput" class="form-control" min="0" max="1000000" step="1" value="0" required>
         </div>
 
         <div class="form-group" style="margin-bottom:12px;">
@@ -1221,12 +1221,12 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Core Scripts -->
-  <script src="{% static 'js/translations.js' %}?v=202612022310"></script>
-  <script src="{% static 'js/seed.js' %}?v=202612022310"></script>
-  <script src="{% static 'js/parser.js' %}?v=202612022310"></script>
-  <script src="{% static 'js/api.js' %}?v=202612022310"></script>
-  <script src="{% static 'js/voice.js' %}?v=202612022310"></script>
-  <script src="{% static 'js/app.js' %}?v=202612022310"></script>
+  <script src="{% static 'js/translations.js' %}?v=202612022320"></script>
+  <script src="{% static 'js/seed.js' %}?v=202612022320"></script>
+  <script src="{% static 'js/parser.js' %}?v=202612022320"></script>
+  <script src="{% static 'js/api.js' %}?v=202612022320"></script>
+  <script src="{% static 'js/voice.js' %}?v=202612022320"></script>
+  <script src="{% static 'js/app.js' %}?v=202612022320"></script>
 </body>
 
 </html>

@@ -105,16 +105,24 @@
     dec: 12, december: 12, दिसंबर: 12
   };
 
+  const MAX_AMOUNT_LIMIT = 1000000; // ₹10,00,000
+
   function normalizeText(raw) {
     let s = String(raw || '').trim().toLowerCase();
     // Convert Devanagari numerals
     s = s.replace(/[०-९]/g, ch => DEVANAGARI_DIGITS[ch] || ch);
-    // Join Indian/Western digit grouping commas: "₹5,000" -> "₹5000", "1,25,000" -> "125000"
+    // Join Indian/Western digit grouping commas: "₹5,000" -> "₹5000", "1,00,000" -> "100000", "10,00,000" -> "1000000"
     while (/(\d),(\d)/.test(s)) {
       s = s.replace(/(\d),(\d)/g, '$1$2');
     }
+    // Preserve decimal points inside numbers like "1.5 lakh" or "100000.00"
+    s = s.replace(/(\d)\.(\d)/g, '$1DECSEP$2');
     // Replace punctuation except spaces, letters/digits, and Devanagari
     s = s.replace(/[^\w\s\u0900-\u097F/-]/g, ' ');
+    s = s.replace(/DECSEP/g, '.');
+    // Join space-grouped Indian numbers from speech recognition ("1 00 000" -> "100000", "10 00 000" -> "1000000")
+    s = s.replace(/\b(\d{1,2})\s+(\d{2})\s+(\d{3})\b/g, '$1$2$3');
+    s = s.replace(/\b(\d{1,3})\s+(\d{3})\b/g, '$1$2');
     s = s.replace(/\s+/g, ' ').trim();
     return s;
   }
@@ -173,19 +181,53 @@
   }
 
   function extractNumbers(norm) {
-    // Check composite Hindi number words first
     const found = [];
+    // 1. Indian scale multipliers: "1 lakh", "1.5 lakh", "ek lakh", "dedh lakh", "dhai lakh", "50 hazaar", "1 crore"
+    const numWordPat = Object.keys(NUMBER_WORDS)
+      .sort((a, b) => b.length - a.length)
+      .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|');
+    const lakhRe = new RegExp(`(?:\\b(\\d+(?:\\.\\d+)?)\\s*(?:lakh|lac|lakhs|लाख)\\b|(?:^|\\s)(${numWordPat}|dedh|डेढ़|dhai|ढाई)\\s*(?:lakh|lac|lakhs|लाख)(?:$|\\s))`, 'g');
+    let m;
+    while ((m = lakhRe.exec(norm)) !== null) {
+      if (m[1]) found.push(Math.round(parseFloat(m[1]) * 100000));
+      else if (m[2]) {
+        const w = m[2].trim();
+        const mult = (w === 'dedh' || w === 'डेढ़') ? 1.5 : ((w === 'dhai' || w === 'ढाई') ? 2.5 : (NUMBER_WORDS[w] || 1));
+        found.push(Math.round(mult * 100000));
+      }
+    }
+    const hazaarRe = new RegExp(`(?:\\b(\\d+(?:\\.\\d+)?)\\s*(?:hazaar|hazar|thousand|हज़ार|हजार)\\b|(?:^|\\s)(${numWordPat}|dedh|डेढ़|dhai|ढाई)\\s*(?:hazaar|hazar|thousand|हज़ार|हजार)(?:$|\\s))`, 'g');
+    while ((m = hazaarRe.exec(norm)) !== null) {
+      if (m[1]) found.push(Math.round(parseFloat(m[1]) * 1000));
+      else if (m[2]) {
+        const w = m[2].trim();
+        const mult = (w === 'dedh' || w === 'डेढ़') ? 1.5 : ((w === 'dhai' || w === 'ढाई') ? 2.5 : (NUMBER_WORDS[w] || 1));
+        found.push(Math.round(mult * 1000));
+      }
+    }
+    const croreRe = new RegExp(`(?:\\b(\\d+(?:\\.\\d+)?)\\s*(?:crore|crores|cr|करोड़)\\b|(?:^|\\s)(${numWordPat})\\s*(?:crore|crores|cr|करोड़)(?:$|\\s))`, 'g');
+    while ((m = croreRe.exec(norm)) !== null) {
+      if (m[1]) found.push(Math.round(parseFloat(m[1]) * 10000000));
+      else if (m[2]) found.push(Math.round((NUMBER_WORDS[m[2].trim()] || 1) * 10000000));
+    }
+    if (found.length) return found;
+
+    // 2. Check composite Hindi "sau" number words
     for (const phrase of ['paanch sau', 'panch sau', 'पांच सौ', 'पाँच सौ', 'do sau', 'दो सौ', 'teen sau', 'तीन सौ', 'char sau', 'चार सौ']) {
       if (norm.includes(phrase)) found.push(NUMBER_WORDS[phrase]);
     }
-    // Check numeric digits (skip 4-digit years like 2026/2027)
-    const digitMatches = norm.match(/\b\d+\b/g) || [];
+    // 3. Check numeric digits (skip 4-digit years 2020-2034 ONLY when paired with a date/month context)
+    const monthNamesPat = Object.keys(MONTHS).join('|');
+    const hasDateMonthContext = new RegExp(`\\b(?:${monthNamesPat})\\b|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}`).test(norm);
+    const digitMatches = norm.match(/\b\d+(?:\.\d+)?\b/g) || [];
     for (const dm of digitMatches) {
-      const val = parseInt(dm, 10);
-      if (val > 0 && val < 2020) found.push(val);
-      else if (val >= 2035) found.push(val);
+      const val = Math.round(parseFloat(dm));
+      if (val <= 0) continue;
+      if (hasDateMonthContext && val >= 2020 && val <= 2034) continue;
+      found.push(val);
     }
-    // Single number words
+    // 4. Single number words
     if (!found.length) {
       const tokens = norm.split(' ');
       for (const tok of tokens) {
@@ -314,6 +356,7 @@
     const skip = new Set([
       'main', 'mujhe', 'kal', 'aaj', 'mere', 'hamare', 'add', 'record', 'show', 'send', 'call',
       'udhaar', 'udhar', 'उधार', 'ek', 'do', 'teen', 'stock', 'स्टॉक', 'samaan', 'saman', 'सामान',
+      'person', 'ek person', 'aadmi', 'admi', 'ek aadmi', 'banda', 'ek banda', 'kisi', 'koi', 'someone', 'anybody', 'customer', 'grahak', 'व्यक्ति', 'आदमी', 'ग्राहक',
       'dudh', 'doodh', 'milk', 'atta', 'aata', 'cheeni', 'chini', 'sugar', 'chawal', 'rice',
       'oil', 'tel', 'ghee', 'dal', 'daal', 'maggi', 'bread', 'paneer', 'dahi', 'namak', 'salt', 'haldi', 'chai', 'tea'
     ]);
@@ -649,6 +692,14 @@
     if (followUpContext && followUpContext.type === 'add_udhaar_amount') {
       const nums = extractNumbers(norm);
       const amt = nums.length ? nums[0] : null;
+      if (amt && amt > MAX_AMOUNT_LIMIT) {
+        return makeReply('missing_info', {
+          raw,
+          follow_up_context: followUpContext,
+          hi: `अधिकतम सीमा ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} है। कृपया ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} तक की राशि बोलें।`,
+          en: `Maximum limit is ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}. Please say an amount up to ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}.`
+        });
+      }
       if (amt && amt > 0) {
         const latestCust = passbook.find(c => c.id === followUpContext.customer_id) ||
           passbook.find(c => c.customer_name.toLowerCase() === String(followUpContext.customer_name || '').toLowerCase());
@@ -973,7 +1024,8 @@
     const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट']);
     const isClearPaidVerb = hasAnyKeyword(norm, ['clear', 'chukta', 'chuka', 'zero', 'नील', 'चुकता', 'साफ']) && !firstNum;
     const isUdhaarLiye = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'उधार']) && hasAnyKeyword(norm, ['liye', 'liya', 'लिए', 'लिया']);
-    const isPaymentVerb = !isUdhaarLiye && hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
+    const isUthaVerb = hasAnyKeyword(norm, ['utha', 'leke', 'le gaya', 'le gayi', 'le gaye', 'उठा', 'लेकर', 'ले गया', 'ले गई']);
+    const isPaymentVerb = !isUdhaarLiye && !isUthaVerb && hasAnyKeyword(norm, ['jama', 'lauta', 'diye', 'paid', 'payment', 'received', 'जमा', 'लौटा', 'दिए', 'भुगतान', 'पेमेंट']);
     const isQueryVerb = hasAnyKeyword(norm, ['kitna', 'kitni', 'baki', 'baaki', 'owe', 'check', 'dikhao', 'batao', 'कितना', 'कितनी', 'बाकी', 'दिखाओ', 'बताओ']);
     const hasUdhaarWord = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'credit', 'उधार', 'उधारी']);
 
@@ -1049,6 +1101,13 @@
           en: `How much did ${matchedCust.customer_name} pay?`
         });
       }
+      if (firstNum > MAX_AMOUNT_LIMIT) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `अधिकतम सीमा ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} है। कृपया ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} तक की राशि बोलें।`,
+          en: `Maximum limit is ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}. Please say an amount up to ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}.`
+        });
+      }
       const prevBal = Number(matchedCust.udhaar_balance || 0);
       const remBal = Math.max(0, prevBal - firstNum);
       return makeReply('record_payment', {
@@ -1078,18 +1137,19 @@
     }
 
     // 4D. Add Udhaar automatically ("Ramesh ₹500 ka udhaar samaan leke gaya hai", "Karan, 10 kilo aata aur daal leke gaya")
+    const hasRupeeSymbol = /₹/.test(raw);
     const hasTakeOnlyVerb = hasAnyKeyword(norm, [
       'utha', 'leke', 'le gaya', 'leke gaya', 'le gayi', 'leke gayi', 'liya', 'liye', 'took', 'gaya', 'gayi',
       'उठा', 'लेकर', 'ले', 'गया', 'गई', 'लिया'
     ]);
     const hasUdhaarTakeOrAddVerb = hasTakeOnlyVerb || hasAnyKeyword(norm, ['likho', 'add', 'jodo', 'dalo', 'write', 'लिखो', 'जोड़ो', 'लिख']);
-    const hasMoneyCue = hasAnyKeyword(norm, ['rupaye', 'rupees', 'rupay', 'rupee', 'rs', 'inr', 'supe', 'रुपये', 'रुपए', 'रु']);
+    const hasMoneyCue = hasRupeeSymbol || hasAnyKeyword(norm, ['rupaye', 'rupees', 'rupay', 'rupee', 'rs', 'inr', 'supe', 'lakh', 'lac', 'lakhs', 'hazaar', 'hazar', 'crore', 'रुपये', 'रुपए', 'रु', 'लाख', 'हज़ार', 'हजार']);
     const hasOrderCue = hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'mangva', 'order', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक']) || !!matchedW;
     const hasStockCue = hasAnyKeyword(norm, ['stock', 'bik', 'expire', 'expiry', 'स्टॉक', 'एक्सपायर', 'एक्सपायरी']);
     const candCustName = matchedCust ? matchedCust.customer_name : extractNewCustomerName(raw);
     const hasBorrowedGoodsCue = !!(prodTerm || hasAnyKeyword(norm, ['samaan', 'saman', 'सामान']) || unit);
     const isImplicitTakeUdhaar = !hasOrderCue && !hasStockCue && hasTakeOnlyVerb && (
-      (firstNum && candCustName && (hasMoneyCue || matchedCust || hasBorrowedGoodsCue)) ||
+      (firstNum && (hasMoneyCue || candCustName || matchedCust || hasBorrowedGoodsCue)) ||
       (hasBorrowedGoodsCue && hasAnyKeyword(norm, ['utha', 'leke', 'le gaya', 'le gayi', 'उठा', 'ले गया', 'ले गई']))
     );
     const isUdhaarAddVerb = !isPaymentVerb && !isQueryVerb && !hasOrderCue && (
@@ -1101,6 +1161,14 @@
       const custName = candCustName;
       const itemPhrase = extractBorrowedItemsPhrase(raw, custName);
       const rupeeAmount = (!firstNum || (unit && !hasMoneyCue && !hasUdhaarWord)) ? 0 : firstNum;
+
+      if (rupeeAmount > MAX_AMOUNT_LIMIT) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `अधिकतम सीमा ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} है। कृपया ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} तक की राशि बोलें।`,
+          en: `Maximum limit is ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}. Please say an amount up to ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}.`
+        });
+      }
 
       if (!custName) {
         const cleanItem = (itemPhrase && itemPhrase !== String(rupeeAmount)) ? itemPhrase : (prodTerm || '');
@@ -1741,16 +1809,28 @@
       });
     }
 
-    // If only an amount was spoken (e.g. "Rs 320", "₹500", "500"), ask which customer to add udhaar/payment for
-    const pureNumberOnly = norm.split(' ').every(t => /^\d+$/.test(t) || NUMBER_WORDS[t] !== undefined);
+    // If only an amount was spoken (e.g. "Rs 320", "₹500", "₹1,00,000", "1 lakh"), ask which customer to add udhaar/payment for
+    const pureNumberOnly = norm.split(' ').every(t =>
+      /^\d+(?:\.\d+)?$/.test(t) ||
+      NUMBER_WORDS[t] !== undefined ||
+      ['lakh', 'lac', 'lakhs', 'hazaar', 'hazar', 'crore', 'dedh', 'dhai', 'लाख', 'हज़ार', 'हजार', 'डेढ़', 'ढाई'].includes(t)
+    );
     if (firstNum && !matchedW && !prodTerm && (hasMoneyCue || pureNumberOnly)) {
+      if (firstNum > MAX_AMOUNT_LIMIT) {
+        return makeReply('missing_info', {
+          raw,
+          hi: `अधिकतम सीमा ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} है। कृपया ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')} तक की राशि बोलें।`,
+          en: `Maximum limit is ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}. Please say an amount up to ₹${MAX_AMOUNT_LIMIT.toLocaleString('en-IN')}.`
+        });
+      }
+      const fmtNum = firstNum.toLocaleString('en-IN');
       return makeReply('missing_info', {
         raw,
         follow_up_context: { type: 'amount_intent', amount: firstNum },
-        hi: `₹${firstNum} किस ग्राहक के खाते में जोड़ना है (उधार या जमा)? नाम बोलें।`,
-        en: `Who is ₹${firstNum} for? Say a customer name (udhaar or payment).`,
+        hi: `₹${fmtNum} किस ग्राहक के खाते में जोड़ना है (उधार या जमा)? नाम बोलें।`,
+        en: `Who is ₹${fmtNum} for? Say a customer name (udhaar or payment).`,
         suggestions: passbook.slice(0, 3).map(c => ({
-          text: `${c.customer_name_hindi || c.customer_name} +₹${firstNum}`,
+          text: `${c.customer_name_hindi || c.customer_name} +₹${fmtNum}`,
           cmd: `${c.customer_name} ko ${firstNum} ka udhaar likho`
         }))
       });

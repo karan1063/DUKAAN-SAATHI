@@ -55,10 +55,32 @@ PRODUCT_SYNONYMS = {
 }
 
 def extract_number(text):
-    """Extracts integer quantity or amount from digits or word numbers."""
-    text_lower = text.lower()
-    # Check digits first
-    digit_match = re.search(r'\b(\d+)\b', text)
+    """Extracts integer quantity or amount from digits, Indian comma groups, or word numbers up to ₹10,00,000+."""
+    cleaned = re.sub(r'(\d),(\d)', r'\1\2', text)
+    while re.search(r'(\d),(\d)', cleaned):
+        cleaned = re.sub(r'(\d),(\d)', r'\1\2', cleaned)
+    cleaned = re.sub(r'\b(\d{1,2})\s+(\d{2})\s+(\d{3})\b', r'\1\2\3', cleaned)
+    cleaned = re.sub(r'\b(\d{1,3})\s+(\d{3})\b', r'\1\2', cleaned)
+    text_lower = cleaned.lower()
+
+    # Check Indian scale words first (lakh / hazaar)
+    lakh_m = re.search(r'\b(\d+(?:\.\d+)?)\s*(?:lakh|lac|lakhs|लाख)\b', text_lower)
+    if lakh_m:
+        return round(float(lakh_m.group(1)) * 100000)
+    for word, val in NUMERAL_WORDS.items():
+        if re.search(rf'(?:^|\s){re.escape(word)}\s*(?:lakh|lac|lakhs|लाख)(?:$|\s)', text_lower):
+            return int(val * 100000)
+    if "dedh lakh" in text_lower or "डेढ़ लाख" in text:
+        return 150000
+    if "dhai lakh" in text_lower or "ढाई लाख" in text:
+        return 250000
+
+    hazaar_m = re.search(r'\b(\d+(?:\.\d+)?)\s*(?:hazaar|hazar|thousand|हज़ार|हजार)\b', text_lower)
+    if hazaar_m:
+        return round(float(hazaar_m.group(1)) * 1000)
+
+    # Check plain digits
+    digit_match = re.search(r'\b(\d+)\b', cleaned)
     if digit_match:
         return int(digit_match.group(1))
 
