@@ -1424,7 +1424,7 @@ class DukaanSaathiApp {
       return;
     }
 
-    // Confirmation required (Wholesaler purchase order draft)
+    // Confirmation required (Wholesaler purchase order, Stock add, or Sale deduction)
     if (parsed.requires_confirmation) {
       this.activeVoicePayload = parsed;
       if (actionCard) {
@@ -1433,14 +1433,28 @@ class DukaanSaathiApp {
           ? (parsed.interpreted_summary_hindi || parsed.interpreted_summary_hinglish)
           : (parsed.interpreted_summary_english || parsed.interpreted_summary_hinglish || 'Confirm Action');
         document.getElementById('actionCardTitle').textContent = summary;
+        const headingSpan = document.getElementById('voiceCardHeadingSpan');
 
         let detailsHtml = '';
         const p = parsed.parameters || {};
         if (parsed.intent === 'draft_order') {
+          if (headingSpan) headingSpan.textContent = this.t('order_details_label', 'Order Details');
+          const altHtml = Array.isArray(p.alternatives) && p.alternatives.length > 1
+            ? `<div style="margin-top:8px; font-size:0.8rem; color:var(--text-secondary);">
+                 ${this.t('अन्य सप्लायर चुनें:', 'Other wholesalers:')}<br>
+                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+                   ${p.alternatives.map(alt => `
+                     <button type="button" class="suggestion-chip-btn btn-switch-alt-wholesaler" data-wid="${alt.wholesaler_id}" data-wname="${alt.wholesaler_name}">
+                       ${isHi ? alt.wholesaler_name_hindi : alt.wholesaler_name} (₹${alt.price_per_unit})
+                     </button>
+                   `).join('')}
+                 </div>
+               </div>`
+            : '';
           detailsHtml = `
             <div class="action-details-row">
               <span>${this.t('थोक सप्लायर', 'Wholesaler')}:</span>
-              <strong>${isHi ? (p.wholesaler_name_hindi || p.wholesaler_name) : p.wholesaler_name}</strong>
+              <strong>${isHi ? (p.wholesaler_name_hindi || p.wholesaler_name) : p.wholesaler_name}${p.cheapest_picked ? ` (${this.t('सबसे सस्ता', 'Cheapest')})` : ''}</strong>
             </div>
             <div class="action-details-row">
               <span>${this.t('सामान', 'Product')}:</span>
@@ -1454,17 +1468,45 @@ class DukaanSaathiApp {
               <span>${this.t('कुल अनुमानित राशि', 'Estimated Total')}:</span>
               <strong style="color:#10B981; font-size:1.15rem;">${this.formatCurrency(p.total_amount)}</strong>
             </div>
+            ${altHtml}
           `;
           confirmBtn.textContent = this.t('हाँ, पक्का करो', 'Confirm Order');
+        } else if (parsed.intent === 'record_sale') {
+          if (headingSpan) headingSpan.textContent = this.t('बिक्री पुष्टि', 'Confirm Sale');
+          detailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Product')}:</span><strong>${isHi ? (p.name_hi || p.name) : p.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('बिक्री मात्रा', 'Sold Qty')}:</span><strong style="color:#D97706;">−${p.quantity} ${isHi ? (p.unit_hi || p.unit) : p.unit}</strong></div>
+            <div class="action-details-row"><span>${this.t('मौजूदा -> नया स्टॉक', 'Stock Now -> After')}:</span><strong>${p.previous_quantity} → ${p.new_quantity}</strong></div>
+          `;
+          confirmBtn.textContent = this.t('हाँ, बिक्री घटाएं', 'Confirm Sale');
+        } else if (parsed.intent === 'add_stock') {
+          if (headingSpan) headingSpan.textContent = this.t('स्टॉक पुष्टि', 'Confirm Stock Add');
+          detailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Product')}:</span><strong>${isHi ? (p.name_hi || p.name) : p.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('जोड़ने की मात्रा', 'Add Qty')}:</span><strong style="color:#10B981;">+${p.quantity} ${isHi ? (p.unit_hi || p.unit) : p.unit}</strong></div>
+            ${p.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry')}:</span><strong>${this.formatDate(p.expiry_date, false)}</strong></div>` : ''}
+          `;
+          confirmBtn.textContent = this.t('हाँ, स्टॉक में जोड़ें', 'Confirm Add Stock');
         }
-        document.getElementById('actionCardDetails').innerHTML = detailsHtml;
+        const detailsEl = document.getElementById('actionCardDetails');
+        detailsEl.innerHTML = detailsHtml;
+        detailsEl.querySelectorAll('.btn-switch-alt-wholesaler').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wName = btn.getAttribute('data-wname');
+            if (wName && p.product_name) {
+              this.voiceEngine.simulateCommand(`${wName} se ${p.quantity} ${p.product_name} book karo`);
+            }
+          });
+        });
       }
       if (confirmBtn) confirmBtn.style.display = 'inline-flex';
     } else {
       // Direct navigation or query - NEVER close voice modal automatically
+      const p = parsed.parameters || {};
       if (parsed.filter) {
         if (parsed.target_tab === 'inventory') {
           this.inventoryFilter = parsed.filter;
+          this.inventoryCategory = p.category || 'all';
           document.querySelectorAll('.filter-tab-btn').forEach(b => {
             b.classList.toggle('active', b.getAttribute('data-filter') === parsed.filter);
           });
@@ -1623,6 +1665,11 @@ class DukaanSaathiApp {
           if (action_payload.expiry_date) {
             stockRes = await API.updateInventoryItem(action_payload.existing_item_id, { expiryDate: action_payload.expiry_date });
           }
+        } else if (action_payload.productId) {
+          stockRes = await API.addCatalogItemToStock(action_payload.productId, {
+            qty: action_payload.quantity,
+            expiryDate: action_payload.expiry_date || ''
+          });
         } else {
           stockRes = await API.addInventoryItem({
             name: action_payload.name,
@@ -1645,7 +1692,36 @@ class DukaanSaathiApp {
           <div class="action-details-row"><span>${this.t('नया कुल स्टॉक', 'New Stock')}:</span> <strong>${newTotalQty} ${isHi ? (action_payload.unit_hi || action_payload.unit) : action_payload.unit}</strong></div>
           ${action_payload.expiry_date ? `<div class="action-details-row"><span>${this.t('एक्सपायरी तारीख', 'Expiry Date')}:</span> <strong>${this.formatDate(action_payload.expiry_date, false)}</strong></div>` : ''}
         `;
+        await this.loadInventory();
+        await this.loadDashboardData();
         this.showToast(confirmSpeech);
+      } else if (intent === 'record_sale') {
+        const res = await API.recordSale(action_payload.item_id, action_payload.quantity);
+        if (res.success) {
+          this._lastVoiceSaleSnapshot = {
+            itemId: action_payload.item_id,
+            previousQty: res.previousQty,
+            name: isHi ? (parameters.name_hi || parameters.name) : parameters.name
+          };
+          const leftQty = res.nextQty;
+          confirmSpeech = isHi
+            ? `${parameters.name_hi || parameters.name} के ${res.deductedQty} ${parameters.unit_hi || parameters.unit} बिक्री में घटाए। बचे: ${leftQty}।`
+            : `Recorded sale of ${res.deductedQty} ${parameters.unit} of ${parameters.name}. ${leftQty} left.`;
+          summaryDetailsHtml = `
+            <div class="action-details-row"><span>${this.t('सामान', 'Item')}:</span> <strong>${isHi ? (parameters.name_hi || parameters.name) : parameters.name}</strong></div>
+            <div class="action-details-row"><span>${this.t('बिक्री घटाई गई', 'Deducted')}:</span> <strong>−${res.deductedQty} ${isHi ? (parameters.unit_hi || parameters.unit) : parameters.unit}</strong></div>
+            <div class="action-details-row"><span>${this.t('बचा स्टॉक', 'Remaining Stock')}:</span> <strong>${leftQty}</strong></div>
+            <div style="margin-top:8px;">
+              <button type="button" id="btnUndoVoiceSale" class="btn btn-secondary btn-sm">↩️ ${this.t('बिक्री वापस करें (Undo)', 'Undo Sale')}</button>
+            </div>
+          `;
+          await this.loadInventory();
+          await this.loadDashboardData();
+          this.showToast(confirmSpeech);
+        } else {
+          this.showToast(res.error || 'Sale recording failed');
+          return;
+        }
       } else if (intent === 'mark_expiring') {
         let expRes = null;
         if (action_payload.existing_item_id) {
@@ -1740,7 +1816,7 @@ class DukaanSaathiApp {
         const cardTitle = document.getElementById('actionCardTitle');
         const cardDetails = document.getElementById('actionCardDetails');
 
-        if (fromAutoExecute && summaryDetailsHtml && actionCard && cardTitle && cardDetails) {
+        if (summaryDetailsHtml && actionCard && cardTitle && cardDetails) {
           const headingSpan = document.getElementById('voiceCardHeadingSpan');
           if (headingSpan) {
             headingSpan.textContent = (intent === 'add_udhaar' || intent === 'record_payment' || intent === 'mark_paid' || intent === 'remove_customer')
@@ -1752,6 +1828,22 @@ class DukaanSaathiApp {
             : (payload.interpreted_summary_english || payload.interpreted_summary_hinglish || 'Done');
           cardDetails.innerHTML = summaryDetailsHtml;
           actionCard.style.display = 'block';
+          document.getElementById('btnUndoVoiceSale')?.addEventListener('click', async () => {
+            if (!this._lastVoiceSaleSnapshot) return;
+            const snap = this._lastVoiceSaleSnapshot;
+            const restoreRes = await API.restoreSale(snap.itemId, snap.previousQty);
+            if (restoreRes.success) {
+              this._lastVoiceSaleSnapshot = null;
+              await this.loadInventory();
+              await this.loadDashboardData();
+              const msg = isHi
+                ? `↩️ बिक्री वापस हुई! ${snap.name} का स्टॉक फिर ${snap.previousQty} हो गया।`
+                : `↩️ Undid sale! ${snap.name} restored to ${snap.previousQty}.`;
+              if (spokenText) spokenText.textContent = msg;
+              cardDetails.innerHTML = `<div class="action-details-row"><span>${msg}</span></div>`;
+              this.showToast(msg);
+            }
+          });
         } else if (actionCard) {
           actionCard.style.display = 'none';
         }

@@ -83,9 +83,10 @@ function enrichInventoryItem(item) {
   const expiryDate = item.expiryDate || item.expiry_date || '';
   const diffDays = getDiffDaysFromToday(expiryDate);
   const isExpired = diffDays !== null && diffDays < 0;
-  const isExp = diffDays !== null && diffDays <= 7;
+  const alertSuppressed = !!item.alert_cleared_by_order;
+  const isExp = !alertSuppressed && diffDays !== null && diffDays <= 7;
   const isOut = stock <= 0;
-  const isLow = stock <= threshold;
+  const isLow = !alertSuppressed && stock <= threshold;
 
   const nameEn = item.name_hinglish || item.customName || catItem?.name || item.productId || 'Item';
   const nameHi = item.name_hindi || item.customNameHi || catItem?.name_hi || nameEn;
@@ -130,6 +131,7 @@ function enrichInventoryItem(item) {
     supplier,
     batch_no: item.batch_no || (item.productId ? `DS-${String(item.productId).slice(-4).toUpperCase()}` : 'DS-CUST'),
     pending_order_qty: Number(item.pending_order_qty || 0),
+    alert_cleared_by_order: !!item.alert_cleared_by_order,
     is_out_of_stock: isOut,
     is_low_stock: isLow,
     is_expired: isExpired,
@@ -152,6 +154,7 @@ function compactInventoryRecord(item) {
       supplier: item.supplier || item.supplier_wholesaler || 'Gupta Kirana Wholesale'
     };
     if (item.pending_order_qty) rec.pending_order_qty = Number(item.pending_order_qty);
+    if (item.alert_cleared_by_order) rec.alert_cleared_by_order = true;
     return rec;
   }
   const rec = {
@@ -169,6 +172,7 @@ function compactInventoryRecord(item) {
     supplier: item.supplier || item.supplier_wholesaler || 'General Store'
   };
   if (item.pending_order_qty) rec.pending_order_qty = Number(item.pending_order_qty);
+  if (item.alert_cleared_by_order) rec.alert_cleared_by_order = true;
   return rec;
 }
 
@@ -761,18 +765,26 @@ const API = {
 
     data.orders.unshift(order);
 
-    // Mark ordered pending quantity on matching inventory entries (actual stock quantity is added upon 'delivered')
+    // Clear low-stock / expiry reminders immediately on matching items & track pending incoming qty
     if (Array.isArray(data.inventory)) {
+      const genericToks = new Set(['1kg', '2kg', '5kg', '10kg', '25kg', '30kg', '50kg', '100g', '200g', '400g', '500g', '1l', '15l', 'bag', 'bags', 'sack', 'pack', 'packs', 'packet', 'packets', 'carton', 'case', 'tin', 'tins', 'box', 'crate', 'bottle', 'bottles', 'super', 'fine', 'pure', 'fresh', 'desi', 'shuddh', 'premium', 'special', 'royal', 'sharma', 'gupta', 'bharat', 'laxmi', 'haldiram', 'bikanervala', 'everest', 'mdh', 'fortune', 'madhur', 'tata', 'amul', 'britannia', 'parle', 'nestle', 'dettol', 'colgate', 'surf', 'quick', 'wash', 'original', 'strong', 'teeth', 'powder', 'mix', 'masala']);
+      const getCoreTokens = (str) => {
+        const raw = String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+        return [...new Set(raw.split(/\s+/).filter(t => t.length >= 3 && !genericToks.has(t)))];
+      };
       for (const ordered of validatedItems) {
-        const matchIdx = data.inventory.findIndex(inv =>
-          (ordered.catalog_id && inv.productId === ordered.catalog_id) ||
-          (inv.id === ordered.product_id)
-        );
-        if (matchIdx !== -1) {
-          data.inventory[matchIdx] = compactInventoryRecord({
-            ...data.inventory[matchIdx],
-            pending_order_qty: Number(data.inventory[matchIdx].pending_order_qty || 0) + ordered.quantity
-          });
+        const ordToks = getCoreTokens(ordered.name_hinglish);
+        for (let idxInv = 0; idxInv < data.inventory.length; idxInv++) {
+          const curInv = enrichInventoryItem(data.inventory[idxInv]);
+          const exactMatch = (ordered.catalog_id && curInv.productId === ordered.catalog_id) || (curInv.id === ordered.product_id);
+          const tokOverlap = !exactMatch && ordToks.length && getCoreTokens(curInv.name_hinglish).some(t => ordToks.includes(t));
+          if (exactMatch || tokOverlap) {
+            data.inventory[idxInv] = compactInventoryRecord({
+              ...curInv,
+              alert_cleared_by_order: true,
+              pending_order_qty: Number(curInv.pending_order_qty || 0) + ordered.quantity
+            });
+          }
         }
       }
     }
@@ -835,12 +847,14 @@ const API = {
           const cur = enrichInventoryItem(data.inventory[invIdx]);
           const nextQty = cur.current_stock + addQty;
           const nextPending = Math.max(0, Number(cur.pending_order_qty || 0) - addQty);
+          const wasExpiring = getDiffDaysFromToday(cur.expiry_date) !== null && getDiffDaysFromToday(cur.expiry_date) <= 7;
           data.inventory[invIdx] = compactInventoryRecord({
             ...cur,
             qty: nextQty,
             pending_order_qty: nextPending,
+            alert_cleared_by_order: false,
             costPrice: ordItem.unit_price || cur.costPrice,
-            expiryDate: (cur.is_expiring_soon || cur.is_expired) ? freshExpiry : cur.expiryDate,
+            expiryDate: wasExpiring ? freshExpiry : cur.expiryDate,
             supplier: order.wholesaler_name || cur.supplier
           });
         } else if (catId && mc) {
