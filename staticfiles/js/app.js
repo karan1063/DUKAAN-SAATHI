@@ -2880,8 +2880,8 @@ class DukaanSaathiApp {
                   <span class="data-val">${this.formatCurrency(w.min_order_value)}</span>
                 </div>
                 <div class="data-col">
-                  <span class="data-label">${this.t('डिलीवरी समय', 'Delivery')}</span>
-                  <span class="data-val">${delivery}</span>
+                  <span class="data-label">${this.t('कैटलॉग सामान', 'Catalog SKUs')}</span>
+                  <span class="data-val">${w.product_count ? w.product_count.toLocaleString('en-IN') + '+' : delivery}</span>
                 </div>
               </div>
 
@@ -2967,6 +2967,13 @@ class DukaanSaathiApp {
     this._orderProgressTimers[orderId] = steps.map(s => setTimeout(async () => {
       try {
         await API.updateOrderStatus(orderId, s.status, s.noteEn, s.noteHi);
+        if (s.status === 'delivered') {
+          await this.loadInventory();
+          this.showToast(this.currentLang === 'hindi'
+            ? `ऑर्डर #${orderId} डिलीवर हो गया! दुकान के स्टॉक में सामान जुड़ गया।`
+            : `Order #${orderId} delivered! Stock quantities updated automatically.`
+          );
+        }
         if (this.currentTab === 'orders') await this.loadKiranaOrders();
         if (this.currentTab === 'dashboard') await this.loadDashboardData();
       } catch (e) {}
@@ -2988,47 +2995,39 @@ class DukaanSaathiApp {
       document.getElementById('catalogModalTitle').textContent = `${isHi ? (w.name_hindi || w.name) : w.name} - ${this.t('कैटलॉग', 'Catalogue')}`;
       const metaEl = document.getElementById('catalogModalMeta');
       if (metaEl) {
-        metaEl.textContent = `📍 ${isHi ? (w.location_hindi || w.location) : (w.location_hinglish || w.location)} • ${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${this.formatCurrency(w.min_order_value || 0)}`;
+        metaEl.textContent = `📍 ${isHi ? (w.location_hindi || w.location) : (w.location_hinglish || w.location)} • ${products.length.toLocaleString('en-IN')} SKUs • ${this.t('न्यूनतम ऑर्डर', 'Min Order')}: ${this.formatCurrency(w.min_order_value || 0)}`;
       }
 
       const body = document.getElementById('catalogModalBody');
+      const searchInput = document.getElementById('wCatalogSearchInput');
+      const catSelect = document.getElementById('wCatalogCategorySelect');
       const qtyMap = {};
-      products.forEach(p => { qtyMap[p.id] = 0; });
+      const prodById = Object.create(null);
+      products.forEach(p => {
+        qtyMap[p.id] = 0;
+        prodById[p.id] = p;
+      });
 
       const hl = String(highlightItemName || '').toLowerCase().trim();
+      if (searchInput) searchInput.value = '';
+      if (catSelect) {
+        const cats = [...new Set(products.map(p => p.category).filter(Boolean))].sort();
+        catSelect.innerHTML = `<option value="all">${isHi ? 'सभी श्रेणियाँ' : 'All Categories'} (${products.length})</option>` +
+          cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        catSelect.value = 'all';
+      }
 
-      body.innerHTML = products.map(p => {
-        const pName = isHi ? p.name_hindi : p.name_hinglish;
-        const pUnit = isHi ? p.unit_hindi : p.unit_hinglish;
-        const isHighlighted = hl && `${p.name_hinglish} ${p.name_hindi}`.toLowerCase().includes(hl);
-        return `
-          <div class="catalog-product-row" data-pid="${p.id}" style="${isHighlighted ? 'border-color: var(--accent); background: #FFF7ED;' : ''}">
-            <div>
-              <strong style="font-size:1rem; color:var(--text-primary); display:block;">${pName}</strong>
-              <div style="font-weight:700; color:var(--success); font-size:0.92rem;">
-                ${this.formatCurrency(p.price_per_unit)} / ${pUnit}
-                <span style="text-decoration:line-through; color:var(--text-secondary); font-size:0.8rem; margin-left:6px;">MRP ${this.formatCurrency(p.mrp)}</span>
-              </div>
-              <div style="font-size:0.8rem; color:var(--text-secondary);">
-                ${this.t('न्यूनतम ऑर्डर', 'Min')}: ${p.min_order_qty || 1} ${pUnit} | ${this.t('स्टॉक', 'Stock')}: ${p.stock_available}
-              </div>
-            </div>
-            <div class="catalog-qty-controls">
-              <button type="button" class="btn btn-secondary btn-sm btn-cat-dec" data-pid="${p.id}" aria-label="Decrease">−</button>
-              <input type="number" min="0" step="1" value="0" class="catalog-qty-input" data-pid="${p.id}" aria-label="Quantity">
-              <button type="button" class="btn btn-primary btn-sm btn-cat-inc" data-pid="${p.id}" aria-label="Increase">+</button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      let visibleLimit = 40;
 
       const updateFooterState = () => {
         let total = 0;
         let moqError = '';
         let countSelected = 0;
-        products.forEach(p => {
-          const qty = qtyMap[p.id] || 0;
+        for (const pid of Object.keys(qtyMap)) {
+          const qty = qtyMap[pid] || 0;
           if (qty > 0) {
+            const p = prodById[pid];
+            if (!p) continue;
             countSelected++;
             total += qty * (p.price_per_unit || 0);
             const minQty = p.min_order_qty || 1;
@@ -3040,7 +3039,7 @@ class DukaanSaathiApp {
               );
             }
           }
-        });
+        }
 
         const totalEl = document.getElementById('catalogModalTotal');
         const valEl = document.getElementById('catalogModalValidation');
@@ -3067,41 +3066,110 @@ class DukaanSaathiApp {
         return { total, countSelected, errText };
       };
 
-      const syncInput = (pid, nextQty) => {
-        qtyMap[pid] = Math.max(0, parseInt(nextQty, 10) || 0);
-        const inp = body.querySelector(`.catalog-qty-input[data-pid="${pid}"]`);
-        if (inp) inp.value = qtyMap[pid];
-        updateFooterState();
+      const renderCatalogRows = () => {
+        const q = (searchInput?.value || '').trim();
+        const catVal = catSelect?.value || 'all';
+        let filtered = products;
+        if (catVal !== 'all') {
+          filtered = filtered.filter(p => p.category === catVal);
+        }
+        if (q) {
+          filtered = filtered.filter(p => this._fuzzyCatalogMatch(p._search || `${p.name_hinglish} ${p.name_hindi}`, q));
+        } else if (hl) {
+          // Bubble highlighted item(s) to the top when opening from a low-stock Reorder button
+          filtered = [...filtered].sort((a, b) => {
+            const aHit = (a._search || `${a.name_hinglish} ${a.name_hindi}`).toLowerCase().includes(hl) ? 0 : 1;
+            const bHit = (b._search || `${b.name_hinglish} ${b.name_hindi}`).toLowerCase().includes(hl) ? 0 : 1;
+            return aHit - bHit;
+          });
+        }
+
+        const slice = filtered.slice(0, visibleLimit);
+        const remaining = filtered.length - slice.length;
+        const rowsHtml = slice.map(p => {
+          const pName = isHi ? p.name_hindi : p.name_hinglish;
+          const pUnit = isHi ? p.unit_hindi : p.unit_hinglish;
+          const curQty = qtyMap[p.id] || 0;
+          const isHighlighted = hl && `${p.name_hinglish} ${p.name_hindi}`.toLowerCase().includes(hl);
+          return `
+            <div class="catalog-product-row" data-pid="${p.id}" style="${isHighlighted ? 'border-color: var(--accent); background: #FFF7ED;' : ''}">
+              <div>
+                <strong style="font-size:0.96rem; color:var(--text-primary); display:block;">${p.icon || '📦'} ${pName}</strong>
+                <div style="font-weight:700; color:var(--success); font-size:0.88rem;">
+                  ${this.formatCurrency(p.price_per_unit)} / ${pUnit}
+                  <span style="text-decoration:line-through; color:var(--text-secondary); font-size:0.78rem; margin-left:6px;">MRP ${this.formatCurrency(p.mrp)}</span>
+                </div>
+                <div style="font-size:0.78rem; color:var(--text-secondary);">
+                  ${isHi ? (p.category_hi || p.category) : p.category} • ${this.t('न्यूनतम', 'Min')}: ${p.min_order_qty || 1} ${pUnit}
+                </div>
+              </div>
+              <div class="catalog-qty-controls">
+                <button type="button" class="btn btn-secondary btn-sm btn-cat-dec" data-pid="${p.id}" aria-label="Decrease">−</button>
+                <input type="number" min="0" step="1" value="${curQty}" class="catalog-qty-input" data-pid="${p.id}" aria-label="Quantity">
+                <button type="button" class="btn btn-primary btn-sm btn-cat-inc" data-pid="${p.id}" aria-label="Increase">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const moreHtml = remaining > 0
+          ? `<div style="text-align:center; padding:12px 0;"><button type="button" id="btnWCatalogLoadMore" class="btn btn-secondary btn-sm">${isHi ? `और दिखाएं (${remaining} बाकी)` : `Load more (${remaining} remaining)`}</button></div>`
+          : '';
+
+        body.innerHTML = slice.length
+          ? (rowsHtml + moreHtml)
+          : `<div style="text-align:center; padding:24px; color:var(--text-secondary);">${this.t('कोई सामान नहीं मिला।', 'No matching products in catalog.')}</div>`;
+
+        const syncInput = (pid, nextQty) => {
+          qtyMap[pid] = Math.max(0, parseInt(nextQty, 10) || 0);
+          const inp = body.querySelector(`.catalog-qty-input[data-pid="${pid}"]`);
+          if (inp) inp.value = qtyMap[pid];
+          updateFooterState();
+        };
+
+        body.querySelectorAll('.btn-cat-inc').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const pid = e.currentTarget.getAttribute('data-pid');
+            const prod = prodById[pid];
+            const cur = qtyMap[pid] || 0;
+            const stepNext = cur === 0 ? (prod?.min_order_qty || 1) : cur + 1;
+            syncInput(pid, stepNext);
+          });
+        });
+
+        body.querySelectorAll('.btn-cat-dec').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const pid = e.currentTarget.getAttribute('data-pid');
+            const prod = prodById[pid];
+            const cur = qtyMap[pid] || 0;
+            const moq = prod?.min_order_qty || 1;
+            const next = cur <= moq ? 0 : cur - 1;
+            syncInput(pid, next);
+          });
+        });
+
+        body.querySelectorAll('.catalog-qty-input').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const pid = e.currentTarget.getAttribute('data-pid');
+            qtyMap[pid] = Math.max(0, parseInt(e.target.value, 10) || 0);
+            updateFooterState();
+          });
+        });
+
+        document.getElementById('btnWCatalogLoadMore')?.addEventListener('click', () => {
+          visibleLimit += 40;
+          renderCatalogRows();
+        });
       };
 
-      body.querySelectorAll('.btn-cat-inc').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const pid = e.currentTarget.getAttribute('data-pid');
-          const prod = products.find(p => p.id === pid);
-          const cur = qtyMap[pid] || 0;
-          const stepNext = cur === 0 ? (prod?.min_order_qty || 1) : cur + 1;
-          syncInput(pid, stepNext);
-        });
-      });
+      if (searchInput) {
+        searchInput.oninput = () => { visibleLimit = 40; renderCatalogRows(); };
+      }
+      if (catSelect) {
+        catSelect.onchange = () => { visibleLimit = 40; renderCatalogRows(); };
+      }
 
-      body.querySelectorAll('.btn-cat-dec').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const pid = e.currentTarget.getAttribute('data-pid');
-          const prod = products.find(p => p.id === pid);
-          const cur = qtyMap[pid] || 0;
-          const moq = prod?.min_order_qty || 1;
-          const next = cur <= moq ? 0 : cur - 1;
-          syncInput(pid, next);
-        });
-      });
-
-      body.querySelectorAll('.catalog-qty-input').forEach(inp => {
-        inp.addEventListener('input', (e) => {
-          const pid = e.currentTarget.getAttribute('data-pid');
-          qtyMap[pid] = Math.max(0, parseInt(e.target.value, 10) || 0);
-          updateFooterState();
-        });
-      });
+      renderCatalogRows();
 
       const placeBtn = document.getElementById('btnPlaceCatalogOrder');
       if (placeBtn) {
@@ -3117,9 +3185,9 @@ class DukaanSaathiApp {
           }
           if (state.errText) return;
 
-          const items = products
-            .filter(p => (qtyMap[p.id] || 0) > 0)
-            .map(p => ({ product_id: p.id, quantity: qtyMap[p.id] }));
+          const items = Object.keys(qtyMap)
+            .filter(pid => (qtyMap[pid] || 0) > 0)
+            .map(pid => ({ product_id: pid, quantity: qtyMap[pid] }));
 
           const res = await API.createOrder({
             wholesaler_id: w.id,

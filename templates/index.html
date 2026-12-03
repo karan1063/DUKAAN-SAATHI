@@ -970,20 +970,28 @@
 
   <!-- ================= MODAL: WHOLESALER CATALOGUE ================= -->
   <div id="catalogModal" class="generic-modal">
-    <div class="generic-modal-box catalog-modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-shrink:0;">
+    <div class="generic-modal-box catalog-modal-box mobile-bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-shrink:0;">
         <div>
           <h3 id="catalogModalTitle" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);" data-i18n="catalog_modal_title">थोक सामान की लिस्ट</h3>
           <div id="catalogModalMeta" style="font-size:0.84rem; color:var(--text-secondary); margin-top:2px;"></div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);" data-i18n="demo_catalog_note">नमूना सुपरमार्केट कैटलॉग और अनुमानित डेमो कीमतें (Demo MRP / Wholesale prices)</div>
         </div>
         <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
       </div>
-      <div id="catalogModalBody" class="catalog-modal-scroll-body">
-        <!-- Injected via JavaScript -->
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; flex-shrink:0;">
+        <input type="text" id="wCatalogSearchInput" class="search-field" style="flex:2; min-width:170px;"
+          placeholder="थोक कैटलॉग में खोजें (नाम, ब्रांड)..." data-i18n-placeholder="w_catalog_search_placeholder">
+        <select id="wCatalogCategorySelect" class="form-control" style="flex:1; min-width:140px; max-width:220px;">
+          <option value="all" data-i18n="opt_all_categories">सभी श्रेणियाँ</option>
+        </select>
       </div>
-      <div id="catalogModalFooter" class="catalog-modal-footer">
-        <div id="catalogModalValidation" style="font-size:0.83rem; color:var(--danger); font-weight:700; margin-bottom:6px; display:none;"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div id="catalogModalBody" class="catalog-modal-scroll-body">
+        <!-- Injected via JavaScript (40 items + Load more) -->
+      </div>
+      <div id="catalogModalFooter" class="catalog-modal-footer sticky-modal-footer">
+        <div id="catalogModalValidation" style="width:100%; font-size:0.83rem; color:var(--danger); font-weight:700; margin-bottom:4px; display:none;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; width:100%;">
           <div>
             <span style="font-size:0.85rem; color:var(--text-secondary);" data-i18n="cat_total_label">कुल राशि</span>:
             <strong id="catalogModalTotal" style="font-size:1.15rem; color:var(--accent);">₹0</strong>
