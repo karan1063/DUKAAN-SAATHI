@@ -540,11 +540,13 @@ class DukaanSaathiApp {
     setTxt('btnRefreshWholesale', this.t('btn_refresh', 'रिफ्रेश करें'));
     setTxt('btnRefreshOrders', this.t('btn_refresh', 'रिफ्रेश करें'));
     setTxt('btnHomeQuickAddUdhaar', this.t('btn_quick_add', '+ जोड़ें'));
-    setTxt('btnHomeQuickAddStock', this.t('btn_add_item', '+ नया सामान'));
+    setTxt('btnHomeQuickAddStock', this.t('btn_add_from_catalog', '+ कैटलॉग से जोड़ें'));
     setTxt('btnAddUdhaar', this.t('btn_add_udhaar', '+ उधार जोड़ें'));
     setTxt('btnNewCustomer', this.t('btn_new_customer', '+ नया ग्राहक'));
-    setTxt('btnAddStockItem', this.t('btn_add_item', '+ नया सामान'));
-    setTxt('btnSectionAddStockItem', this.t('btn_add_item', '+ नया सामान'));
+    setTxt('btnAddFromCatalog', this.t('btn_add_from_catalog', '+ कैटलॉग से जोड़ें'));
+    setTxt('btnAddStockItem', this.t('btn_custom_item', '+ कस्टम सामान'));
+    setTxt('btnSectionAddStockItem', this.t('btn_add_from_catalog', '+ कैटलॉग से जोड़ें'));
+    setTxt('btnSmartRestock', this.t('btn_smart_restock', '⚡ स्मार्ट रीस्टॉक'));
     this._updateStockSectionHeader();
 
     // Category pills
