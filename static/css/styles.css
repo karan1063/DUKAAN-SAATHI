@@ -2321,7 +2321,6 @@ body.high-contrast .form-control {
   }
 }
 
-
 /* ==========================================================================
    ROYAL INDIGO & MARIGOLD THEME OVERRIDES & VOICE MODAL POLISH
    ========================================================================== */
@@ -3187,5 +3186,221 @@ body.high-contrast .form-control {
 
   #khataDesktopTable .khata-actions-row .btn {
     flex: 1 1 auto;
+  }
+}
+
+/* ==================== SUPERMARKET CATALOG & STOCK UI UPGRADE ==================== */
+.stock-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EEF2FF;
+  border: 1px solid #C7D2FE;
+  color: #3730A3;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.demo-catalog-disclaimer {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  opacity: 0.9;
+}
+
+.stock-status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stock-category-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.stock-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-card);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.stock-cat-chip:hover {
+  border-color: var(--primary);
+  background: #EEF2FF;
+}
+
+.stock-cat-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.stock-filters-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.stock-select-control {
+  min-width: 155px;
+  flex: 1 1 155px;
+  max-width: 240px;
+}
+
+.stock-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.btn-qty-step {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-card);
+  background: #F5F7FF;
+  color: var(--text-primary);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-qty-step:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: var(--primary);
+}
+
+.badge-neutral {
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+}
+
+.badge-info {
+  background: #DBEAFE;
+  color: #1E40AF;
+  border: 1px solid #93C5FD;
+}
+
+.btn-accent {
+  background: var(--accent, #D97706);
+  color: #FFFFFF;
+  border: 1.5px solid transparent;
+}
+
+.btn-accent:hover {
+  filter: brightness(0.95);
+}
+
+.catalog-picker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-picker-row:last-child {
+  border-bottom: none;
+}
+
+.smart-restock-group {
+  border: 1.5px solid var(--border-card);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.smart-restock-group-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #EEF2FF;
+  border-bottom: 1px solid var(--border-card);
+  font-size: 0.92rem;
+}
+
+.smart-restock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.smart-restock-row:last-child {
+  border-bottom: none;
+}
+
+.sticky-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1.5px solid var(--border-card);
+  flex-shrink: 0;
+  background: #FFFFFF;
+}
+
+.catalog-modal-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+
+@media (max-width: 640px) {
+  .stock-select-control {
+    max-width: none;
+    flex: 1 1 100%;
+  }
+
+  .mobile-bottom-sheet,
+  #catalogModal .generic-modal-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 92vh !important;
+    max-height: 92vh !important;
+    margin-top: auto !important;
+    border-radius: 16px 16px 0 0 !important;
+  }
+
+  #catalogPickerModal,
+  #smartRestockModal,
+  #catalogModal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .stock-cat-chip {
+    font-size: 0.76rem;
+    padding: 5px 9px;
   }
 }

@@ -50,32 +50,166 @@ async function hashPinSha256(pin) {
   return `fallback_${(h >>> 0).toString(16)}`;
 }
 
-function isWithinDays(dateStr, days) {
-  if (!dateStr) return false;
+function getDiffDaysFromToday(dateStr) {
+  if (!dateStr) return null;
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return false;
+  if (isNaN(d.getTime())) return null;
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  const diffDays = Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  return diffDays <= days;
+  return Math.ceil((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function isWithinDays(dateStr, days) {
+  const diffDays = getDiffDaysFromToday(dateStr);
+  return diffDays !== null && diffDays <= days;
+}
+
+function _unitToHindi(u) {
+  if (window.DUKAAN_SEED && typeof window.DUKAAN_SEED.unitToHindiLabel === 'function') {
+    return window.DUKAAN_SEED.unitToHindiLabel(u);
+  }
+  return u || 'पैकेट';
 }
 
 function enrichInventoryItem(item) {
-  const stock = Number(item.current_stock ?? 0);
-  const threshold = Number(item.low_stock_threshold ?? 5);
+  const catItem = (item && item.productId && typeof window !== 'undefined' && window.MASTER_CATALOG_BY_ID)
+    ? window.MASTER_CATALOG_BY_ID[item.productId]
+    : null;
+
+  const stock = Number(item.qty !== undefined ? item.qty : (item.current_stock ?? 0));
+  const threshold = Number(
+    item.reorderLevel !== undefined ? item.reorderLevel : (item.low_stock_threshold ?? catItem?.reorderLevel ?? 8)
+  );
+  const expiryDate = item.expiryDate || item.expiry_date || '';
+  const diffDays = getDiffDaysFromToday(expiryDate);
+  const isExpired = diffDays !== null && diffDays < 0;
+  const isExp = diffDays !== null && diffDays <= 7;
+  const isOut = stock <= 0;
   const isLow = stock <= threshold;
-  const isExp = isWithinDays(item.expiry_date, 7);
+
+  const nameEn = item.name_hinglish || item.customName || catItem?.name || item.productId || 'Item';
+  const nameHi = item.name_hindi || item.customNameHi || catItem?.name_hi || nameEn;
+  const unitEn = item.unit_hinglish || item.customUnit || catItem?.unit || 'pkt';
+  const unitHi = item.unit_hindi || item.customUnitHi || _unitToHindi(unitEn);
+  const cost = Number(item.costPrice !== undefined ? item.costPrice : (item.cost_price ?? (catItem ? Math.round(catItem.mrp * 0.87) : 0)));
+  const sell = Number(item.sellingPrice !== undefined ? item.sellingPrice : (item.selling_price ?? catItem?.mrp ?? cost));
+  const cat = item.category || catItem?.category || 'General';
+  const catHi = item.category_hi || catItem?.category_hi || cat;
+  const subcat = item.subcategory || catItem?.subcategory || '';
+  const brand = item.brand || catItem?.brand || '';
+  const icon = item.icon || catItem?.icon || '📦';
+  const supplier = item.supplier || item.supplier_wholesaler || 'Gupta Kirana Wholesale';
+  const searchStr = catItem?._search
+    || `${nameEn} ${nameHi} ${brand} ${cat} ${catHi} ${subcat}`.toLowerCase();
+
   return {
-    ...item,
+    id: item.id || (item.productId ? `stk_${item.productId}` : `inv_${Date.now()}`),
+    productId: item.productId || null,
+    name_hinglish: nameEn,
+    name_hindi: nameHi,
+    brand,
+    size: item.size || catItem?.size || '',
+    icon,
+    category: cat,
+    category_hi: catHi,
+    subcategory: subcat,
     current_stock: stock,
+    qty: stock,
+    unit_hinglish: unitEn,
+    unit_hindi: unitHi,
     low_stock_threshold: threshold,
+    reorderLevel: threshold,
+    mrp: catItem?.mrp || sell,
+    cost_price: cost,
+    costPrice: cost,
+    selling_price: sell,
+    sellingPrice: sell,
+    expiry_date: expiryDate,
+    expiryDate,
+    supplier_wholesaler: supplier,
+    supplier,
+    batch_no: item.batch_no || (item.productId ? `DS-${String(item.productId).slice(-4).toUpperCase()}` : 'DS-CUST'),
+    pending_order_qty: Number(item.pending_order_qty || 0),
+    is_out_of_stock: isOut,
     is_low_stock: isLow,
-    is_expiring_soon: isExp
+    is_expired: isExpired,
+    is_expiring_soon: isExp,
+    is_expiring_7_days: isExp,
+    _search: searchStr
   };
+}
+
+function compactInventoryRecord(item) {
+  if (item.productId && (typeof window === 'undefined' || !window.MASTER_CATALOG_BY_ID || window.MASTER_CATALOG_BY_ID[item.productId])) {
+    const rec = {
+      id: item.id || `stk_${item.productId}`,
+      productId: item.productId,
+      qty: Number(item.qty !== undefined ? item.qty : (item.current_stock ?? 0)),
+      costPrice: Number(item.costPrice !== undefined ? item.costPrice : (item.cost_price ?? 0)),
+      sellingPrice: Number(item.sellingPrice !== undefined ? item.sellingPrice : (item.selling_price ?? 0)),
+      expiryDate: item.expiryDate || item.expiry_date || '',
+      reorderLevel: Number(item.reorderLevel !== undefined ? item.reorderLevel : (item.low_stock_threshold ?? 8)),
+      supplier: item.supplier || item.supplier_wholesaler || 'Gupta Kirana Wholesale'
+    };
+    if (item.pending_order_qty) rec.pending_order_qty = Number(item.pending_order_qty);
+    return rec;
+  }
+  const rec = {
+    id: item.id || `inv_${Date.now()}`,
+    customName: item.name_hinglish || item.customName || 'Item',
+    customNameHi: item.name_hindi || item.customNameHi || item.name_hinglish || 'Item',
+    category: item.category || 'General',
+    qty: Number(item.qty !== undefined ? item.qty : (item.current_stock ?? 0)),
+    customUnit: item.unit_hinglish || item.customUnit || 'packet',
+    customUnitHi: item.unit_hindi || item.customUnitHi || _unitToHindi(item.unit_hinglish || 'packet'),
+    reorderLevel: Number(item.reorderLevel !== undefined ? item.reorderLevel : (item.low_stock_threshold ?? 5)),
+    costPrice: Number(item.costPrice !== undefined ? item.costPrice : (item.cost_price ?? 0)),
+    sellingPrice: Number(item.sellingPrice !== undefined ? item.sellingPrice : (item.selling_price ?? 0)),
+    expiryDate: item.expiryDate || item.expiry_date || '',
+    supplier: item.supplier || item.supplier_wholesaler || 'General Store'
+  };
+  if (item.pending_order_qty) rec.pending_order_qty = Number(item.pending_order_qty);
+  return rec;
 }
 
 const API = {
   _initPromise: null,
+  _catalogLoadPromise: null,
+  _wholesalerIndexCache: null,
+
+  ensureCatalogLoaded() {
+    const g = typeof window !== 'undefined' ? window : globalThis;
+    if (g.MASTER_CATALOG && Array.isArray(g.MASTER_CATALOG) && g.MASTER_CATALOG.length > 0) {
+      return Promise.resolve(g.MASTER_CATALOG);
+    }
+    if (this._catalogLoadPromise) return this._catalogLoadPromise;
+    if (typeof document === 'undefined') {
+      return Promise.resolve(g.MASTER_CATALOG || []);
+    }
+    this._catalogLoadPromise = new Promise((resolve, reject) => {
+      const existingScript = document.querySelector('script[data-master-catalog]');
+      if (existingScript) {
+        if (g.MASTER_CATALOG) { resolve(g.MASTER_CATALOG); return; }
+        existingScript.addEventListener('load', () => resolve(g.MASTER_CATALOG || []));
+        existingScript.addEventListener('error', (err) => reject(err));
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = '/static/js/catalog_data.js?v=202612030010';
+      s.async = true;
+      s.setAttribute('data-master-catalog', '1');
+      s.onload = () => {
+        this._wholesalerIndexCache = null;
+        resolve(g.MASTER_CATALOG || []);
+      };
+      s.onerror = (err) => {
+        this._catalogLoadPromise = null;
+        reject(new Error('Failed to load master catalog'));
+      };
+      document.head.appendChild(s);
+    });
+    return this._catalogLoadPromise;
+  },
 
   async ensureInitialized() {
     if (!this._initPromise) {
@@ -270,12 +404,19 @@ const API = {
 
   _seedUserData(user) {
     const seed = window.DUKAAN_SEED;
+    const g = typeof window !== 'undefined' ? window : globalThis;
+    const hasCatalog = Array.isArray(g.MASTER_CATALOG) && g.MASTER_CATALOG.length > 0;
+    const starterInv = hasCatalog && typeof seed.createStarterInventoryFromCatalog === 'function'
+      ? seed.createStarterInventoryFromCatalog(g.MASTER_CATALOG)
+      : deepClone(seed.createInitialInventory()).map(compactInventoryRecord);
+
     const data = {
       wholesalers: deepClone(seed.WHOLESALERS),
-      products: deepClone(seed.PRODUCTS),
-      inventory: deepClone(seed.createInitialInventory()).map(enrichInventoryItem),
+      customProducts: [],
+      inventory: starterInv,
       passbook: deepClone(seed.createInitialPassbook()),
       orders: deepClone(seed.createInitialOrders(user?.shopName)),
+      _invCatalogSeededV3: hasCatalog,
       _invSeededV2: true
     };
     localStorage.setItem(this._getStorageKeyForUser(user?.id), JSON.stringify(data));
@@ -285,30 +426,48 @@ const API = {
   _ensureUserData(user = null) {
     const activeUser = user || this.getCurrentUser();
     const key = this._getStorageKeyForUser(activeUser?.id);
+    const seed = window.DUKAAN_SEED;
+    const g = typeof window !== 'undefined' ? window : globalThis;
+    const hasCatalog = Array.isArray(g.MASTER_CATALOG) && g.MASTER_CATALOG.length > 0;
+
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const seed = window.DUKAAN_SEED;
-        if (parsed && !parsed._invSeededV2) {
-          const existingInv = Array.isArray(parsed.inventory) ? parsed.inventory : [];
-          const existingIds = new Set(existingInv.map(i => i.id));
-          const extraItems = deepClone(seed.createInitialInventory()).filter(i => !existingIds.has(i.id));
-          parsed.inventory = [...existingInv, ...extraItems].map(enrichInventoryItem);
-          parsed._invSeededV2 = true;
-          localStorage.setItem(key, JSON.stringify(parsed));
+        let dirty = false;
+
+        // Drop bloated legacy products array from localStorage (use dynamic catalog index instead)
+        if (parsed && Array.isArray(parsed.products) && parsed.products.length > 0) {
+          if (!Array.isArray(parsed.customProducts)) parsed.customProducts = [];
+          delete parsed.products;
+          dirty = true;
         }
-        // Ensure wholesalers/products exist if schema upgraded
-        if (parsed && Array.isArray(parsed.wholesalers) && Array.isArray(parsed.products) && parsed.products.length >= 60) {
-          parsed.inventory = (parsed.inventory || []).map(enrichInventoryItem);
-          return parsed;
-        }
-        // Upgrade older partial products/wholesalers smoothly while keeping user's inventory, passbook, orders
-        if (parsed) {
+        if (parsed && (!Array.isArray(parsed.wholesalers) || parsed.wholesalers.length < seed.WHOLESALERS.length)) {
           parsed.wholesalers = deepClone(seed.WHOLESALERS);
-          parsed.products = deepClone(seed.PRODUCTS);
-          parsed.inventory = (parsed.inventory || seed.createInitialInventory()).map(enrichInventoryItem);
+          dirty = true;
+        }
+
+        // Upgrade account to ~500 compact catalog stock items once when catalog loads
+        if (parsed && hasCatalog && !parsed._invCatalogSeededV3 && typeof seed.createStarterInventoryFromCatalog === 'function') {
+          const existingInv = Array.isArray(parsed.inventory) ? parsed.inventory : [];
+          // Keep user's custom / non-legacy items + merge starter catalog stock
+          const legacySeedIds = new Set((seed.createInitialInventory() || []).map(x => x.id));
+          const customKept = existingInv
+            .filter(x => !legacySeedIds.has(x.id))
+            .map(compactInventoryRecord);
+          const customPids = new Set(customKept.map(x => x.productId).filter(Boolean));
+          const starter = seed.createStarterInventoryFromCatalog(g.MASTER_CATALOG)
+            .filter(x => !customPids.has(x.productId));
+          parsed.inventory = [...customKept, ...starter];
+          parsed._invCatalogSeededV3 = true;
+          parsed._invSeededV2 = true;
+          dirty = true;
+        }
+
+        if (dirty && parsed) {
           localStorage.setItem(key, JSON.stringify(parsed));
+        }
+        if (parsed) {
           return parsed;
         }
       }
@@ -318,7 +477,34 @@ const API = {
 
   _saveUserData(data) {
     const key = this._getStorageKeyForUser();
-    localStorage.setItem(key, JSON.stringify(data));
+    const copy = {
+      ...data,
+      inventory: (data.inventory || []).map(compactInventoryRecord)
+    };
+    delete copy.products;
+    localStorage.setItem(key, JSON.stringify(copy));
+  },
+
+  _getWholesalerIndex() {
+    const g = typeof window !== 'undefined' ? window : globalThis;
+    const seed = window.DUKAAN_SEED;
+    if (Array.isArray(g.MASTER_CATALOG) && g.MASTER_CATALOG.length > 0 && typeof seed.buildWholesalerCatalogIndex === 'function') {
+      if (!this._wholesalerIndexCache || this._wholesalerIndexCache._len !== g.MASTER_CATALOG.length) {
+        const idx = seed.buildWholesalerCatalogIndex(g.MASTER_CATALOG);
+        idx._len = g.MASTER_CATALOG.length;
+        this._wholesalerIndexCache = idx;
+      }
+      return this._wholesalerIndexCache;
+    }
+    // Fallback to compact seed.PRODUCTS if catalog isn't loaded yet
+    const byWholesaler = Object.create(null);
+    const byProduct = Object.create(null);
+    for (const p of (seed.PRODUCTS || [])) {
+      if (!byWholesaler[p.wholesaler_id]) byWholesaler[p.wholesaler_id] = [];
+      byWholesaler[p.wholesaler_id].push(p);
+      byProduct[p.id] = [p];
+    }
+    return { byWholesaler, byProduct, _len: 0 };
   },
 
   // ================= SYSTEM / STATUS =================
@@ -326,22 +512,25 @@ const API = {
     await this.ensureInitialized();
     const data = this._ensureUserData();
     const user = this.getCurrentUser();
+    const idx = this._getWholesalerIndex();
+    const totalProducts = Object.values(idx.byProduct || {}).length || (window.DUKAAN_SEED?.PRODUCTS?.length || 0);
     return {
       connected: true,
       is_demo_mode: true,
       db_name: user ? `localStorage (${user.shopName})` : 'localStorage (demo)',
       message: 'All data is persisted locally per logged-in user in localStorage.',
       counts: {
-        wholesalers: data.wholesalers.length,
-        products: data.products.length,
-        orders: data.orders.length,
-        inventory: data.inventory.length,
-        passbook: data.passbook.length
+        wholesalers: (data.wholesalers || []).length,
+        products: totalProducts,
+        orders: (data.orders || []).length,
+        inventory: (data.inventory || []).length,
+        passbook: (data.passbook || []).length
       }
     };
   },
 
   async resetSeed() {
+    await this.ensureCatalogLoaded().catch(() => []);
     const user = this.getCurrentUser();
     this._seedUserData(user);
     return { success: true, status: await this.getStatus() };
@@ -353,9 +542,15 @@ const API = {
 
   // ================= VOICE / TEXT COMMAND PROCESSING =================
   async processVoice(transcript, language = 'auto', context = null) {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
+    const hydratedData = {
+      ...data,
+      inventory: (data.inventory || []).map(enrichInventoryItem),
+      products: this._getWholesalerIndex().byProduct ? Object.values(this._getWholesalerIndex().byWholesaler || {}).flat() : (window.DUKAAN_SEED?.PRODUCTS || [])
+    };
     if (window.DukaanParser && typeof window.DukaanParser.parse === 'function') {
-      return window.DukaanParser.parse(transcript, data, language, context);
+      return window.DukaanParser.parse(transcript, hydratedData, language, context);
     }
     const res = await fetch('/api/voice/process', {
       method: 'POST',
@@ -367,8 +562,13 @@ const API = {
 
   // ================= WHOLESALERS & CATALOG =================
   async getWholesalers(q = '', type = '') {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
-    let list = data.wholesalers || [];
+    const idx = this._getWholesalerIndex();
+    let list = (data.wholesalers || []).map(w => ({
+      ...w,
+      product_count: (idx.byWholesaler[w.id] || []).length + (data.customProducts || []).filter(p => p.wholesaler_id === w.id).length
+    }));
     if (type && type !== 'all') {
       list = list.filter(w => w.supplier_type === type);
     }
@@ -377,55 +577,63 @@ const API = {
       list = list.filter(w => {
         const hay = `${w.name} ${w.name_hindi} ${w.name_hinglish} ${(w.categories || []).join(' ')} ${(w.categories_hindi || []).join(' ')}`.toLowerCase();
         if (hay.includes(ql)) return true;
-        // Also match if any product of this wholesaler matches q
-        return (data.products || []).some(p =>
-          p.wholesaler_id === w.id &&
-          `${p.name_hinglish} ${p.name_hindi} ${(p.keywords || []).join(' ')}`.toLowerCase().includes(ql)
-        );
+        const wProds = idx.byWholesaler[w.id] || [];
+        return wProds.some(p => (p._search || `${p.name_hinglish} ${p.name_hindi}`).toLowerCase().includes(ql));
       });
     }
     return { wholesalers: list, count: list.length };
   },
 
   async getWholesalerDetail(id) {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
+    const idx = this._getWholesalerIndex();
     const w = (data.wholesalers || []).find(item => item.id === id) || null;
-    const products = (data.products || []).filter(p => p.wholesaler_id === id);
-    return { wholesaler: w, products };
+    const catalogProds = idx.byWholesaler[id] || [];
+    const customProds = (data.customProducts || []).filter(p => p.wholesaler_id === id);
+    return { wholesaler: w, products: [...customProds, ...catalogProds] };
   },
 
   async getProducts(params = {}) {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
-    let list = data.products || [];
-    if (params.wholesaler_id) list = list.filter(p => p.wholesaler_id === params.wholesaler_id);
+    const idx = this._getWholesalerIndex();
+    let list = [];
+    if (params.wholesaler_id) {
+      list = [...(data.customProducts || []).filter(p => p.wholesaler_id === params.wholesaler_id), ...(idx.byWholesaler[params.wholesaler_id] || [])];
+    } else {
+      list = [...(data.customProducts || []), ...Object.values(idx.byWholesaler || {}).flat()];
+    }
     if (params.category) list = list.filter(p => p.category === params.category);
     if (params.q) {
       const q = params.q.toLowerCase();
-      list = list.filter(p => `${p.name_hinglish} ${p.name_hindi} ${(p.keywords || []).join(' ')}`.toLowerCase().includes(q));
+      list = list.filter(p => (p._search || `${p.name_hinglish} ${p.name_hindi}`).toLowerCase().includes(q));
     }
     return { products: list, count: list.length };
   },
 
   async createProduct(productData) {
     const data = this._ensureUserData();
+    if (!Array.isArray(data.customProducts)) data.customProducts = [];
     const product = { id: `prod_${Date.now()}`, ...productData };
-    data.products.unshift(product);
+    data.customProducts.unshift(product);
     this._saveUserData(data);
     return { success: true, product };
   },
 
   async updateProduct(id, updates) {
     const data = this._ensureUserData();
-    const idx = data.products.findIndex(p => p.id === id);
+    if (!Array.isArray(data.customProducts)) data.customProducts = [];
+    const idx = data.customProducts.findIndex(p => p.id === id);
     if (idx === -1) return { success: false, error: 'Product not found' };
-    data.products[idx] = { ...data.products[idx], ...updates };
+    data.customProducts[idx] = { ...data.customProducts[idx], ...updates };
     this._saveUserData(data);
-    return { success: true, product: data.products[idx] };
+    return { success: true, product: data.customProducts[idx] };
   },
 
   async deleteProduct(id) {
     const data = this._ensureUserData();
-    data.products = data.products.filter(p => p.id !== id);
+    data.customProducts = (data.customProducts || []).filter(p => p.id !== id);
     this._saveUserData(data);
     return { success: true };
   },
@@ -441,6 +649,7 @@ const API = {
   },
 
   async createOrder(orderPayload) {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
     const user = this.getCurrentUser();
     const wId = orderPayload.wholesaler_id;
@@ -458,12 +667,34 @@ const API = {
       return { success: false, error: 'At least one item is required' };
     }
 
+    const idx = this._getWholesalerIndex();
+    const wProds = [...(data.customProducts || []).filter(p => p.wholesaler_id === wId), ...(idx.byWholesaler[wId] || [])];
+    const wProdMap = Object.create(null);
+    for (const p of wProds) {
+      wProdMap[p.id] = p;
+      if (p.productId) wProdMap[p.productId] = p;
+    }
+
     const validatedItems = [];
     let subtotal = 0;
     for (const reqItem of rawItems) {
       const qty = parseInt(reqItem.quantity, 10) || 0;
       if (qty <= 0) continue;
-      const product = (data.products || []).find(p => p.id === reqItem.product_id);
+      let product = wProdMap[reqItem.product_id];
+      if (!product && typeof window !== 'undefined' && window.MASTER_CATALOG_BY_ID && window.MASTER_CATALOG_BY_ID[reqItem.product_id]) {
+        const mc = window.MASTER_CATALOG_BY_ID[reqItem.product_id];
+        const unitPrice = window.DUKAAN_SEED.computeWholesalePrice(mc.mrp, wId, mc.id);
+        product = {
+          id: `wp_${wId}_${mc.id}`,
+          productId: mc.id,
+          name_hinglish: mc.name,
+          name_hindi: mc.name_hi,
+          unit_hinglish: mc.unit,
+          unit_hindi: _unitToHindi(mc.unit),
+          price_per_unit: unitPrice,
+          min_order_qty: 1
+        };
+      }
       if (!product) continue;
 
       const moq = product.min_order_qty || 1;
@@ -478,6 +709,7 @@ const API = {
       subtotal += totalPrice;
       validatedItems.push({
         product_id: product.id,
+        catalog_id: product.productId || null,
         name_hinglish: product.name_hinglish,
         name_hindi: product.name_hindi,
         quantity: qty,
@@ -501,7 +733,7 @@ const API = {
 
     const nowIso = new Date().toISOString();
     const order = {
-      id: `ORD-${String(Date.now()).slice(-6)}`,
+      id: `ORD-${String(Date.now()).slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`,
       kirana_name: user?.shopName || 'Jai Durga Kirana Store',
       wholesaler_id: wholesaler.id,
       wholesaler_name: wholesaler.name,
@@ -511,6 +743,7 @@ const API = {
       delivery_fee: 0,
       total_amount: subtotal,
       status: 'placed',
+      _stockCredited: false,
       status_history: [
         {
           status: 'placed',
@@ -528,35 +761,19 @@ const API = {
 
     data.orders.unshift(order);
 
-    // Clear low-stock / expiry alerts for any inventory item replenished by this booking
+    // Mark ordered pending quantity on matching inventory entries (actual stock quantity is added upon 'delivered')
     if (Array.isArray(data.inventory)) {
-      const genericToks = new Set(['1kg', '2kg', '5kg', '10kg', '25kg', '30kg', '50kg', '100g', '200g', '400g', '500g', '1l', '15l', 'bag', 'bags', 'sack', 'pack', 'packs', 'packet', 'packets', 'carton', 'case', 'tin', 'tins', 'box', 'crate', 'bottle', 'bottles', 'super', 'fine', 'pure', 'fresh', 'desi', 'shuddh', 'premium', 'special', 'royal', 'sharma', 'gupta', 'bharat', 'laxmi', 'haldiram', 'bikanervala', 'everest', 'mdh', 'fortune', 'madhur', 'tata', 'amul', 'britannia', 'parle', 'nestle', 'dettol', 'colgate', 'surf', 'quick', 'wash', 'original', 'strong', 'teeth', 'powder', 'mix', 'masala']);
-      const getCoreTokens = (str, kws = []) => {
-        const raw = `${str || ''} ${(kws || []).join(' ')}`.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
-        return [...new Set(raw.split(/\s+/).filter(t => t.length >= 3 && !genericToks.has(t)))];
-      };
-      const freshExpiry = window.DUKAAN_SEED.relativeIsoDate(90);
-
       for (const ordered of validatedItems) {
-        const prodObj = (data.products || []).find(p => p.id === ordered.product_id);
-        const prodTokens = getCoreTokens(ordered.name_hinglish, prodObj?.keywords || []);
-        data.inventory = data.inventory.map(inv => {
-          if (prodObj?.category === 'namkeen' && inv.category !== 'namkeen') return inv;
-          if (prodObj?.category === 'sweets' && inv.category !== 'sweets') return inv;
-          const invTokens = getCoreTokens(inv.name_hinglish);
-          const overlap = prodTokens.some(pt => invTokens.includes(pt));
-          if (!overlap) return inv;
-          const threshold = Number(inv.low_stock_threshold ?? 5);
-          const cur = Number(inv.current_stock ?? 0);
-          const minReplenish = Math.max(ordered.quantity, (threshold - cur) + 8);
-          const nextStock = cur + minReplenish;
-          const updatedInv = {
-            ...inv,
-            current_stock: nextStock,
-            expiry_date: isWithinDays(inv.expiry_date, 7) ? freshExpiry : inv.expiry_date
-          };
-          return enrichInventoryItem(updatedInv);
-        });
+        const matchIdx = data.inventory.findIndex(inv =>
+          (ordered.catalog_id && inv.productId === ordered.catalog_id) ||
+          (inv.id === ordered.product_id)
+        );
+        if (matchIdx !== -1) {
+          data.inventory[matchIdx] = compactInventoryRecord({
+            ...data.inventory[matchIdx],
+            pending_order_qty: Number(data.inventory[matchIdx].pending_order_qty || 0) + ordered.quantity
+          });
+        }
       }
     }
 
@@ -565,6 +782,7 @@ const API = {
   },
 
   async updateOrderStatus(orderId, status, noteEn = '', noteHi = '') {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
     const order = (data.orders || []).find(o => o.id === orderId);
     if (!order) return { success: false, error: 'Order not found' };
@@ -578,75 +796,309 @@ const API = {
       note_hinglish: noteEn || status,
       note_hindi: noteHi || noteEn || status
     });
+
+    // When order reaches 'delivered', automatically add ordered quantities into shop stock!
+    if (status === 'delivered' && !order._stockCredited) {
+      order._stockCredited = true;
+      if (!Array.isArray(data.inventory)) data.inventory = [];
+      const g = typeof window !== 'undefined' ? window : globalThis;
+      const byId = g.MASTER_CATALOG_BY_ID || {};
+      const freshExpiryDefault = window.DUKAAN_SEED.relativeIsoDate(90);
+
+      for (const ordItem of (order.items || [])) {
+        let catId = ordItem.catalog_id || null;
+        if (!catId && ordItem.product_id && String(ordItem.product_id).startsWith('wp_')) {
+          const prefix = `wp_${order.wholesaler_id}_`;
+          if (String(ordItem.product_id).startsWith(prefix)) {
+            catId = String(ordItem.product_id).slice(prefix.length);
+          }
+        }
+        const mc = catId ? byId[catId] : null;
+        const freshExpiry = mc && mc.shelfLifeDays
+          ? window.DUKAAN_SEED.relativeIsoDate(mc.shelfLifeDays)
+          : freshExpiryDefault;
+
+        let invIdx = data.inventory.findIndex(inv =>
+          (catId && inv.productId === catId) ||
+          (inv.id === ordItem.product_id)
+        );
+        if (invIdx === -1 && ordItem.name_hinglish) {
+          const targetName = ordItem.name_hinglish.toLowerCase();
+          invIdx = data.inventory.findIndex(inv => {
+            const h = enrichInventoryItem(inv);
+            return h.name_hinglish.toLowerCase() === targetName;
+          });
+        }
+
+        const addQty = Math.max(0, Number(ordItem.quantity || 0));
+        if (invIdx !== -1) {
+          const cur = enrichInventoryItem(data.inventory[invIdx]);
+          const nextQty = cur.current_stock + addQty;
+          const nextPending = Math.max(0, Number(cur.pending_order_qty || 0) - addQty);
+          data.inventory[invIdx] = compactInventoryRecord({
+            ...cur,
+            qty: nextQty,
+            pending_order_qty: nextPending,
+            costPrice: ordItem.unit_price || cur.costPrice,
+            expiryDate: (cur.is_expiring_soon || cur.is_expired) ? freshExpiry : cur.expiryDate,
+            supplier: order.wholesaler_name || cur.supplier
+          });
+        } else if (catId && mc) {
+          // Was "not stocked yet" — create shop stock entry automatically
+          data.inventory.unshift(compactInventoryRecord({
+            id: `stk_${mc.id}`,
+            productId: mc.id,
+            qty: addQty,
+            costPrice: ordItem.unit_price || Math.round(mc.mrp * 0.87),
+            sellingPrice: mc.mrp,
+            expiryDate: freshExpiry,
+            reorderLevel: mc.reorderLevel || 8,
+            supplier: order.wholesaler_name || 'Wholesaler'
+          }));
+        } else {
+          data.inventory.unshift(compactInventoryRecord({
+            id: `inv_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+            name_hinglish: ordItem.name_hinglish,
+            name_hindi: ordItem.name_hindi || ordItem.name_hinglish,
+            category: 'General',
+            qty: addQty,
+            unit_hinglish: ordItem.unit_hinglish || 'pkt',
+            unit_hindi: ordItem.unit_hindi || 'पैकेट',
+            costPrice: ordItem.unit_price || 0,
+            sellingPrice: Math.round((ordItem.unit_price || 0) * 1.15),
+            expiryDate: freshExpiry,
+            reorderLevel: 8,
+            supplier: order.wholesaler_name || 'Wholesaler'
+          }));
+        }
+      }
+    }
+
     this._saveUserData(data);
     return { success: true, order };
   },
 
   // ================= INVENTORY / STOCK =================
   async getInventory(params = {}) {
+    await this.ensureCatalogLoaded().catch(() => []);
     const data = this._ensureUserData();
-    let items = (data.inventory || []).map(enrichInventoryItem);
+    const allEnriched = (data.inventory || []).map(enrichInventoryItem);
+    let items = allEnriched;
 
     if (params.filter === 'low' || params.filter === 'low_stock') {
       items = items.filter(i => i.is_low_stock);
     } else if (params.filter === 'expiring' || params.filter === 'expiring_soon') {
       items = items.filter(i => i.is_expiring_soon);
+    } else if (params.filter === 'out' || params.filter === 'out_of_stock') {
+      items = items.filter(i => i.is_out_of_stock);
+    }
+    if (params.category && params.category !== 'all') {
+      items = items.filter(i => i.category === params.category);
+    }
+    if (params.subcategory && params.subcategory !== 'all') {
+      items = items.filter(i => i.subcategory === params.subcategory);
+    }
+    if (params.brand && params.brand !== 'all') {
+      items = items.filter(i => i.brand === params.brand);
     }
     if (params.q) {
       const q = params.q.toLowerCase();
-      items = items.filter(i => `${i.name_hinglish} ${i.name_hindi} ${i.category}`.toLowerCase().includes(q));
+      items = items.filter(i => (i._search || `${i.name_hinglish} ${i.name_hindi} ${i.category}`).toLowerCase().includes(q));
     }
 
-    const allEnriched = (data.inventory || []).map(enrichInventoryItem);
     return {
       items,
       count: items.length,
+      total_stocked_count: allEnriched.length,
       low_stock_count: allEnriched.filter(i => i.is_low_stock).length,
-      expiring_soon_count: allEnriched.filter(i => i.is_expiring_soon).length
+      expiring_soon_count: allEnriched.filter(i => i.is_expiring_soon).length,
+      out_of_stock_count: allEnriched.filter(i => i.is_out_of_stock).length
     };
   },
 
-  async addInventoryItem(itemData) {
+  async addCatalogItemToStock(productId, overrides = {}) {
+    await this.ensureCatalogLoaded();
+    const g = typeof window !== 'undefined' ? window : globalThis;
+    const mc = g.MASTER_CATALOG_BY_ID?.[productId];
+    if (!mc) return { success: false, error: 'Catalog item not found' };
+
     const data = this._ensureUserData();
-    const newItem = enrichInventoryItem({
+    const idx = this._getWholesalerIndex();
+    const offers = idx.byProduct[productId] || [];
+    const cheapest = offers[0] || null;
+    const defaultExp = window.DUKAAN_SEED.relativeIsoDate(mc.shelfLifeDays || 90);
+
+    const existingIdx = data.inventory.findIndex(i => i.productId === productId);
+    const addQty = Math.max(0, Number(overrides.qty ?? overrides.quantity ?? mc.reorderLevel ?? 10));
+
+    if (existingIdx !== -1) {
+      const cur = enrichInventoryItem(data.inventory[existingIdx]);
+      const updated = compactInventoryRecord({
+        ...cur,
+        qty: cur.current_stock + addQty,
+        expiryDate: overrides.expiryDate || cur.expiryDate || defaultExp,
+        reorderLevel: overrides.reorderLevel ?? cur.reorderLevel
+      });
+      data.inventory[existingIdx] = updated;
+      this._saveUserData(data);
+      return { success: true, item: enrichInventoryItem(updated), updatedExisting: true };
+    }
+
+    const entry = compactInventoryRecord({
+      id: `stk_${mc.id}`,
+      productId: mc.id,
+      qty: addQty,
+      costPrice: overrides.costPrice ?? cheapest?.price_per_unit ?? Math.round(mc.mrp * 0.87),
+      sellingPrice: overrides.sellingPrice ?? mc.mrp,
+      expiryDate: overrides.expiryDate || defaultExp,
+      reorderLevel: overrides.reorderLevel ?? mc.reorderLevel ?? 8,
+      supplier: overrides.supplier || cheapest?.wholesaler_name || 'Gupta Kirana Wholesale'
+    });
+    data.inventory.unshift(entry);
+    this._saveUserData(data);
+    return { success: true, item: enrichInventoryItem(entry), updatedExisting: false };
+  },
+
+  async recordSale(invOrCatalogId, soldQty) {
+    await this.ensureCatalogLoaded().catch(() => []);
+    const data = this._ensureUserData();
+    const qty = Math.max(0, Number(soldQty || 0));
+    if (qty <= 0) return { success: false, error: 'Invalid sale quantity' };
+    const idx = data.inventory.findIndex(i => i.id === invOrCatalogId || i.productId === invOrCatalogId);
+    if (idx === -1) return { success: false, error: 'Item not stocked' };
+
+    const cur = enrichInventoryItem(data.inventory[idx]);
+    const prevQty = cur.current_stock;
+    const deducted = Math.min(prevQty, qty);
+    const nextQty = Math.max(0, prevQty - qty);
+    data.inventory[idx] = compactInventoryRecord({ ...cur, qty: nextQty });
+    this._saveUserData(data);
+    return {
+      success: true,
+      item: enrichInventoryItem(data.inventory[idx]),
+      previousQty: prevQty,
+      deductedQty: deducted,
+      nextQty
+    };
+  },
+
+  async restoreSale(invOrCatalogId, previousQty) {
+    const data = this._ensureUserData();
+    const idx = data.inventory.findIndex(i => i.id === invOrCatalogId || i.productId === invOrCatalogId);
+    if (idx === -1) return { success: false, error: 'Item not found' };
+    const cur = enrichInventoryItem(data.inventory[idx]);
+    data.inventory[idx] = compactInventoryRecord({ ...cur, qty: Number(previousQty || 0) });
+    this._saveUserData(data);
+    return { success: true, item: enrichInventoryItem(data.inventory[idx]) };
+  },
+
+  async buildSmartRestockPlan() {
+    await this.ensureCatalogLoaded();
+    const data = this._ensureUserData();
+    const idx = this._getWholesalerIndex();
+    const allInv = (data.inventory || []).map(enrichInventoryItem);
+    const urgent = allInv.filter(i => (i.is_low_stock || i.is_out_of_stock) && i.productId);
+    const groupedByWholesaler = Object.create(null);
+
+    for (const inv of urgent) {
+      const targetQty = Math.max(2, (inv.low_stock_threshold || 8) * 2);
+      const orderQty = Math.max(1, targetQty - Math.max(0, inv.current_stock));
+      const offers = idx.byProduct[inv.productId] || [];
+      const cheapest = offers[0];
+      if (!cheapest) continue;
+      const wId = cheapest.wholesaler_id;
+      if (!groupedByWholesaler[wId]) {
+        const w = (data.wholesalers || []).find(x => x.id === wId);
+        groupedByWholesaler[wId] = {
+          wholesaler_id: wId,
+          wholesaler_name: w?.name_hinglish || cheapest.wholesaler_name,
+          wholesaler_name_hindi: w?.name_hindi || cheapest.wholesaler_name_hindi,
+          items: [],
+          subtotal: 0
+        };
+      }
+      const lineTotal = cheapest.price_per_unit * orderQty;
+      groupedByWholesaler[wId].items.push({
+        product_id: cheapest.id,
+        catalog_id: inv.productId,
+        name_hinglish: inv.name_hinglish,
+        name_hindi: inv.name_hindi,
+        current_stock: inv.current_stock,
+        reorder_level: inv.low_stock_threshold,
+        quantity: orderQty,
+        unit_hinglish: inv.unit_hinglish,
+        unit_hindi: inv.unit_hindi,
+        unit_price: cheapest.price_per_unit,
+        total_price: lineTotal
+      });
+      groupedByWholesaler[wId].subtotal += lineTotal;
+    }
+
+    const groups = Object.values(groupedByWholesaler);
+    const totalAmount = groups.reduce((s, g) => s + g.subtotal, 0);
+    const totalItems = groups.reduce((s, g) => s + g.items.length, 0);
+    return { groups, totalAmount, totalItems };
+  },
+
+  async executeSmartRestockPlan(groups) {
+    const orders = [];
+    for (const grp of (groups || [])) {
+      if (!grp.items || !grp.items.length) continue;
+      const res = await this.createOrder({
+        wholesaler_id: grp.wholesaler_id,
+        items: grp.items.map(it => ({ product_id: it.product_id, quantity: it.quantity })),
+        created_via: 'smart_restock',
+        bypass_moq: true
+      });
+      if (res.success && res.order) orders.push(res.order);
+    }
+    return { success: orders.length > 0, orders };
+  },
+
+  async addInventoryItem(itemData) {
+    if (itemData.productId) {
+      return this.addCatalogItemToStock(itemData.productId, itemData);
+    }
+    const data = this._ensureUserData();
+    const entry = compactInventoryRecord({
       id: `inv_${Date.now()}`,
       name_hinglish: itemData.name,
       name_hindi: itemData.nameHi || itemData.name,
-      category: itemData.category || 'general',
-      current_stock: Number(itemData.quantity ?? 0),
-      unit_hinglish: itemData.unit || 'packets',
+      category: itemData.category || 'General',
+      qty: Number(itemData.quantity ?? 0),
+      unit_hinglish: itemData.unit || 'packet',
       unit_hindi: itemData.unitHi || itemData.unit || 'पैकेट',
-      low_stock_threshold: Number(itemData.lowStockLimit ?? 5),
-      cost_price: Number(itemData.price ?? 0),
-      selling_price: Number(itemData.sellingPrice ?? Math.round(Number(itemData.price ?? 0) * 1.15)),
-      expiry_date: itemData.expiryDate || window.DUKAAN_SEED.relativeIsoDate(90),
-      batch_no: itemData.batchNo || `DS-${String(Date.now()).slice(-4)}`,
-      supplier_wholesaler: itemData.supplier || 'Local Supplier'
+      reorderLevel: Number(itemData.lowStockLimit ?? 5),
+      costPrice: Number(itemData.price ?? 0),
+      sellingPrice: Number(itemData.sellingPrice ?? Math.round(Number(itemData.price ?? 0) * 1.15)),
+      expiryDate: itemData.expiryDate || window.DUKAAN_SEED.relativeIsoDate(90),
+      supplier: itemData.supplier || 'Local Supplier'
     });
-    data.inventory.unshift(newItem);
+    data.inventory.unshift(entry);
     this._saveUserData(data);
-    return { success: true, item: newItem };
+    return { success: true, item: enrichInventoryItem(entry) };
   },
 
   async updateInventoryItem(itemId, updates) {
     const data = this._ensureUserData();
-    const idx = data.inventory.findIndex(i => i.id === itemId);
+    const idx = data.inventory.findIndex(i => i.id === itemId || i.productId === itemId);
     if (idx === -1) return { success: false, error: 'Item not found' };
-    const existing = data.inventory[idx];
+    const existing = enrichInventoryItem(data.inventory[idx]);
     const merged = enrichInventoryItem({
       ...existing,
       name_hinglish: updates.name !== undefined ? updates.name : existing.name_hinglish,
       name_hindi: updates.nameHi !== undefined ? updates.nameHi : (updates.name !== undefined ? updates.name : existing.name_hindi),
+      qty: updates.quantity !== undefined ? Number(updates.quantity) : existing.current_stock,
       current_stock: updates.quantity !== undefined ? Number(updates.quantity) : existing.current_stock,
       unit_hinglish: updates.unit !== undefined ? updates.unit : existing.unit_hinglish,
       unit_hindi: updates.unitHi !== undefined ? updates.unitHi : (updates.unit !== undefined ? updates.unit : existing.unit_hindi),
-      cost_price: updates.price !== undefined ? Number(updates.price) : existing.cost_price,
-      selling_price: updates.sellingPrice !== undefined ? Number(updates.sellingPrice) : existing.selling_price,
-      low_stock_threshold: updates.lowStockLimit !== undefined ? Number(updates.lowStockLimit) : existing.low_stock_threshold,
-      expiry_date: updates.expiryDate !== undefined ? updates.expiryDate : existing.expiry_date,
-      supplier_wholesaler: updates.supplier !== undefined ? updates.supplier : existing.supplier_wholesaler
+      costPrice: updates.price !== undefined ? Number(updates.price) : existing.cost_price,
+      sellingPrice: updates.sellingPrice !== undefined ? Number(updates.sellingPrice) : existing.selling_price,
+      reorderLevel: updates.lowStockLimit !== undefined ? Number(updates.lowStockLimit) : existing.low_stock_threshold,
+      expiryDate: updates.expiryDate !== undefined ? updates.expiryDate : existing.expiry_date,
+      supplier: updates.supplier !== undefined ? updates.supplier : existing.supplier_wholesaler
     });
-    data.inventory[idx] = merged;
+    data.inventory[idx] = compactInventoryRecord(merged);
     this._saveUserData(data);
     return { success: true, item: merged };
   },
@@ -657,15 +1109,16 @@ const API = {
 
   async restockInventoryItem(itemId, addQty) {
     const data = this._ensureUserData();
-    const item = data.inventory.find(i => i.id === itemId);
+    const item = data.inventory.find(i => i.id === itemId || i.productId === itemId);
     if (!item) return { success: false, error: 'Item not found' };
-    const nextQty = Math.max(0, Number(item.current_stock || 0) + Number(addQty || 0));
-    return this.updateInventoryItem(itemId, { quantity: nextQty });
+    const cur = enrichInventoryItem(item);
+    const nextQty = Math.max(0, Number(cur.current_stock || 0) + Number(addQty || 0));
+    return this.updateInventoryItem(cur.id, { quantity: nextQty });
   },
 
   async deleteInventoryItem(itemId) {
     const data = this._ensureUserData();
-    data.inventory = data.inventory.filter(i => i.id !== itemId);
+    data.inventory = data.inventory.filter(i => i.id !== itemId && i.productId !== itemId);
     this._saveUserData(data);
     return { success: true };
   },

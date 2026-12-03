@@ -657,41 +657,75 @@
 
           <div class="page-top-header">
             <div>
-              <h1 class="page-main-heading" id="pageHeadingStock" data-i18n="stock_page_title">दुकान का सामान (स्टॉक और एक्सपायरी)</h1>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h1 class="page-main-heading" id="pageHeadingStock" data-i18n="stock_page_title">दुकान का सामान (स्टॉक और एक्सपायरी)</h1>
+                <span id="stockLiveCountBadge" class="stock-count-pill">0 items</span>
+              </div>
               <p class="page-main-subtitle" id="pageSubStock" data-i18n="stock_page_sub">
                 ज़रूरत के अनुसार क्रमबद्ध: लाल = 7 दिन में एक्सपायर, नारंगी = कम स्टॉक, हरा = पर्याप्त।
               </p>
+              <p class="demo-catalog-disclaimer" data-i18n="demo_catalog_note">
+                नमूना सुपरमार्केट कैटलॉग और अनुमानित डेमो कीमतें (Demo MRP / Wholesale prices)
+              </p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn btn-primary btn-sm" id="btnAddStockItem" data-i18n="btn_add_item">+ नया सामान</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btnSmartRestock" data-i18n="btn_smart_restock">⚡ स्मार्ट रीस्टॉक</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddFromCatalog" data-i18n="btn_add_from_catalog">+ कैटलॉग से जोड़ें</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnAddStockItem" data-i18n="btn_custom_item">+ कस्टम सामान</button>
               <button class="btn btn-secondary btn-sm" id="btnRefreshStock" data-i18n="btn_refresh" onclick="app.loadInventory()">
                 रिफ्रेश करें
               </button>
             </div>
           </div>
 
-          <!-- Filter & Search Bar -->
-          <div class="filters-search-toolbar">
-            <div class="search-input-wrap">
-              <input type="text" id="inventorySearchInput" class="search-field"
-                placeholder="सामान का नाम खोजें (आटा, चीनी, तेल, दाल)..." data-i18n-placeholder="stock_search_placeholder">
-            </div>
-            <div class="filter-buttons-group">
-              <button class="filter-tab-btn active" data-filter="all" id="btnFilterStockAll" data-i18n="filter_stock_all">सभी सामान</button>
-              <button class="filter-tab-btn" data-filter="low" id="btnFilterStockLow" data-i18n="filter_stock_low">कम स्टॉक अलर्ट</button>
-              <button class="filter-tab-btn" data-filter="expiring" id="btnFilterStockExp" data-i18n="filter_stock_exp">जल्द एक्सपायरी</button>
-            </div>
+          <!-- Status Tabs -->
+          <div class="filter-buttons-group stock-status-tabs" style="margin-bottom:12px;">
+            <button class="filter-tab-btn active" data-filter="all" id="btnFilterStockAll" data-i18n="filter_stock_all">सभी सामान</button>
+            <button class="filter-tab-btn" data-filter="low" id="btnFilterStockLow" data-i18n="filter_stock_low">कम स्टॉक</button>
+            <button class="filter-tab-btn" data-filter="expiring" id="btnFilterStockExp" data-i18n="filter_stock_exp">जल्द एक्सपायरी</button>
+            <button class="filter-tab-btn" data-filter="out" id="btnFilterStockOut" data-i18n="filter_stock_out">स्टॉक खत्म</button>
+            <button class="filter-tab-btn" data-filter="not_stocked" id="btnFilterStockNotStocked" data-i18n="filter_stock_not_stocked">कैटलॉग (स्टॉक में नहीं)</button>
           </div>
 
-          <!-- Section Header + Add Item Action for Current View -->
+          <!-- Wrapping Category Chips (31 supermarket categories) -->
+          <div id="stockCategoryChips" class="stock-category-chips-wrap" aria-label="Product categories"></div>
+
+          <!-- Search + Subcategory + Brand + Sort Toolbar -->
+          <div class="stock-filters-toolbar">
+            <div class="search-input-wrap" style="flex:2; min-width:210px;">
+              <input type="text" id="inventorySearchInput" class="search-field"
+                placeholder="सामान, ब्रांड या हिंदी/अंग्रेज़ी नाम खोजें (Parle, आटा, Perfume)..." data-i18n-placeholder="stock_search_placeholder">
+            </div>
+            <select id="stockSubcategorySelect" class="form-control stock-select-control" aria-label="Subcategory filter">
+              <option value="all" data-i18n="opt_all_subcategories">सभी उप-श्रेणियाँ</option>
+            </select>
+            <select id="stockBrandSelect" class="form-control stock-select-control" aria-label="Brand filter">
+              <option value="all" data-i18n="opt_all_brands">सभी ब्रांड</option>
+            </select>
+            <select id="stockSortSelect" class="form-control stock-select-control" aria-label="Sort stock">
+              <option value="urgency" data-i18n="sort_urgency">क्रम: ज़रूरत (Urgency)</option>
+              <option value="az" data-i18n="sort_az">क्रम: A से Z</option>
+              <option value="price_asc" data-i18n="sort_price">क्रम: कीमत (कम से ज़्यादा)</option>
+              <option value="qty_asc" data-i18n="sort_qty">क्रम: मात्रा (कम से ज़्यादा)</option>
+            </select>
+          </div>
+
+          <!-- Section Header + Quick Action -->
           <div id="stockSectionActionBar" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
             <h2 id="stockSectionTitle" style="font-size:1.05rem; font-weight:800; color:var(--text-primary);" data-i18n="stock_sec_all">सभी सामान</h2>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnSectionAddStockItem" data-i18n="btn_add_item">+ नया सामान</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSectionAddStockItem" data-i18n="btn_add_from_catalog">+ कैटलॉग से जोड़ें</button>
           </div>
 
-          <!-- Cards Grid for Stock (3 columns on desktop, 2 on tablet, 1 on mobile) -->
+          <!-- Cards Grid for Stock (Chunked 40 per batch) -->
           <div id="stockCardsGrid" class="cards-grid-responsive">
             <!-- Rendered via JavaScript -->
+          </div>
+
+          <!-- Load More Bar -->
+          <div id="stockLoadMoreWrap" style="display:none; text-align:center; margin-top:20px;">
+            <button type="button" class="btn btn-secondary" id="btnStockLoadMore" style="min-width:220px;">
+              Load more...
+            </button>
           </div>
 
         </div>
@@ -1163,6 +1197,56 @@
           <button type="submit" class="btn btn-primary" data-i18n="btn_save">सेव करें</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD FROM MASTER CATALOG ================= -->
+  <div id="catalogPickerModal" class="generic-modal">
+    <div class="generic-modal-box catalog-modal-box mobile-bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 id="catalogPickerTitle" style="font-size:1.2rem; font-weight:800; color:var(--text-primary);" data-i18n="catalog_picker_title">मास्टर कैटलॉग से सामान जोड़ें</h3>
+          <div style="font-size:0.8rem; color:var(--text-secondary);" data-i18n="demo_catalog_note">नमूना सुपरमार्केट कैटलॉग और अनुमानित डेमो कीमतें (Demo MRP / Wholesale prices)</div>
+        </div>
+        <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <input type="text" id="catalogPickerSearch" class="search-field" style="flex:1; min-width:180px;" placeholder="कैटलॉग में खोजें (Parle, Atta, Perfume)..." data-i18n-placeholder="catalog_picker_search">
+        <select id="catalogPickerCategorySelect" class="form-control" style="max-width:210px;">
+          <option value="all" data-i18n="opt_all_categories">सभी श्रेणियाँ</option>
+        </select>
+      </div>
+      <div id="catalogPickerBody" class="catalog-items-scroll" style="flex:1; overflow-y:auto; min-height:220px;">
+        <!-- Rendered by JS (40 per chunk) -->
+      </div>
+      <div id="catalogPickerLoadMoreWrap" style="display:none; text-align:center; padding-top:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCatalogPickerLoadMore">Load more...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SMART RESTOCK ================= -->
+  <div id="smartRestockModal" class="generic-modal">
+    <div class="generic-modal-box catalog-modal-box mobile-bottom-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:1.2rem; font-weight:800; color:var(--text-primary);" data-i18n="smart_restock_title">⚡ स्मार्ट रीस्टॉक प्लान</h3>
+          <div style="font-size:0.84rem; color:var(--text-secondary);" data-i18n="smart_restock_sub">कम और खत्म स्टॉक को सबसे सस्ते थोक विक्रेता से एक क्लिक में ऑर्डर करें</div>
+        </div>
+        <button type="button" class="generic-modal-close modal-close-btn">&times;</button>
+      </div>
+      <div id="smartRestockBody" class="catalog-items-scroll" style="flex:1; overflow-y:auto; min-height:200px;">
+        <!-- Rendered by JS -->
+      </div>
+      <div id="smartRestockFooter" class="sticky-modal-footer">
+        <div style="font-weight:800; font-size:1rem;">
+          <span data-i18n="lbl_estimated_total">अनुमानित कुल:</span> <span id="smartRestockTotal" style="color:var(--primary);">₹0</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-secondary generic-modal-close" data-i18n="btn_cancel">रद्द करें</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmSmartRestock" data-i18n="btn_place_all_orders">सभी ऑर्डर बुक करें</button>
+        </div>
+      </div>
     </div>
   </div>
 

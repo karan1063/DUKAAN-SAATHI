@@ -1187,12 +1187,262 @@
     ];
   }
 
+  const GENERAL_WHOLESALER_IDS = [
+    'wholesaler_gupta',
+    'wholesaler_bharat',
+    'wholesaler_laxmi',
+    'wholesaler_sharma'
+  ];
+
+  const SPECIALTY_CATEGORY_MAP = {
+    wholesaler_royal_rice: ['Rice & Poha', 'Atta & Flours', 'Pulses & Dal', 'Salt, Sugar & Jaggery'],
+    wholesaler_everest: ['Whole Spices', 'Ground Masala & Blends', 'Dry Fruits & Seeds', 'Sauces, Jam & Pickles'],
+    wholesaler_biscuit: ['Biscuits & Cookies', 'Chocolates & Candy', 'Bakery & Bread', 'Tea & Coffee'],
+    supplier_haldiram: ['Chips & Namkeen', 'Sweets & Mithai', 'Cold Drinks & Juices'],
+    supplier_bikaner: ['Chips & Namkeen', 'Sweets & Mithai', 'Noodles, Oats & Ready Mix'],
+    supplier_dairyfresh: ['Dairy & Paneer', 'Cold Drinks & Juices', 'Bakery & Bread', 'Chocolates & Candy'],
+    supplier_kisan_mandi: ['Atta & Flours', 'Pulses & Dal', 'Salt, Sugar & Jaggery', 'Cooking Oils & Ghee', 'Dry Fruits & Seeds'],
+    supplier_quickbite: [
+      'Cold Drinks & Juices', 'Noodles, Oats & Ready Mix', 'Chips & Namkeen',
+      'Soap & Body Wash', 'Shampoo & Hair Oil', 'Oral Care', 'Skin Care & Creams',
+      'Perfumes & Deodorants', 'Shaving & Grooming', 'Hygiene & Baby Care',
+      'Detergents & Cleaners', 'Pooja Items', 'Stationery & School',
+      'Kitchen & Utility', 'OTC & First Aid', 'Pet Food'
+    ]
+  };
+
+  function hashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function unitToHindiLabel(u) {
+    const map = {
+      pkt: 'पैकेट', packet: 'पैकेट', packets: 'पैकेट',
+      bag: 'बोरा', kg: 'किग्रा', g: 'ग्राम',
+      L: 'लीटर', ml: 'मिली', bottle: 'बोतल',
+      pouch: 'पाउच', jar: 'जार', box: 'बॉक्स',
+      tin: 'टिन', tube: 'ट्यूब', bar: 'टिकिया',
+      roll: 'रोल', pcs: 'पीस', pair: 'जोड़ी'
+    };
+    return map[u] || map[String(u || '').toLowerCase()] || u || 'पैकेट';
+  }
+
+  function computeWholesalePrice(mrp, wholesalerId, productId) {
+    const h = hashStr(`${wholesalerId}:${productId}`);
+    // 84% to 94% of MRP varying deterministically per wholesaler
+    const pct = 0.84 + (h % 11) * 0.01;
+    return Math.max(1, Math.round(mrp * pct));
+  }
+
+  function getWholesalerIdsForProduct(item, idx = 0) {
+    const h = hashStr(item.id);
+    const carriers = new Set();
+    // Always include at least 2 general wholesalers deterministically (each general carries ~55% of all SKUs)
+    const g1 = idx % GENERAL_WHOLESALER_IDS.length;
+    const g2 = (g1 + 1 + (h % (GENERAL_WHOLESALER_IDS.length - 1))) % GENERAL_WHOLESALER_IDS.length;
+    carriers.add(GENERAL_WHOLESALER_IDS[g1]);
+    carriers.add(GENERAL_WHOLESALER_IDS[g2]);
+    if ((h % 5) === 0) {
+      carriers.add(GENERAL_WHOLESALER_IDS[(g2 + 1) % GENERAL_WHOLESALER_IDS.length]);
+    }
+    // Also attach matching specialty hubs
+    for (const [wId, cats] of Object.entries(SPECIALTY_CATEGORY_MAP)) {
+      if (cats.includes(item.category)) {
+        carriers.add(wId);
+      }
+    }
+    // Guarantee every specialty wholesaler meets 150+ items even if narrow categories:
+    // add overflow household/food SKUs to narrower specialty wholesalers if selected by hash
+    if ((h % 7) === 0) carriers.add('wholesaler_royal_rice');
+    if ((h % 8) === 0) carriers.add('wholesaler_everest');
+    if ((h % 9) === 0) carriers.add('wholesaler_biscuit');
+    if ((h % 10) === 0) carriers.add('supplier_haldiram');
+    if ((h % 11) === 0) carriers.add('supplier_bikaner');
+    if ((h % 12) === 0) carriers.add('supplier_dairyfresh');
+    if ((h % 13) === 0) carriers.add('supplier_kisan_mandi');
+    return Array.from(carriers);
+  }
+
+  function buildWholesalerCatalogIndex(catalogList) {
+    const byWholesaler = Object.create(null);
+    for (const w of WHOLESALERS) byWholesaler[w.id] = [];
+    const byProduct = Object.create(null);
+    const catalog = Array.isArray(catalogList) ? catalogList : [];
+
+    for (let i = 0; i < catalog.length; i++) {
+      const item = catalog[i];
+      const wIds = getWholesalerIdsForProduct(item, i);
+      const offers = [];
+      for (const wId of wIds) {
+        const w = WHOLESALERS.find(x => x.id === wId);
+        if (!w) continue;
+        const unitPrice = computeWholesalePrice(item.mrp, wId, item.id);
+        const offer = {
+          id: `wp_${wId}_${item.id}`,
+          productId: item.id,
+          wholesaler_id: wId,
+          wholesaler_name: w.name_hinglish || w.name,
+          wholesaler_name_hindi: w.name_hindi || w.name,
+          name_hinglish: item.name,
+          name_hindi: item.name_hi,
+          category: item.category,
+          category_hi: item.category_hi,
+          subcategory: item.subcategory,
+          brand: item.brand,
+          size: item.size,
+          icon: item.icon,
+          price_per_unit: unitPrice,
+          mrp: item.mrp,
+          unit_hinglish: item.unit,
+          unit_hindi: unitToHindiLabel(item.unit),
+          min_order_qty: 1,
+          in_stock: true,
+          _search: item._search
+        };
+        if (!byWholesaler[wId]) byWholesaler[wId] = [];
+        byWholesaler[wId].push(offer);
+        offers.push(offer);
+      }
+      offers.sort((a, b) => a.price_per_unit - b.price_per_unit);
+      byProduct[item.id] = offers;
+    }
+
+    return { byWholesaler, byProduct };
+  }
+
+  function createStarterInventoryFromCatalog(catalogList) {
+    const catalog = Array.isArray(catalogList) ? catalogList : [];
+    if (!catalog.length) return createInitialInventory();
+
+    // Group items by category and deterministically select ~500 across all categories (~16 per category)
+    const byCat = Object.create(null);
+    for (const item of catalog) {
+      if (!byCat[item.category]) byCat[item.category] = [];
+      byCat[item.category].push(item);
+    }
+
+    const picked = [];
+    const pickedIds = new Set();
+
+    // Priority staples guaranteed to appear in starting stock
+    const priorityIds = [
+      'att_aashirvaad_chakki_fresh_atta_5kg',
+      'att_fortune_fine_maida_1kg',
+      'att_fortune_chana_besan_1kg',
+      'ric_india_gate_classic_basmati_rice_1kg',
+      'dal_tata_sampann_unpolished_toor_arhar_dal_1kg',
+      'oil_fortune_kachi_ghani_mustard_oil_1l',
+      'ssj_tata_iodized_crystal_salt_1kg',
+      'ssj_uttam_sulphurless_refined_sugar_1kg',
+      'tea_red_label_gold_leaf_tea_250g',
+      'dai_amul_taaza_toned_milk_1l',
+      'bsk_parle_parle_g_original_gluco_biscuits_50g',
+      'bsk_parle_parle_g_original_gluco_biscuits_100g',
+      'snk_haldiram_aloo_bhujia_400g',
+      'cho_cadbury_dairy_milk_silk_chocolate_50g',
+      'ndm_maggi_2_minute_masala_noodles_70g',
+      'bev_coca_cola_chilled_cold_drink_pet_750ml',
+      'sop_dettol_original_protection_soap_125g',
+      'hai_parachute_pure_coconut_hair_oil_250ml',
+      'orl_colgate_strong_teeth_herbal_toothpaste_100g',
+      'cln_surf_excel_easy_wash_detergent_powder_1kg'
+    ];
+
+    for (const pid of priorityIds) {
+      const found = catalog.find(x => x.id === pid);
+      if (found && !pickedIds.has(found.id)) {
+        picked.push(found);
+        pickedIds.add(found.id);
+      }
+    }
+
+    const catKeys = Object.keys(byCat);
+    const targetTotal = 500;
+    let round = 0;
+    while (picked.length < targetTotal && round < 40) {
+      for (const cKey of catKeys) {
+        if (picked.length >= targetTotal) break;
+        const arr = byCat[cKey];
+        if (!arr || !arr.length) continue;
+        // Stride through category to get diverse brands/variants
+        const idx = (round * 3) % arr.length;
+        const candidate = arr[idx];
+        if (candidate && !pickedIds.has(candidate.id)) {
+          picked.push(candidate);
+          pickedIds.add(candidate.id);
+        } else {
+          const fallback = arr.find(x => !pickedIds.has(x.id));
+          if (fallback) {
+            picked.push(fallback);
+            pickedIds.add(fallback.id);
+          }
+        }
+      }
+      round++;
+    }
+
+    // Assign realistic compact stock entries with controlled status distribution:
+    // ~10 out of stock (qty: 0), ~25 low stock, ~12 expiring within 7 days, ~5 expired, rest healthy.
+    return picked.map((item, idx) => {
+      const h = hashStr(item.id);
+      const reorderLevel = item.reorderLevel || 8;
+      const costPrice = Math.max(1, Math.round(item.mrp * 0.87));
+      const sellingPrice = item.mrp;
+      const wIds = getWholesalerIdsForProduct(item, idx);
+      const supplierW = WHOLESALERS.find(w => w.id === wIds[0]);
+      const supplier = supplierW ? supplierW.name_hinglish : 'Gupta Kirana Wholesale';
+
+      let qty = reorderLevel + 6 + (h % 28);
+      let expiryDays = Math.min(item.shelfLifeDays || 180, 45 + (h % 160));
+      if (item.perishable) {
+        expiryDays = Math.max(4, Math.min(item.shelfLifeDays || 10, 8 + (h % 15)));
+      }
+
+      if (idx < 10) {
+        // Out of stock (includes Fine Maida 1kg & staple alerts!)
+        qty = 0;
+      } else if (idx < 35) {
+        // 25 low stock items
+        qty = Math.max(1, Math.min(reorderLevel - 1, 1 + (h % Math.max(2, reorderLevel - 2))));
+      } else if (idx < 47) {
+        // 12 items expiring within 7 days
+        expiryDays = 2 + (idx % 5);
+        qty = Math.max(4, reorderLevel + 2);
+      } else if (idx < 52) {
+        // 5 already expired items
+        expiryDays = -(1 + (idx % 4));
+        qty = 2 + (idx % 5);
+      }
+
+      return {
+        id: `stk_${item.id}`,
+        productId: item.id,
+        qty,
+        costPrice,
+        sellingPrice,
+        expiryDate: relativeIsoDate(expiryDays),
+        reorderLevel,
+        supplier
+      };
+    });
+  }
+
   global.DUKAAN_SEED = {
     WHOLESALERS,
     PRODUCTS,
     createInitialInventory,
+    createStarterInventoryFromCatalog,
+    buildWholesalerCatalogIndex,
+    getWholesalerIdsForProduct,
+    computeWholesalePrice,
+    unitToHindiLabel,
     createInitialPassbook,
     createInitialOrders,
     relativeIsoDate
   };
-})(window);
+})(typeof window !== 'undefined' ? window : globalThis);

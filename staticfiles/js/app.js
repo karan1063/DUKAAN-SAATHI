@@ -24,6 +24,17 @@ class DukaanSaathiApp {
     this.wholesalersSearchQuery = '';
     this.inventoryFilter = 'all';
     this.inventorySearchQuery = '';
+    this.inventoryCategory = 'all';
+    this.inventorySubcategory = 'all';
+    this.inventoryBrand = 'all';
+    this.inventorySort = 'urgency';
+    this.inventoryPageSize = 40;
+    this.inventoryVisibleCount = 40;
+    this._inventoryFilteredList = [];
+    this._catalogPickerSearch = '';
+    this._catalogPickerCategory = 'all';
+    this._catalogPickerVisible = 40;
+    this._smartRestockPlan = null;
     
     this.init();
   }
@@ -743,6 +754,7 @@ class DukaanSaathiApp {
         document.querySelectorAll('.filter-tab-btn').forEach(b => b.classList.remove('active'));
         e.currentTarget.classList.add('active');
         this.inventoryFilter = e.currentTarget.getAttribute('data-filter') || 'all';
+        this.inventoryVisibleCount = this.inventoryPageSize;
         this.loadInventory();
       });
     });
@@ -750,7 +762,29 @@ class DukaanSaathiApp {
     // Stock Search Input
     document.getElementById('inventorySearchInput')?.addEventListener('input', (e) => {
       this.inventorySearchQuery = e.target.value.trim();
+      this.inventoryVisibleCount = this.inventoryPageSize;
       this.loadInventory();
+    });
+
+    // Stock Subcategory, Brand, Sort dropdowns
+    document.getElementById('stockSubcategorySelect')?.addEventListener('change', (e) => {
+      this.inventorySubcategory = e.target.value || 'all';
+      this.inventoryVisibleCount = this.inventoryPageSize;
+      this.loadInventory();
+    });
+    document.getElementById('stockBrandSelect')?.addEventListener('change', (e) => {
+      this.inventoryBrand = e.target.value || 'all';
+      this.inventoryVisibleCount = this.inventoryPageSize;
+      this.loadInventory();
+    });
+    document.getElementById('stockSortSelect')?.addEventListener('change', (e) => {
+      this.inventorySort = e.target.value || 'urgency';
+      this.inventoryVisibleCount = this.inventoryPageSize;
+      this.loadInventory();
+    });
+    document.getElementById('btnStockLoadMore')?.addEventListener('click', () => {
+      this.inventoryVisibleCount += this.inventoryPageSize;
+      this._renderInventoryChunk();
     });
 
     // Wholesalers Category Chips
@@ -806,9 +840,27 @@ class DukaanSaathiApp {
     document.getElementById('btnAddUdhaar')?.addEventListener('click', () => this.openCustomerModal('udhaar'));
     document.getElementById('btnNewCustomer')?.addEventListener('click', () => this.openCustomerModal('new'));
 
-    document.getElementById('btnHomeQuickAddStock')?.addEventListener('click', () => this.openStockItemModal());
+    document.getElementById('btnHomeQuickAddStock')?.addEventListener('click', () => this.openCatalogPickerModal());
+    document.getElementById('btnAddFromCatalog')?.addEventListener('click', () => this.openCatalogPickerModal());
     document.getElementById('btnAddStockItem')?.addEventListener('click', () => this.openStockItemModal());
-    document.getElementById('btnSectionAddStockItem')?.addEventListener('click', () => this.openStockItemModal());
+    document.getElementById('btnSectionAddStockItem')?.addEventListener('click', () => this.openCatalogPickerModal());
+    document.getElementById('btnSmartRestock')?.addEventListener('click', () => this.openSmartRestockModal());
+    document.getElementById('btnConfirmSmartRestock')?.addEventListener('click', () => this.confirmSmartRestockOrders());
+
+    document.getElementById('catalogPickerSearch')?.addEventListener('input', (e) => {
+      this._catalogPickerSearch = e.target.value.trim();
+      this._catalogPickerVisible = 40;
+      this._renderCatalogPickerList();
+    });
+    document.getElementById('catalogPickerCategorySelect')?.addEventListener('change', (e) => {
+      this._catalogPickerCategory = e.target.value || 'all';
+      this._catalogPickerVisible = 40;
+      this._renderCatalogPickerList();
+    });
+    document.getElementById('btnCatalogPickerLoadMore')?.addEventListener('click', () => {
+      this._catalogPickerVisible += 40;
+      this._renderCatalogPickerList();
+    });
 
     document.getElementById('custSelectExisting')?.addEventListener('change', (e) => {
       const isNew = e.target.value === '__new__';
@@ -956,11 +1008,12 @@ class DukaanSaathiApp {
             const diff = Math.ceil((new Date(i.expiry_date) - now) / 86400000);
             if (diff <= 7) exp7 = true;
           }
-          return { ...i, _exp7: exp7 };
+          const rank = i.is_expired ? 0 : (exp7 ? 1 : (i.is_out_of_stock ? 2 : (i.is_low_stock ? 3 : 4)));
+          return { ...i, _exp7: exp7, _urg: rank };
         });
         const urgentItems = enriched
-          .filter(i => i.is_low_stock || i._exp7)
-          .sort((a, b) => (a._exp7 === b._exp7 ? 0 : (a._exp7 ? -1 : 1)))
+          .filter(i => i.is_low_stock || i._exp7 || i.is_out_of_stock)
+          .sort((a, b) => a._urg - b._urg)
           .slice(0, 5);
         if (!urgentItems.length) {
           stockFeed.innerHTML = `<div style="padding:16px; color:var(--text-secondary);">${this.t('दुकान का सारा स्टॉक पर्याप्त है।', 'All inventory stock is sufficient.')}</div>`;
@@ -2054,7 +2107,35 @@ class DukaanSaathiApp {
     await this.loadDashboardData();
   }
 
-  // ================= 2. STOCK & EXPIRY (CARD GRID) =================
+  // ================= 2. STOCK & EXPIRY (SUPERMARKET CATALOG + CHUNKED RENDER) =================
+  _fuzzyCatalogMatch(searchStr, query) {
+    if (!query) return true;
+    const hay = String(searchStr || '').toLowerCase();
+    const q = String(query || '').toLowerCase().trim();
+    if (!q) return true;
+    if (hay.includes(q)) return true;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    if (tokens.length > 1 && tokens.every(t => hay.includes(t))) return true;
+    // Lightweight consonantal / typo tolerance for phonetic Hinglish queries (e.g. "chavl" -> "chawal")
+    const stripVowels = (s) => s.replace(/[aeiou]/g, '');
+    const qNoV = stripVowels(q);
+    if (qNoV.length >= 3) {
+      const words = hay.split(/[\s,()/-]+/);
+      for (const w of words) {
+        if (w.length < 3) continue;
+        if (stripVowels(w).includes(qNoV)) return true;
+        if (Math.abs(w.length - q.length) <= 1 && w.slice(0, 2) === q.slice(0, 2)) {
+          let diff = 0;
+          const m = Math.min(w.length, q.length);
+          for (let i = 0; i < m; i++) if (w[i] !== q[i]) diff++;
+          diff += Math.abs(w.length - q.length);
+          if (diff <= 1) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   _updateStockSectionHeader() {
     const titleEl = document.getElementById('stockSectionTitle');
     if (!titleEl) return;
@@ -2062,8 +2143,62 @@ class DukaanSaathiApp {
       titleEl.textContent = this.t('stock_sec_low', 'Low Stock');
     } else if (this.inventoryFilter === 'expiring') {
       titleEl.textContent = this.t('stock_sec_exp', 'Expiring Soon');
+    } else if (this.inventoryFilter === 'out') {
+      titleEl.textContent = this.t('stock_sec_out', 'Out of Stock');
+    } else if (this.inventoryFilter === 'not_stocked') {
+      titleEl.textContent = this.t('stock_sec_not_stocked', 'Master Catalog (Not Stocked Yet)');
     } else {
       titleEl.textContent = this.t('stock_sec_all', 'All Items');
+    }
+  }
+
+  _renderStockCategoryChips() {
+    const wrap = document.getElementById('stockCategoryChips');
+    if (!wrap) return;
+    const isHi = this.currentLang === 'hindi';
+    const cats = (typeof window !== 'undefined' && Array.isArray(window.CATALOG_CATEGORIES))
+      ? window.CATALOG_CATEGORIES
+      : [];
+    const activeCat = this.inventoryCategory || 'all';
+    const chips = [
+      `<button type="button" class="stock-cat-chip ${activeCat === 'all' ? 'active' : ''}" data-cat="all">${isHi ? '🛒 सभी श्रेणियाँ' : '🛒 All Categories'}</button>`
+    ];
+    for (const c of cats) {
+      chips.push(
+        `<button type="button" class="stock-cat-chip ${activeCat === c.key ? 'active' : ''}" data-cat="${c.key}">${c.icon || '📦'} ${isHi ? c.hi : c.key}</button>`
+      );
+    }
+    wrap.innerHTML = chips.join('');
+    wrap.querySelectorAll('.stock-cat-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.inventoryCategory = btn.getAttribute('data-cat') || 'all';
+        this.inventorySubcategory = 'all';
+        this.inventoryBrand = 'all';
+        this.inventoryVisibleCount = this.inventoryPageSize;
+        this.loadInventory();
+      });
+    });
+  }
+
+  _populateStockDropdowns(pool) {
+    const subSel = document.getElementById('stockSubcategorySelect');
+    const brandSel = document.getElementById('stockBrandSelect');
+    const isHi = this.currentLang === 'hindi';
+    if (subSel) {
+      const subs = [...new Set(pool.map(x => x.subcategory).filter(Boolean))].sort();
+      const prev = this.inventorySubcategory || 'all';
+      subSel.innerHTML = `<option value="all">${isHi ? 'सभी उप-श्रेणियाँ' : 'All Subcategories'}</option>` +
+        subs.map(s => `<option value="${s}">${s}</option>`).join('');
+      subSel.value = subs.includes(prev) ? prev : 'all';
+      this.inventorySubcategory = subSel.value;
+    }
+    if (brandSel) {
+      const brands = [...new Set(pool.map(x => x.brand).filter(Boolean))].sort();
+      const prevB = this.inventoryBrand || 'all';
+      brandSel.innerHTML = `<option value="all">${isHi ? 'सभी ब्रांड' : 'All Brands'}</option>` +
+        brands.map(b => `<option value="${b}">${b}</option>`).join('');
+      brandSel.value = brands.includes(prevB) ? prevB : 'all';
+      this.inventoryBrand = brandSel.value;
     }
   }
 
@@ -2075,151 +2210,508 @@ class DukaanSaathiApp {
     container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px;">${this.t('स्टॉक लोड हो रहा है...', 'Loading Stock...')}</div>`;
 
     try {
+      await API.ensureCatalogLoaded();
       const data = await API.getInventory();
-      let items = data.items || [];
+      const stockedAll = data.items || [];
       const isHi = this.currentLang === 'hindi';
 
-      const now = new Date();
-      items.forEach(item => {
-        let isExpiring7Days = false;
-        if (item.expiry_date) {
-          try {
-            const exp = new Date(item.expiry_date);
-            const diffDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
-            if (diffDays <= 7) isExpiring7Days = true;
-          } catch(e) {}
-        }
-        item.is_expiring_7_days = isExpiring7Days || item.is_expiring_soon;
-        
-        if (item.is_expiring_7_days) item.urgency_rank = 1;
-        else if (item.is_low_stock) item.urgency_rank = 2;
-        else item.urgency_rank = 3;
-      });
+      this._renderStockCategoryChips();
 
-      // Filter
-      if (this.inventoryFilter === 'low') {
-        items = items.filter(i => i.is_low_stock);
-      } else if (this.inventoryFilter === 'expiring') {
-        items = items.filter(i => i.is_expiring_7_days);
-      }
-
-      // Search Query
-      if (this.inventorySearchQuery) {
-        const q = this.inventorySearchQuery.toLowerCase();
-        items = items.filter(i => {
-          const name = (i.name_hindi + ' ' + i.name_hinglish).toLowerCase();
-          return name.includes(q);
-        });
-      }
-
-      // Sort by Urgency
-      items.sort((a, b) => a.urgency_rank - b.urgency_rank);
-
-      if (!items.length) {
-        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--text-secondary);">${this.t('कोई सामान नहीं मिला।', 'No items found.')}</div>`;
-        return;
-      }
-
-      container.innerHTML = items.map(i => {
-        const name = isHi ? i.name_hindi : i.name_hinglish;
-        const unit = isHi ? i.unit_hindi : i.unit_hinglish;
-        const expiryFormatted = this.formatDate(i.expiry_date, false);
-
-        let badgeHtml = '';
-        if (i.is_expiring_7_days) {
-          badgeHtml = `<span class="badge-tag badge-danger">${this.t('7 दिन में एक्सपायर', 'Expires in 7 Days')} (${expiryFormatted})</span>`;
-        } else if (i.is_low_stock) {
-          badgeHtml = `<span class="badge-tag badge-warning">${this.t('कम स्टॉक', 'Low Stock')} (${i.current_stock}/${i.low_stock_threshold})</span>`;
-        } else {
-          badgeHtml = `<span class="badge-tag badge-ok">${this.t('स्टॉक पर्याप्त', 'Stock OK')}</span>`;
-        }
-
-        return `
-          <div class="stock-grid-card urgency-${i.urgency_rank}">
-            <div>
-              <div class="card-header-row">
-                <div>
-                  <h3 class="card-title-lg">${name}</h3>
-                  <div class="card-sub-info">🏢 ${i.supplier_wholesaler} • ${this.t('lbl_batch', 'Batch')}: ${i.batch_no || 'NA'}</div>
-                </div>
-                ${badgeHtml}
-              </div>
-
-              <div class="card-data-box">
-                <div class="data-col">
-                  <span class="data-label">${this.t('उपलब्ध स्टॉक', 'Available')}</span>
-                  <span class="data-val">${i.current_stock} ${unit}</span>
-                </div>
-                <div class="data-col">
-                  <span class="data-label">${this.t('खरीद / बिक्री', 'Cost / Sell')}</span>
-                  <span class="data-val">${this.formatCurrency(i.cost_price)} / ${this.formatCurrency(i.selling_price)}</span>
-                </div>
-                <div class="data-col" style="grid-column: 1/-1;">
-                  <span class="data-label">${this.t('एक्सपायरी तारीख', 'Expiry Date')}</span>
-                  <span class="data-val ${i.is_expiring_7_days ? 'text-danger' : ''}">${expiryFormatted}</span>
-                </div>
-              </div>
-            </div>
-
-            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-              <button class="btn btn-primary btn-sm btn-stock-restock" style="flex:1;" data-id="${i.id}" data-name="${name}">
-                ${this.t('btn_restock', 'Restock (+Qty)')}
-              </button>
-              <button class="btn btn-secondary btn-sm btn-stock-edit" data-id="${i.id}">
-                ✏️ ${this.t('btn_edit', 'Edit')}
-              </button>
-              <button class="btn btn-danger btn-sm btn-stock-delete" data-id="${i.id}">
-                🗑️
-              </button>
-              <button class="btn btn-secondary btn-sm btn-block btn-stock-reorder"
-                data-name="${name}" 
-                data-supplier="${i.supplier_wholesaler}">
-                🛒 ${this.t('btn_reorder_stock', 'Order Wholesale')}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      container.querySelectorAll('.btn-stock-restock').forEach(b => {
-        b.addEventListener('click', (e) => {
-          const id = e.currentTarget.getAttribute('data-id');
-          const name = e.currentTarget.getAttribute('data-name');
-          this.openRestockModal(id, name);
-        });
-      });
-
-      container.querySelectorAll('.btn-stock-edit').forEach(b => {
-        b.addEventListener('click', (e) => {
-          const id = e.currentTarget.getAttribute('data-id');
-          const item = items.find(x => String(x.id) === String(id));
-          if (item) this.openStockItemModal(item);
-        });
-      });
-
-      container.querySelectorAll('.btn-stock-delete').forEach(b => {
-        b.addEventListener('click', async (e) => {
-          const id = e.currentTarget.getAttribute('data-id');
-          if (!confirm(this.t('confirm_delete_stock', 'Delete this item from stock?'))) return;
-          const res = await API.deleteInventoryItem(id);
-          if (res.success) {
-            this.showToast(this.t('toast_stock_deleted', 'Stock item deleted.'));
-            await this.loadInventory();
-            await this.loadDashboardData();
+      let basePool = [];
+      if (this.inventoryFilter === 'not_stocked') {
+        const stockedPids = new Set(stockedAll.map(i => i.productId).filter(Boolean));
+        const master = (typeof window !== 'undefined' && Array.isArray(window.MASTER_CATALOG)) ? window.MASTER_CATALOG : [];
+        basePool = master.filter(m => !stockedPids.has(m.id)).map(m => ({
+          id: m.id,
+          productId: m.id,
+          name_hinglish: m.name,
+          name_hindi: m.name_hi,
+          brand: m.brand,
+          size: m.size,
+          icon: m.icon,
+          category: m.category,
+          category_hi: m.category_hi,
+          subcategory: m.subcategory,
+          unit_hinglish: m.unit,
+          unit_hindi: window.DUKAAN_SEED?.unitToHindiLabel ? window.DUKAAN_SEED.unitToHindiLabel(m.unit) : m.unit,
+          selling_price: m.mrp,
+          mrp: m.mrp,
+          current_stock: 0,
+          low_stock_threshold: m.reorderLevel,
+          urgency_rank: 5,
+          _notStocked: true,
+          _search: m._search
+        }));
+      } else {
+        const now = new Date();
+        stockedAll.forEach(item => {
+          let isExpiring7Days = !!item.is_expiring_soon;
+          if (!isExpiring7Days && item.expiry_date) {
+            try {
+              const diffDays = Math.ceil((new Date(item.expiry_date) - now) / 86400000);
+              if (diffDays <= 7) isExpiring7Days = true;
+            } catch (e) {}
           }
+          item.is_expiring_7_days = isExpiring7Days;
+          if (item.is_expired) item.urgency_rank = 0;
+          else if (item.is_expiring_7_days) item.urgency_rank = 1;
+          else if (item.is_out_of_stock || item.current_stock <= 0) item.urgency_rank = 2;
+          else if (item.is_low_stock) item.urgency_rank = 3;
+          else item.urgency_rank = 4;
         });
-      });
 
-      container.querySelectorAll('.btn-stock-reorder').forEach(b => {
-        b.addEventListener('click', async (e) => {
-          const supplier = e.currentTarget.getAttribute('data-supplier');
-          const name = e.currentTarget.getAttribute('data-name');
-          await this._openWholesalerForSupplierOrPrompt(supplier, name);
-        });
-      });
+        basePool = stockedAll;
+        if (this.inventoryFilter === 'low') {
+          basePool = basePool.filter(i => i.is_low_stock && !i.is_out_of_stock);
+        } else if (this.inventoryFilter === 'expiring') {
+          basePool = basePool.filter(i => i.is_expiring_7_days);
+        } else if (this.inventoryFilter === 'out') {
+          basePool = basePool.filter(i => i.is_out_of_stock || i.current_stock <= 0);
+        }
+      }
 
+      // Category filter before populating Subcategory & Brand dropdowns
+      if (this.inventoryCategory && this.inventoryCategory !== 'all') {
+        basePool = basePool.filter(i => i.category === this.inventoryCategory);
+      }
+
+      this._populateStockDropdowns(basePool);
+
+      let items = basePool;
+      if (this.inventorySubcategory && this.inventorySubcategory !== 'all') {
+        items = items.filter(i => i.subcategory === this.inventorySubcategory);
+      }
+      if (this.inventoryBrand && this.inventoryBrand !== 'all') {
+        items = items.filter(i => i.brand === this.inventoryBrand);
+      }
+      if (this.inventorySearchQuery) {
+        items = items.filter(i => this._fuzzyCatalogMatch(i._search || `${i.name_hindi} ${i.name_hinglish}`, this.inventorySearchQuery));
+      }
+
+      // Sort
+      const sortMode = this.inventorySort || 'urgency';
+      if (sortMode === 'az') {
+        items.sort((a, b) => (isHi ? a.name_hindi : a.name_hinglish).localeCompare(isHi ? b.name_hindi : b.name_hinglish));
+      } else if (sortMode === 'price_asc') {
+        items.sort((a, b) => Number(a.selling_price || 0) - Number(b.selling_price || 0));
+      } else if (sortMode === 'qty_asc') {
+        items.sort((a, b) => Number(a.current_stock || 0) - Number(b.current_stock || 0));
+      } else {
+        items.sort((a, b) => a.urgency_rank - b.urgency_rank);
+      }
+
+      this._inventoryFilteredList = items;
+
+      const countBadge = document.getElementById('stockLiveCountBadge');
+      if (countBadge) {
+        countBadge.textContent = isHi
+          ? `${items.length.toLocaleString('en-IN')} आइटम`
+          : `${items.length.toLocaleString('en-IN')} items`;
+      }
+
+      this._renderInventoryChunk(true);
     } catch (e) {
       container.innerHTML = `<div style="grid-column:1/-1; color:var(--danger); text-align:center; padding:32px;">Error: ${e.message}</div>`;
+    }
+  }
+
+  _buildStockCardHtml(i) {
+    const isHi = this.currentLang === 'hindi';
+    const name = isHi ? (i.name_hindi || i.name_hinglish) : i.name_hinglish;
+    const unit = isHi ? (i.unit_hindi || i.unit_hinglish) : i.unit_hinglish;
+    const catLabel = isHi ? (i.category_hi || i.category) : i.category;
+
+    if (i._notStocked) {
+      return `
+        <div class="stock-grid-card urgency-4">
+          <div>
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title-lg">${i.icon || '📦'} ${name}</h3>
+                <div class="card-sub-info">${catLabel} • ${i.brand || ''} ${i.size ? '• ' + i.size : ''}</div>
+              </div>
+              <span class="badge-tag badge-neutral">${this.t('badge_not_stocked', 'Not stocked')}</span>
+            </div>
+            <div class="card-data-box">
+              <div class="data-col">
+                <span class="data-label">${this.t('lbl_demo_mrp', 'Demo MRP')}</span>
+                <span class="data-val">${this.formatCurrency(i.mrp)}</span>
+              </div>
+              <div class="data-col">
+                <span class="data-label">${this.t('lbl_unit', 'Pack / Unit')}</span>
+                <span class="data-val">${i.size || ''} (${unit})</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm btn-cat-add-stock" style="flex:1;" data-pid="${i.productId}">
+              + ${this.t('btn_add_to_stock', 'Add to Stock')}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm btn-stock-reorder" data-pid="${i.productId}" data-name="${name}" data-supplier="">
+              🛒 ${this.t('btn_order', 'Order')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    const expiryFormatted = this.formatDate(i.expiry_date, false);
+    let badgeHtml = '';
+    if (i.is_expired) {
+      badgeHtml = `<span class="badge-tag badge-danger">${this.t('एक्सपायर हो चुका', 'Expired')} (${expiryFormatted})</span>`;
+    } else if (i.is_expiring_7_days) {
+      badgeHtml = `<span class="badge-tag badge-danger">${this.t('7 दिन में एक्सपायर', 'Expires in 7 Days')} (${expiryFormatted})</span>`;
+    } else if (i.current_stock <= 0) {
+      badgeHtml = `<span class="badge-tag badge-danger">${this.t('स्टॉक खत्म', 'Out of stock')} (0)</span>`;
+    } else if (i.is_low_stock) {
+      badgeHtml = `<span class="badge-tag badge-warning">${this.t('कम स्टॉक', 'Low Stock')} (${i.current_stock}/${i.low_stock_threshold})</span>`;
+    } else {
+      badgeHtml = `<span class="badge-tag badge-ok">${this.t('स्टॉक पर्याप्त', 'Stock OK')}</span>`;
+    }
+
+    const pendingNote = i.pending_order_qty > 0
+      ? `<span class="badge-tag badge-info" style="margin-left:4px;">🚚 +${i.pending_order_qty} ${this.t('रास्ते में', 'on the way')}</span>`
+      : '';
+
+    return `
+      <div class="stock-grid-card urgency-${Math.min(3, Math.max(1, i.urgency_rank || 3))}" data-card-id="${i.id}">
+        <div>
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title-lg">${i.icon || '📦'} ${name}</h3>
+              <div class="card-sub-info">${catLabel}${i.brand ? ' • ' + i.brand : ''} • 🏢 ${i.supplier_wholesaler}</div>
+            </div>
+            <div>${badgeHtml}${pendingNote}</div>
+          </div>
+
+          <div class="card-data-box">
+            <div class="data-col">
+              <span class="data-label">${this.t('उपलब्ध स्टॉक', 'Available')}</span>
+              <div class="stock-qty-stepper">
+                <button type="button" class="btn-qty-step btn-stock-dec" data-id="${i.id}" aria-label="Decrease quantity">−</button>
+                <span class="data-val stock-qty-val">${i.current_stock} ${unit}</span>
+                <button type="button" class="btn-qty-step btn-stock-inc" data-id="${i.id}" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+            <div class="data-col">
+              <span class="data-label">${this.t('खरीद / एमआरपी', 'Cost / MRP')}</span>
+              <span class="data-val">${this.formatCurrency(i.cost_price)} / ${this.formatCurrency(i.selling_price)}</span>
+            </div>
+            <div class="data-col" style="grid-column: 1/-1;">
+              <span class="data-label">${this.t('एक्सपायरी तारीख', 'Expiry Date')}</span>
+              <span class="data-val ${i.is_expiring_7_days ? 'text-danger' : ''}">${expiryFormatted}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          <button class="btn btn-primary btn-sm btn-stock-restock" style="flex:1;" data-id="${i.id}" data-name="${name}">
+            ${this.t('btn_restock', 'Restock (+Qty)')}
+          </button>
+          <button class="btn btn-secondary btn-sm btn-stock-edit" data-id="${i.id}">
+            ✏️ ${this.t('btn_edit', 'Edit')}
+          </button>
+          <button class="btn btn-danger btn-sm btn-stock-delete" data-id="${i.id}">
+            🗑️
+          </button>
+          <button class="btn btn-secondary btn-sm btn-block btn-stock-reorder"
+            data-pid="${i.productId || ''}"
+            data-name="${name}"
+            data-supplier="${i.supplier_wholesaler}">
+            🛒 ${this.t('btn_reorder_stock', 'Order Wholesale')}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  _bindStockCardEvents(scopeEl, items) {
+    scopeEl.querySelectorAll('.btn-cat-add-stock').forEach(b => {
+      b.addEventListener('click', async (e) => {
+        const pid = e.currentTarget.getAttribute('data-pid');
+        const res = await API.addCatalogItemToStock(pid);
+        if (res.success) {
+          this.showToast(this.t('toast_stock_saved', 'Added to shop stock!'));
+          await this.loadInventory();
+          await this.loadDashboardData();
+        }
+      });
+    });
+
+    scopeEl.querySelectorAll('.btn-stock-inc, .btn-stock-dec').forEach(b => {
+      b.addEventListener('click', async (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        const delta = e.currentTarget.classList.contains('btn-stock-inc') ? 1 : -1;
+        const item = items.find(x => String(x.id) === String(id));
+        if (!item) return;
+        const next = Math.max(0, Number(item.current_stock || 0) + delta);
+        await API.updateInventoryStock(id, next);
+        await this.loadInventory();
+        await this.loadDashboardData();
+      });
+    });
+
+    scopeEl.querySelectorAll('.btn-stock-restock').forEach(b => {
+      b.addEventListener('click', (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        const name = e.currentTarget.getAttribute('data-name');
+        this.openRestockModal(id, name);
+      });
+    });
+
+    scopeEl.querySelectorAll('.btn-stock-edit').forEach(b => {
+      b.addEventListener('click', (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        const item = items.find(x => String(x.id) === String(id));
+        if (item) this.openStockItemModal(item);
+      });
+    });
+
+    scopeEl.querySelectorAll('.btn-stock-delete').forEach(b => {
+      b.addEventListener('click', async (e) => {
+        const id = e.currentTarget.getAttribute('data-id');
+        if (!confirm(this.t('confirm_delete_stock', 'Delete this item from stock?'))) return;
+        const res = await API.deleteInventoryItem(id);
+        if (res.success) {
+          this.showToast(this.t('toast_stock_deleted', 'Stock item deleted.'));
+          await this.loadInventory();
+          await this.loadDashboardData();
+        }
+      });
+    });
+
+    scopeEl.querySelectorAll('.btn-stock-reorder').forEach(b => {
+      b.addEventListener('click', async (e) => {
+        const supplier = e.currentTarget.getAttribute('data-supplier');
+        const name = e.currentTarget.getAttribute('data-name');
+        await this._openWholesalerForSupplierOrPrompt(supplier, name);
+      });
+    });
+  }
+
+  _renderInventoryChunk(reset = false) {
+    const container = document.getElementById('stockCardsGrid');
+    const loadMoreWrap = document.getElementById('stockLoadMoreWrap');
+    const loadMoreBtn = document.getElementById('btnStockLoadMore');
+    if (!container) return;
+
+    const items = this._inventoryFilteredList || [];
+    if (!items.length) {
+      container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--text-secondary);">${this.t('कोई सामान नहीं मिला।', 'No items found.')}</div>`;
+      if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+      return;
+    }
+
+    const visibleLimit = Math.min(items.length, this.inventoryVisibleCount || this.inventoryPageSize);
+    if (reset) {
+      const slice = items.slice(0, visibleLimit);
+      container.innerHTML = slice.map(i => this._buildStockCardHtml(i)).join('');
+      this._bindStockCardEvents(container, slice);
+    } else {
+      const alreadyRendered = container.children.length;
+      const slice = items.slice(alreadyRendered, visibleLimit);
+      if (slice.length) {
+        const frag = document.createElement('div');
+        frag.innerHTML = slice.map(i => this._buildStockCardHtml(i)).join('');
+        const nodes = Array.from(frag.children);
+        nodes.forEach(n => container.appendChild(n));
+        this._bindStockCardEvents(container, items.slice(0, visibleLimit));
+      }
+    }
+
+    const remaining = items.length - visibleLimit;
+    if (loadMoreWrap && loadMoreBtn) {
+      if (remaining > 0) {
+        loadMoreWrap.style.display = 'block';
+        const batch = Math.min(this.inventoryPageSize, remaining);
+        loadMoreBtn.textContent = this.currentLang === 'hindi'
+          ? `और दिखाएं (+${batch}, ${remaining} बाकी)`
+          : `Load more (+${batch}, ${remaining} remaining)`;
+      } else {
+        loadMoreWrap.style.display = 'none';
+      }
+    }
+  }
+
+  // ================= CATALOG PICKER & SMART RESTOCK MODALS =================
+  async openCatalogPickerModal() {
+    const modal = document.getElementById('catalogPickerModal');
+    if (!modal) return;
+    await API.ensureCatalogLoaded();
+    const sel = document.getElementById('catalogPickerCategorySelect');
+    const isHi = this.currentLang === 'hindi';
+    if (sel) {
+      const cats = window.CATALOG_CATEGORIES || [];
+      sel.innerHTML = `<option value="all">${isHi ? 'सभी श्रेणियाँ' : 'All Categories'}</option>` +
+        cats.map(c => `<option value="${c.key}">${c.icon || '📦'} ${isHi ? c.hi : c.key}</option>`).join('');
+      sel.value = this._catalogPickerCategory || 'all';
+    }
+    this._catalogPickerVisible = 40;
+    this._renderCatalogPickerList();
+    modal.classList.add('active');
+  }
+
+  async _renderCatalogPickerList() {
+    const body = document.getElementById('catalogPickerBody');
+    const moreWrap = document.getElementById('catalogPickerLoadMoreWrap');
+    const moreBtn = document.getElementById('btnCatalogPickerLoadMore');
+    if (!body) return;
+
+    const inv = await API.getInventory();
+    const stockedSet = new Set((inv.items || []).map(x => x.productId).filter(Boolean));
+    const isHi = this.currentLang === 'hindi';
+
+    let pool = window.MASTER_CATALOG || [];
+    if (this._catalogPickerCategory && this._catalogPickerCategory !== 'all') {
+      pool = pool.filter(m => m.category === this._catalogPickerCategory);
+    }
+    if (this._catalogPickerSearch) {
+      pool = pool.filter(m => this._fuzzyCatalogMatch(m._search, this._catalogPickerSearch));
+    }
+
+    const slice = pool.slice(0, this._catalogPickerVisible);
+    if (!slice.length) {
+      body.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-secondary);">${this.t('कोई सामान नहीं मिला।', 'No catalog items match your search.')}</div>`;
+      if (moreWrap) moreWrap.style.display = 'none';
+      return;
+    }
+
+    body.innerHTML = slice.map(m => {
+      const title = isHi ? m.name_hi : m.name;
+      const inStock = stockedSet.has(m.id);
+      return `
+        <div class="catalog-picker-row">
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:0.95rem;">${m.icon || '📦'} ${title}</div>
+            <div style="font-size:0.8rem; color:var(--text-secondary);">${isHi ? m.category_hi : m.category} • MRP ${this.formatCurrency(m.mrp)} • ${m.unit}</div>
+          </div>
+          <button type="button" class="btn ${inStock ? 'btn-secondary' : 'btn-primary'} btn-sm btn-picker-add" data-pid="${m.id}">
+            ${inStock ? this.t('btn_add_more_stock', '+10 Stock') : this.t('btn_add_to_stock', '+ Add')}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    body.querySelectorAll('.btn-picker-add').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        const pid = b.getAttribute('data-pid');
+        const res = await API.addCatalogItemToStock(pid);
+        if (res.success) {
+          b.textContent = isHi ? '✓ जोड़ा गया' : '✓ Added';
+          b.classList.remove('btn-primary');
+          b.classList.add('btn-secondary');
+          await this.loadInventory();
+          await this.loadDashboardData();
+        }
+      });
+    });
+
+    if (moreWrap && moreBtn) {
+      const rem = pool.length - slice.length;
+      if (rem > 0) {
+        moreWrap.style.display = 'block';
+        moreBtn.textContent = isHi ? `और लोड करें (${rem} बाकी)` : `Load more (${rem} remaining)`;
+      } else {
+        moreWrap.style.display = 'none';
+      }
+    }
+  }
+
+  async openSmartRestockModal() {
+    const modal = document.getElementById('smartRestockModal');
+    const body = document.getElementById('smartRestockBody');
+    const totalEl = document.getElementById('smartRestockTotal');
+    if (!modal || !body) return;
+
+    body.innerHTML = `<div style="text-align:center; padding:24px;">${this.t('रीस्टॉक प्लान बन रहा है...', 'Preparing Smart Restock Plan...')}</div>`;
+    modal.classList.add('active');
+
+    const plan = await API.buildSmartRestockPlan();
+    this._smartRestockPlan = plan;
+    const isHi = this.currentLang === 'hindi';
+
+    if (!plan.groups || !plan.groups.length) {
+      body.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-secondary);">${this.t('कोई कम या खत्म स्टॉक नहीं मिला! सारा सामान पर्याप्त है।', 'All stocked items look healthy — nothing needs urgent restocking right now.')}</div>`;
+      if (totalEl) totalEl.textContent = '₹0';
+      return;
+    }
+
+    body.innerHTML = plan.groups.map((g, gIdx) => `
+      <div class="smart-restock-group">
+        <div class="smart-restock-group-hdr">
+          <strong>🏢 ${isHi ? g.wholesaler_name_hindi : g.wholesaler_name}</strong>
+          <span>${g.items.length} ${isHi ? 'सामान' : 'items'} • ${this.formatCurrency(g.subtotal)}</span>
+        </div>
+        ${g.items.map((it, iIdx) => `
+          <div class="smart-restock-row">
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:0.9rem;">${isHi ? it.name_hindi : it.name_hinglish}</div>
+              <div style="font-size:0.78rem; color:var(--text-secondary);">
+                ${isHi ? 'मौजूदा' : 'Now'}: ${it.current_stock} / ${it.reorder_level} • ${this.formatCurrency(it.unit_price)} ${isHi ? 'प्रति' : 'per'} ${isHi ? it.unit_hindi : it.unit_hinglish}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="number" class="form-control smart-qty-inp" min="0" step="1" value="${it.quantity}" data-g="${gIdx}" data-i="${iIdx}" style="width:74px; text-align:center; padding:4px 6px;">
+              <strong style="min-width:68px; text-align:right;">${this.formatCurrency(it.total_price)}</strong>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+
+    const recalcTotal = () => {
+      let tot = 0;
+      for (const grp of this._smartRestockPlan.groups) {
+        grp.subtotal = 0;
+        for (const it of grp.items) {
+          it.total_price = it.quantity * it.unit_price;
+          grp.subtotal += it.total_price;
+          tot += it.total_price;
+        }
+      }
+      if (totalEl) totalEl.textContent = this.formatCurrency(tot);
+    };
+
+    body.querySelectorAll('.smart-qty-inp').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const gIdx = parseInt(e.target.getAttribute('data-g'), 10);
+        const iIdx = parseInt(e.target.getAttribute('data-i'), 10);
+        const val = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+        const item = this._smartRestockPlan.groups[gIdx]?.items[iIdx];
+        if (item) {
+          item.quantity = val;
+          item.total_price = val * item.unit_price;
+          const strong = e.target.parentElement.querySelector('strong');
+          if (strong) strong.textContent = this.formatCurrency(item.total_price);
+          recalcTotal();
+        }
+      });
+    });
+
+    recalcTotal();
+  }
+
+  async confirmSmartRestockOrders() {
+    if (!this._smartRestockPlan || !this._smartRestockPlan.groups?.length) return;
+    const cleanedGroups = this._smartRestockPlan.groups
+      .map(g => ({ ...g, items: g.items.filter(it => it.quantity > 0) }))
+      .filter(g => g.items.length > 0);
+    if (!cleanedGroups.length) return;
+
+    const res = await API.executeSmartRestockPlan(cleanedGroups);
+    if (res.success && res.orders.length) {
+      document.getElementById('smartRestockModal')?.classList.remove('active');
+      for (const ord of res.orders) {
+        this._startOrderSimulatedProgress(ord.id);
+      }
+      this.showToast(this.currentLang === 'hindi'
+        ? `⚡ ${res.orders.length} थोक ऑर्डर बुक हो गए! 20 सेकंड में डिलीवरी होकर स्टॉक अपडेट होगा।`
+        : `⚡ Placed ${res.orders.length} wholesaler orders! Delivery will auto-update stock.`
+      );
+      await this.loadInventory();
+      await this.loadDashboardData();
+      this.switchTab('orders');
     }
   }
 
