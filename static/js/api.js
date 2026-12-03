@@ -180,6 +180,16 @@ const API = {
   _initPromise: null,
   _catalogLoadPromise: null,
   _wholesalerIndexCache: null,
+  _sessionUser: null,
+
+  async ensureInitialized() {
+    if (!this._initPromise) {
+      // Clear any legacy persistent login token from localStorage so opening the app always starts at the login screen
+      try { localStorage.removeItem(CURRENT_USER_KEY); } catch (e) {}
+      this._initPromise = this._seedDefaultAccounts();
+    }
+    return this._initPromise;
+  },
 
   ensureCatalogLoaded() {
     const g = typeof window !== 'undefined' ? window : globalThis;
@@ -213,13 +223,6 @@ const API = {
       document.head.appendChild(s);
     });
     return this._catalogLoadPromise;
-  },
-
-  async ensureInitialized() {
-    if (!this._initPromise) {
-      this._initPromise = this._seedDefaultAccounts();
-    }
-    return this._initPromise;
   },
 
   async _seedDefaultAccounts() {
@@ -277,9 +280,13 @@ const API = {
   },
 
   getCurrentUser() {
+    if (this._sessionUser) return this._sessionUser;
     try {
-      const raw = localStorage.getItem(CURRENT_USER_KEY);
-      if (raw) return JSON.parse(raw);
+      const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(CURRENT_USER_KEY) : null;
+      if (raw) {
+        this._sessionUser = JSON.parse(raw);
+        return this._sessionUser;
+      }
       return null;
     } catch (e) {
       return null;
@@ -287,10 +294,16 @@ const API = {
   },
 
   _setCurrentUser(account) {
+    try { localStorage.removeItem(CURRENT_USER_KEY); } catch (e) {}
     if (!account) {
-      localStorage.removeItem(CURRENT_USER_KEY);
-      sessionStorage.removeItem('dukaan_logged_in');
-      sessionStorage.removeItem('dukaan_role');
+      this._sessionUser = null;
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem(CURRENT_USER_KEY);
+          sessionStorage.removeItem('dukaan_logged_in');
+          sessionStorage.removeItem('dukaan_role');
+        }
+      } catch (e) {}
       return;
     }
     const safeUser = {
@@ -306,9 +319,14 @@ const API = {
       locationHi: account.locationHi || account.location || 'भारत',
       isDemo: !!account.isDemo
     };
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(safeUser));
-    sessionStorage.setItem('dukaan_logged_in', 'true');
-    sessionStorage.setItem('dukaan_role', safeUser.role);
+    this._sessionUser = safeUser;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(CURRENT_USER_KEY, JSON.stringify(safeUser));
+        sessionStorage.setItem('dukaan_logged_in', 'true');
+        sessionStorage.setItem('dukaan_role', safeUser.role);
+      }
+    } catch (e) {}
     return safeUser;
   },
 
