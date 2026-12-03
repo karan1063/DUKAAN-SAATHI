@@ -840,6 +840,15 @@ const API = {
             const h = enrichInventoryItem(inv);
             return h.name_hinglish.toLowerCase() === targetName;
           });
+          if (invIdx === -1 && !catId) {
+            const genericToks = new Set(['1kg', '2kg', '5kg', '10kg', '25kg', '30kg', '50kg', '100g', '200g', '400g', '500g', '1l', '15l', 'bag', 'bags', 'sack', 'pack', 'packs', 'packet', 'packets', 'carton', 'case', 'tin', 'tins', 'box', 'crate', 'bottle', 'bottles', 'super', 'fine', 'pure', 'fresh', 'desi', 'shuddh', 'premium', 'special', 'royal', 'sharma', 'gupta', 'bharat', 'laxmi', 'haldiram', 'bikanervala', 'everest', 'mdh', 'fortune', 'madhur', 'tata', 'amul', 'britannia', 'parle', 'nestle', 'dettol', 'colgate', 'surf', 'quick', 'wash', 'original', 'strong', 'teeth', 'powder', 'mix', 'masala']);
+            const getCore = s => [...new Set(String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 3 && !genericToks.has(t)))];
+            const ordToks = getCore(ordItem.name_hinglish);
+            invIdx = data.inventory.findIndex(inv => {
+              const h = enrichInventoryItem(inv);
+              return getCore(h.name_hinglish).some(t => ordToks.includes(t));
+            });
+          }
         }
 
         const addQty = Math.max(0, Number(ordItem.quantity || 0));

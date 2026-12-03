@@ -1523,7 +1523,6 @@ class DukaanSaathiApp {
       }
 
       // Render informative summary/alerts right inside the voice popup on phone & desktop
-      const p = parsed.parameters || {};
       if (actionCard && confirmBtn) {
         if (Array.isArray(p.alert_items)) {
           document.getElementById('actionCardTitle').textContent = isHi
