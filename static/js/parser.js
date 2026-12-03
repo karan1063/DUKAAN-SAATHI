@@ -336,24 +336,51 @@
 
   function matchCustomersAll(norm, passbook) {
     const tokens = norm.split(' ').filter(Boolean);
-    const matches = [];
+    const exactFullHits = [];
+    const exactFirstHits = [];
+    const fuzzyHits = [];
+    const ignoreFollowWords = new Set(['ne', 'ko', 'se', 'ka', 'ke', 'ki', 'ji', 'bhai', 'bhaiya', 'ने', 'को', 'से', 'का', 'के', 'की', 'जी']);
+
     for (const c of (passbook || [])) {
-      const fullNorm = normalizeText(`${c.customer_name} ${c.customer_name_hindi || ''}`);
-      if (!fullNorm) continue;
-      const nameParts = fullNorm.split(' ').filter(Boolean);
-      const firstPart = nameParts[0];
-      // Exact full name match wins immediately as unambiguous
-      if (norm.includes(fullNorm)) {
-        return [c];
+      const enNorm = normalizeText(c.customer_name || '');
+      const hiNorm = normalizeText(c.customer_name_hindi || '');
+      if (!enNorm && !hiNorm) continue;
+
+      // Pass 1: Exact full name match (either English or Hindi)
+      if ((enNorm && norm.includes(enNorm)) || (hiNorm && norm.includes(hiNorm))) {
+        exactFullHits.push(c);
+        continue;
       }
-      const partHit = nameParts.some(p =>
-        p.length >= 3 && (tokens.includes(p) || (p.length >= 4 && tokens.some(t => fuzzyWordMatch(t, p))))
-      );
-      if (partHit || (firstPart && tokens.includes(firstPart))) {
-        matches.push(c);
+
+      const nameParts = [...new Set(`${enNorm} ${hiNorm}`.split(' ').filter(Boolean))];
+      const firstEn = enNorm.split(' ').filter(Boolean)[0] || '';
+      const firstHi = hiNorm.split(' ').filter(Boolean)[0] || '';
+
+      // Pass 2: Exact first-name match (ensure a conflicting explicit last name wasn't given, e.g. "Pooja Verma" != "Pooja Sharma")
+      const fIdx = firstEn ? tokens.indexOf(firstEn) : (firstHi ? tokens.indexOf(firstHi) : -1);
+      if (fIdx !== -1) {
+        const nextTok = tokens[fIdx + 1];
+        const hasConflictingLast = nextTok && nextTok.length >= 3 && !ignoreFollowWords.has(nextTok) &&
+          !/^\d/.test(nextTok) && !nameParts.includes(nextTok) && !STOPWORDS.has(nextTok) && !CMD_NOISE_WORDS.has(nextTok);
+        // If user said "<First> <CommandWord>" (e.g. "Pooja ne 450...") -> exactFirstHit
+        // Only reject if <NextTok> looks like a distinct surname (e.g. two capitalized words or explicit mismatch not in verbs/nouns)
+        const nonNameCues = new Set(['ne', 'ko', 'se', 'ka', 'ke', 'ki', 'utha', 'uthaye', 'liya', 'liye', 'wapas', 'wapis', 'lauta', 'dediye', 'de', 'diye', 'jama', 'paid', 'owes', 'reminder', 'hisab', 'khata', 'udhaar', 'udhar', 'kitna', 'maine', 'aur', 'ek', 'rs']);
+        if (!hasConflictingLast || nonNameCues.has(nextTok)) {
+          exactFirstHits.push(c);
+          continue;
+        }
+      }
+
+      // Pass 3: Fuzzy match only on first names (avoid confusing "Karan Gupta" with "Rajesh Gupta" via surname, or "Rajesh" with "Ramesh" when exact match already hit)
+      if ((firstEn && firstEn.length >= 4 && tokens.some(t => fuzzyWordMatch(t, firstEn))) ||
+          (firstHi && firstHi.length >= 4 && tokens.some(t => fuzzyWordMatch(t, firstHi)))) {
+        fuzzyHits.push(c);
       }
     }
-    return matches;
+
+    if (exactFullHits.length) return exactFullHits;
+    if (exactFirstHits.length) return exactFirstHits;
+    return fuzzyHits;
   }
 
   function matchCustomer(norm, passbook) {
@@ -377,7 +404,7 @@
       return deduped.join(' ').trim();
     };
 
-    const m1 = cleaned.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|ka|ke|ki|को|ने|का)\s+/i);
+    const m1 = cleaned.match(/^([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+)?)\s+(?:ko|ne|se|ka|ke|ki|को|ने|से|का)\s+/i);
     if (m1) {
       const cand = cleanCand(m1[1]);
       if (cand && !skip.has(cand.toLowerCase())) return cand;
@@ -638,7 +665,7 @@
       { keys: ['toothpaste', 'brush', 'colgate', 'टूथपेस्ट'], cat: 'Oral Care' },
       { keys: ['perfume', 'deo', 'deodorant', 'परफ्यूम', 'डियो'], cat: 'Perfumes & Deodorants' },
       { keys: ['detergent', 'surf', 'cleaner', 'harpic', 'lizol', 'vim', 'डिटर्जेंट', 'सर्फ'], cat: 'Detergents & Cleaners' },
-      { keys: ['pooja', 'agarbatti', 'dhoop', 'kapoor', 'अगरबत्ती'], cat: 'Pooja Items' }
+      { keys: ['agarbatti', 'dhoop', 'kapoor', 'kumkum', 'pooja samagri', 'pooja items', 'अगरबत्ती', 'धूप'], cat: 'Pooja Items' }
     ];
     for (const row of map) {
       if (hasAnyKeyword(norm, row.keys)) {
@@ -1308,10 +1335,50 @@
       }
     }
 
-    const prodTerm = detectProductQuery(norm, inventory);
-    const matchedW = matchWholesaler(norm, wholesalers);
-    const custMatches = matchCustomersAll(norm, passbook);
+    // Match Customer FIRST so customer surnames ("Pooja Sharma", "Rajesh Gupta", "Bharat", "Laxmi")
+    // are NOT misread as wholesalers or catalog categories ("Pooja Items") in Khata commands!
+    const explicitSupplierCue = (
+      hasAnyKeyword(norm, ['traders', 'wholesale', 'mandi', 'hub', 'agency', 'distributors', 'provisions', 'express', 'depot', 'supplier', 'wholesaler', 'ट्रेडर्स', 'मंडी', 'थोक', 'सप्लायर']) ||
+      (hasAnyKeyword(norm, ['book', 'mangao', 'mangwa', 'mangva', 'order', 'call', 'मंगाओ', 'मंगवा', 'ऑर्डर', 'बुक', 'कॉल']) &&
+        !hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhaar', 'udhar', 'hisab', 'jama', 'wapas', 'wapis', 'lauta', 'dediye', 'de diye', 'उधार', 'खाता', 'हिसाब', 'जमा', 'वापिस']))
+    );
+
+    const explicitProductContext = hasAnyKeyword(norm, ['pooja items', 'pooja samagri', 'agarbatti', 'dhoop', 'kapoor', 'अगरबत्ती', 'धूप', 'कपूर']);
+    const custMatches = (explicitSupplierCue || explicitProductContext) ? [] : matchCustomersAll(norm, passbook);
     const matchedCust = custMatches.length === 1 ? custMatches[0] : null;
+    const nums = extractNumbers(norm);
+    const firstNum = nums.length ? nums[0] : null;
+
+    // Detect if this is clearly a person-based Khata sentence (even for a customer not yet in passbook)
+    const hasKhataActionCue = hasAnyKeyword(norm, [
+      'udhaar', 'udhar', 'udhaari', 'khata', 'khatabook', 'passbook', 'hisab', 'hisaab', 'jama',
+      'wapas', 'waapas', 'wapis', 'vapis', 'vaapas', 'wapisi', 'lauta', 'lautaya', 'lautaye', 'lautadiye', 'laut',
+      'dediye', 'dediya', 'de diye', 'de diya', 'diye', 'diya', 'utha', 'uthaye', 'liya', 'liye', 'likho', 'chukta', 'chuka', 'chukaya',
+      'उधार', 'खाता', 'हिसाब', 'जमा', 'वापस', 'वापिस', 'वापसी', 'लौटा', 'लौट', 'दे दिए', 'दे दिया', 'दिए', 'दिया', 'उठा', 'उठाए', 'लिया', 'लिए', 'लिखो', 'चुकता', 'चुका'
+    ]);
+    const extractedPersonName = (!explicitSupplierCue && !explicitProductContext && hasKhataActionCue) ? extractNewCustomerName(raw) : null;
+
+    // Build entity-stripped normalized string so customer names never leak into Wholesaler or Product matching
+    let normForEntity = norm;
+    if (!explicitSupplierCue && !explicitProductContext) {
+      const stripWords = new Set();
+      if (matchedCust) {
+        normalizeText(`${matchedCust.customer_name} ${matchedCust.customer_name_hindi || ''}`)
+          .split(' ').filter(Boolean).forEach(w => stripWords.add(w));
+      }
+      if (extractedPersonName) {
+        normalizeText(extractedPersonName).split(' ').filter(Boolean).forEach(w => stripWords.add(w));
+      }
+      if (stripWords.size) {
+        normForEntity = norm.split(' ').filter(w => !stripWords.has(w)).join(' ').trim();
+      }
+    }
+
+    const prodTerm = normForEntity ? detectProductQuery(normForEntity, inventory) : null;
+    const matchedW = (!normForEntity || (!explicitSupplierCue && hasKhataActionCue && (matchedCust || extractedPersonName)))
+      ? null
+      : matchWholesaler(normForEntity, wholesalers);
+
     if (custMatches.length > 1 && !matchedW && !prodTerm) {
       return makeReply('missing_info', {
         raw,
@@ -1323,8 +1390,6 @@
         }))
       });
     }
-    const nums = extractNumbers(norm);
-    const firstNum = nums.length ? nums[0] : null;
     const unit = extractUnit(norm);
     const expiryDate = extractExpiryDate(norm);
 
@@ -1447,10 +1512,16 @@
     const isKhataContext = hasAnyKeyword(norm, ['khata', 'khatabook', 'passbook', 'udhar', 'udhaar', 'hisab', 'hisaab', 'ledger', 'record', 'रिकॉर्ड', 'खाता', 'पासबुक', 'उधार', 'हिसाब']);
     const isRemoveVerb = hasAnyKeyword(norm, ['remove', 'delete', 'hatao', 'hata', 'nikalo', 'cancel', 'radd', 'मिठाओ', 'हटाओ', 'हटा', 'निकालो', 'डिलीट', 'कैंसल', 'रद्द']);
     const isClearPaidVerb = hasAnyKeyword(norm, ['clear', 'chukta', 'chuka', 'zero', 'नील', 'चुकता', 'साफ']) && !firstNum;
-    const hasReturnCue = hasAnyKeyword(norm, ['wapas', 'waapas', 'lauta', 'jama', 'paid', 'payment', 'received', 'वापस', 'लौटा', 'जमा', 'भुगतान', 'पेमेंट']);
+    const hasReturnCue = hasAnyKeyword(norm, [
+      'wapas', 'waapas', 'wapis', 'vapis', 'vaapas', 'wapisi',
+      'lauta', 'lautaya', 'lautaye', 'lautadiye', 'laut', 'lauta diye', 'laut diye',
+      'jama', 'paid', 'payment', 'received', 'chukaya', 'chuka',
+      'वापस', 'वापिस', 'वापसी', 'लौटा', 'लौटाया', 'लौटाए', 'लौट', 'जमा', 'भुगतान', 'पेमेंट', 'चुका', 'चुकाया'
+    ]);
     const isUdhaarLiye = !hasReturnCue && !isRemoveVerb && hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'उधार']) && hasAnyKeyword(norm, ['liye', 'liya', 'लिए', 'लिया']);
-    const isUthaVerb = hasAnyKeyword(norm, ['utha', 'leke', 'le gaya', 'le gayi', 'le gaye', 'उठा', 'लेकर', 'ले गया', 'ले गई']);
-    const isPaymentVerb = !isUdhaarLiye && (hasReturnCue || (!isUthaVerb && hasAnyKeyword(norm, ['diye', 'दिए'])));
+    const isUthaVerb = hasAnyKeyword(norm, ['utha', 'uthaye', 'uthaya', 'leke', 'le gaya', 'le gayi', 'le gaye', 'उठा', 'उठाए', 'उठाया', 'लेकर', 'ले गया', 'ले गई']);
+    const isGivePaymentWord = hasAnyKeyword(norm, ['dediye', 'dediya', 'de diye', 'de diya', 'bhar diye', 'दे दिए', 'दे दिया']);
+    const isPaymentVerb = !isUdhaarLiye && (hasReturnCue || isGivePaymentWord || (!isUthaVerb && hasAnyKeyword(norm, ['diye', 'diya', 'दिए', 'दिया'])));
     const isQueryVerb = hasAnyKeyword(norm, ['kitna', 'kitni', 'baki', 'baaki', 'owe', 'check', 'dikhao', 'batao', 'कितना', 'कितनी', 'बाकी', 'दिखाओ', 'बताओ']);
     const hasUdhaarWord = hasAnyKeyword(norm, ['udhaar', 'udhar', 'udhaari', 'credit', 'उधार', 'उधारी']);
 
@@ -1513,9 +1584,21 @@
       });
     }
 
-    // 4C. Record Payment ("Ramesh ne 200 jama kiye")
+    // 4C. Record Payment ("Ramesh ne 200 jama kiye", "Pooja Sharma ne 450 dediye wapis")
     if (isPaymentVerb && (matchedCust || firstNum)) {
       if (!matchedCust) {
+        const namedCust = extractedPersonName || extractNewCustomerName(raw);
+        if (namedCust && firstNum) {
+          return makeReply('missing_info', {
+            raw,
+            hi: `"${namedCust}" अभी खाता बुक में नहीं हैं। क्या ₹${firstNum} पुराने ग्राहक में जमा करने हैं, या नीचे से ग्राहक चुनें?`,
+            en: `"${namedCust}" is not in Khata Book yet. Choose the customer for ₹${firstNum} payment:`,
+            suggestions: passbook.slice(0, 3).map(c => ({
+              text: c.customer_name_hindi || c.customer_name,
+              cmd: `${c.customer_name} ne ${firstNum} jama kiye`
+            }))
+          });
+        }
         return makeReply('missing_info', {
           raw,
           hi: 'किस ग्राहक ने पैसे जमा किए?',
