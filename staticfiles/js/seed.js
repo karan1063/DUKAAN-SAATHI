@@ -1432,17 +1432,280 @@
     });
   }
 
+  function createInitialWholesalerPassbook() {
+    return [
+      {
+        id: "kb_jai_durga",
+        customer_name: "Jai Durga Kirana Store",
+        customer_name_hindi: "जय दुर्गा किराना स्टोर",
+        customer_name_hinglish: "Jai Durga Kirana Store",
+        phone: "+91 90000 00001",
+        address: "Karkardooma Main Market, Delhi",
+        udhaar_balance: 14850,
+        due_date: relativeIsoDate(6),
+        last_transaction_date: relativeIsoDate(-2),
+        status: "active",
+        borrowed_items: [
+          {
+            item_hinglish: "25 bags Aashirvaad Atta 5kg + 10 tins Mustard Oil",
+            item_en: "25 bags Aashirvaad Atta 5kg + 10 tins Mustard Oil",
+            item_hi: "25 बोरी आशीर्वाद आटा 5 किग्रा + 10 टिन सरसों तेल",
+            item_hindi: "25 बोरी आशीर्वाद आटा 5 किग्रा + 10 टिन सरसों तेल"
+          }
+        ],
+        payment_history: [
+          { date: relativeIsoDate(-12), amount: 8000, method: "UPI", note: "Invoice #INV-401 settled" }
+        ]
+      },
+      {
+        id: "kb_balaji_mart",
+        customer_name: "Balaji Super Mart",
+        customer_name_hindi: "बालाजी सुपर मार्ट",
+        customer_name_hinglish: "Balaji Super Mart",
+        phone: "+91 90000 00021",
+        address: "Laxmi Nagar Block B, Delhi",
+        udhaar_balance: 8200,
+        due_date: relativeIsoDate(4),
+        last_transaction_date: relativeIsoDate(-3),
+        status: "active",
+        borrowed_items: [
+          {
+            item_hinglish: "15 bags Basmati Rice 5kg + 20 pkt Toor Dal",
+            item_en: "15 bags Basmati Rice 5kg + 20 pkt Toor Dal",
+            item_hi: "15 बोरी बासमती चावल 5 किग्रा + 20 पैकेट तूर दाल",
+            item_hindi: "15 बोरी बासमती चावल 5 किग्रा + 20 पैकेट तूर दाल"
+          }
+        ],
+        payment_history: []
+      },
+      {
+        id: "kb_new_bharat",
+        customer_name: "New Bharat Kirana",
+        customer_name_hindi: "न्यू भारत किराना",
+        customer_name_hinglish: "New Bharat Kirana",
+        phone: "+91 90000 00023",
+        address: "Preet Vihar Market, Delhi",
+        udhaar_balance: 6400,
+        due_date: relativeIsoDate(9),
+        last_transaction_date: relativeIsoDate(-1),
+        status: "active",
+        borrowed_items: [
+          {
+            item_hinglish: "50 pkt Parle-G + 20 Surf Excel 1kg",
+            item_en: "50 pkt Parle-G + 20 Surf Excel 1kg",
+            item_hi: "50 पैकेट पार्ले-जी + 20 सर्फ एक्सेल 1 किग्रा",
+            item_hindi: "50 पैकेट पार्ले-जी + 20 सर्फ एक्सेल 1 किग्रा"
+          }
+        ],
+        payment_history: []
+      },
+      {
+        id: "kb_shree_ganesh",
+        customer_name: "Shree Ganesh Provision",
+        customer_name_hindi: "श्री गणेश प्रोविजन स्टोर",
+        customer_name_hinglish: "Shree Ganesh Provision",
+        phone: "+91 90000 00022",
+        address: "Mayur Vihar Phase 1, Delhi",
+        udhaar_balance: 0,
+        due_date: relativeIsoDate(15),
+        last_transaction_date: relativeIsoDate(-1),
+        status: "all_cleared",
+        borrowed_items: [],
+        payment_history: [
+          { date: relativeIsoDate(-1), amount: 9500, method: "Cash", note: "Full invoice paid" }
+        ]
+      }
+    ];
+  }
+
+  function createInitialWholesalerOrders(shopName, wholesalerId = 'wholesaler_sharma') {
+    const wName = shopName || "Sharma Traders";
+    const wNameHi = wName === "Sharma Traders" ? "शर्मा ट्रेडर्स" : wName;
+    return [
+      {
+        id: "B2B-2001",
+        order_direction: "incoming",
+        kirana_id: "user_demo_kirana",
+        kirana_name: "Jai Durga Kirana Store",
+        kirana_name_hindi: "जय दुर्गा किराना स्टोर (कड़कड़डूमा)",
+        kirana_phone: "+91 90000 00001",
+        wholesaler_id: wholesalerId,
+        wholesaler_name: wName,
+        wholesaler_name_hindi: wNameHi,
+        items: [
+          {
+            product_id: `wp_${wholesalerId}_att_aashirvaad_chakki_fresh_atta_5kg`,
+            catalog_id: "att_aashirvaad_chakki_fresh_atta_5kg",
+            name_hinglish: "Aashirvaad Chakki Fresh Atta 5kg",
+            name_hindi: "आशीर्वाद चक्की फ्रेश आटा 5 किलो",
+            quantity: 12,
+            unit_hinglish: "bag",
+            unit_hindi: "बोरा",
+            unit_price: 224,
+            total_price: 2688
+          },
+          {
+            product_id: `wp_${wholesalerId}_att_fortune_fine_maida_1kg`,
+            catalog_id: "att_fortune_fine_maida_1kg",
+            name_hinglish: "Fortune Fine Maida 1kg",
+            name_hindi: "फॉर्च्यून फाइन मैदा 1 किलो",
+            quantity: 15,
+            unit_hinglish: "pkt",
+            unit_hindi: "पैकेट",
+            unit_price: 56,
+            total_price: 840
+          }
+        ],
+        subtotal: 3528,
+        delivery_fee: 0,
+        total_amount: 3528,
+        status: "placed",
+        status_history: [
+          {
+            status: "placed",
+            timestamp: relativeIsoDateTime(-1),
+            note: "New order received from Jai Durga Kirana Store",
+            note_hindi: "जय दुर्गा किराना स्टोर से नया ऑर्डर आया है",
+            note_hinglish: "New incoming order from Jai Durga Kirana Store"
+          }
+        ],
+        created_via: "voice",
+        created_at: relativeIsoDateTime(-1),
+        estimated_delivery: "Pending dispatch",
+        estimated_delivery_hindi: "पैक व डिस्पैच बाकी"
+      },
+      {
+        id: "B2B-2002",
+        order_direction: "incoming",
+        kirana_id: "cust_b2b_balaji",
+        kirana_name: "Balaji Super Mart",
+        kirana_name_hindi: "बालाजी सुपर मार्ट (लक्ष्मी नगर)",
+        kirana_phone: "+91 90000 00021",
+        wholesaler_id: wholesalerId,
+        wholesaler_name: wName,
+        wholesaler_name_hindi: wNameHi,
+        items: [
+          {
+            product_id: `wp_${wholesalerId}_ric_india_gate_classic_basmati_rice_5kg`,
+            catalog_id: "ric_india_gate_classic_basmati_rice_5kg",
+            name_hinglish: "India Gate Classic Basmati Rice 5kg",
+            name_hindi: "इंडिया गेट क्लासिक बासमती चावल 5 किलो",
+            quantity: 8,
+            unit_hinglish: "bag",
+            unit_hindi: "बोरा",
+            unit_price: 635,
+            total_price: 5080
+          }
+        ],
+        subtotal: 5080,
+        delivery_fee: 0,
+        total_amount: 5080,
+        status: "packed",
+        status_history: [
+          {
+            status: "placed",
+            timestamp: relativeIsoDateTime(-5),
+            note: "Order received from Balaji Super Mart",
+            note_hindi: "बालाजी सुपर मार्ट से ऑर्डर आया",
+            note_hinglish: "Order received"
+          },
+          {
+            status: "packed",
+            timestamp: relativeIsoDateTime(-2),
+            note: "Packed at godown — ready for tempo",
+            note_hindi: "गोदाम में पैक हो गया — टेंपो लोडिंग के लिए तैयार",
+            note_hinglish: "Packed — ready for dispatch"
+          }
+        ],
+        created_via: "catalog",
+        created_at: relativeIsoDateTime(-5),
+        estimated_delivery: "Ready for Dispatch",
+        estimated_delivery_hindi: "डिस्पैच के लिए तैयार"
+      },
+      {
+        id: "B2B-2003",
+        order_direction: "incoming",
+        kirana_id: "cust_b2b_ganesh",
+        kirana_name: "Shree Ganesh Provision",
+        kirana_name_hindi: "श्री गणेश प्रोविजन स्टोर (मयूर विहार)",
+        kirana_phone: "+91 90000 00022",
+        wholesaler_id: wholesalerId,
+        wholesaler_name: wName,
+        wholesaler_name_hindi: wNameHi,
+        items: [
+          {
+            product_id: `wp_${wholesalerId}_dal_tata_sampann_unpolished_toor_arhar_dal_1kg`,
+            catalog_id: "dal_tata_sampann_unpolished_toor_arhar_dal_1kg",
+            name_hinglish: "Tata Sampann Unpolished Toor Arhar Dal 1kg",
+            name_hindi: "टाटा संपन्न साबुत तूर अरहर दाल 1 किलो",
+            quantity: 20,
+            unit_hinglish: "pkt",
+            unit_hindi: "पैकेट",
+            unit_price: 162,
+            total_price: 3240
+          }
+        ],
+        subtotal: 3240,
+        delivery_fee: 0,
+        total_amount: 3240,
+        status: "delivered",
+        status_history: [
+          {
+            status: "placed",
+            timestamp: relativeIsoDateTime(-28),
+            note: "Order received",
+            note_hindi: "ऑर्डर प्राप्त हुआ",
+            note_hinglish: "Order received"
+          },
+          {
+            status: "delivered",
+            timestamp: relativeIsoDateTime(-24),
+            note: "Delivered & invoice signed",
+            note_hindi: "डिलीवर हुआ और बिल साइन हुआ",
+            note_hinglish: "Delivered to store"
+          }
+        ],
+        created_via: "app",
+        created_at: relativeIsoDateTime(-28),
+        estimated_delivery: "Delivered",
+        estimated_delivery_hindi: "सफलतापूर्वक डिलीवर"
+      }
+    ];
+  }
+
+  function createWholesalerWarehouseStock(catalogList, wholesalerId = 'wholesaler_sharma') {
+    const idx = buildWholesalerCatalogIndex(catalogList || []);
+    const myProds = (idx.byWholesaler[wholesalerId] || []).slice(0, 220);
+    return myProds.map((p, i) => {
+      const h = hashStr(p.productId || p.id);
+      const qty = i < 8 ? (5 + (h % 8)) : (45 + (h % 160));
+      return {
+        id: `wh_stk_${p.productId || p.id}`,
+        productId: p.productId,
+        qty,
+        costPrice: Math.max(1, Math.round(p.price_per_unit * 0.91)),
+        sellingPrice: p.price_per_unit,
+        expiryDate: relativeIsoDate(120 + (h % 200)),
+        reorderLevel: 15,
+        supplier: 'Manufacturer Direct Dispatch'
+      };
+    });
+  }
+
   global.DUKAAN_SEED = {
     WHOLESALERS,
     PRODUCTS,
     createInitialInventory,
     createStarterInventoryFromCatalog,
+    createWholesalerWarehouseStock,
     buildWholesalerCatalogIndex,
     getWholesalerIdsForProduct,
     computeWholesalePrice,
     unitToHindiLabel,
     createInitialPassbook,
+    createInitialWholesalerPassbook,
     createInitialOrders,
+    createInitialWholesalerOrders,
     relativeIsoDate
   };
 })(typeof window !== 'undefined' ? window : globalThis);
